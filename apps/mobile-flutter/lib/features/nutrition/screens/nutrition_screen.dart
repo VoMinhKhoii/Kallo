@@ -10,6 +10,7 @@ import '../../../theme/calm_tokens.dart';
 import '../../../models/nutrition/nutrition.dart';
 import '../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../shell/window/window_layout.dart';
+import '../../../shared/widgets/feedback/loading/load_swap.dart';
 import '../../../shared/widgets/feedback/sliver_centered_state.dart';
 import '../../../shared/widgets/typography/section_header_row.dart';
 import '../../../shared/widgets/toast/top_toast.dart';
@@ -209,21 +210,17 @@ class _NutritionScreenState extends ConsumerState<NutritionScreen> {
     PaneSlot slot,
     VoidCallback onRetry,
   ) {
-    if (overview != null) {
-      return _scrollPage(_buildBody(overview, slot), bottomInset, slot);
-    }
-    final loading = async.isLoading && !async.hasError;
-    if (slot == PaneSlot.near && !loading) return [];
-    if (slot == PaneSlot.near) {
+    if (overview != null || (async.isLoading && !async.hasError)) {
       return _scrollPage(
-        const NutritionSkeleton(slot: PaneSlot.near),
+        LoadSwap(
+          placeholder: NutritionSkeleton(slot: slot),
+          child: overview == null ? null : _buildBody(overview, slot),
+        ),
         bottomInset,
         slot,
       );
     }
-    if (loading) {
-      return _scrollPage(NutritionSkeleton(slot: slot), bottomInset, slot);
-    }
+    if (slot == PaneSlot.near) return [];
     // The failed page has nothing on it but the state card, so the card sits
     // at the MIDDLE of it rather than under the title with the rest blank —
     // and the source line still holds the bottom edge. One fill sliver does

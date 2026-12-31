@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../shared/widgets/feedback/loading/async_load.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet_header.dart';
 import '../../../../theme/kallo_theme.dart';
@@ -132,28 +133,29 @@ class _ShareMealSheetState extends ConsumerState<ShareMealSheet> {
                           onRetry: () => ref.invalidate(circleFriendsProvider),
                         ),
                       )
-                      : friendsAsync.when(
-                        loading:
-                            () => FriendListSkeleton(
-                              semanticsLabel: tr(
-                                'groups.shareMeal.loadingFriends',
+                      : friendsAsync.gated(
+                        (shown) => shown.when(
+                          loading:
+                              () => _body(
+                                const [],
+                                laneStatus: const LaneSkeleton(),
                               ),
-                            ),
-                        error:
-                            (_, __) => ShareMealErrorState(
-                              onRetry:
-                                  () => ref.invalidate(circleFriendsProvider),
-                            ),
-                        data: (members) {
-                          final friends =
-                              members.where((m) => m.isAccepted).toList();
-                          if (friends.isEmpty && _draft.isEmpty) {
-                            return ShareMealEmptyState(
-                              onAddFriends: widget.onAddFriends,
-                            );
-                          }
-                          return _body(friends);
-                        },
+                          error:
+                              (_, __) => ShareMealErrorState(
+                                onRetry:
+                                    () => ref.invalidate(circleFriendsProvider),
+                              ),
+                          data: (members) {
+                            final friends =
+                                members.where((m) => m.isAccepted).toList();
+                            if (friends.isEmpty && _draft.isEmpty) {
+                              return ShareMealEmptyState(
+                                onAddFriends: widget.onAddFriends,
+                              );
+                            }
+                            return _body(friends);
+                          },
+                        ),
                       ),
             ),
           ),

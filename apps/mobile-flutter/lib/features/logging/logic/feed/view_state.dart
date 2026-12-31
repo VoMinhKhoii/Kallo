@@ -219,6 +219,9 @@ class FeedViewState {
 
   bool get totalsUnavailable => hasError;
 
+  bool get isWaiting =>
+      isLoading && !hasError && entries.isEmpty && !hasLiveTail;
+
   /// The daily totals that left out a meal's unknown value — `calories` and
   /// the composition keys. Each is a floor, drawn as "at least".
   final Set<String> incompleteTotals;
@@ -243,4 +246,24 @@ class FeedViewState {
   final bool hasLiveTail;
 
   final bool showPartialDayNotice;
+}
+
+class FeedArrivals {
+  String? _date;
+  Set<String> _shown = const {};
+  final Set<String> _fresh = {};
+
+  void track(FeedViewState view) {
+    if (view.isLoading || view.hasError) return;
+    final ids = {for (final entry in view.entries) entry.id};
+    if (view.date == _date) {
+      _fresh.addAll(ids.difference(_shown));
+    } else {
+      _fresh.clear();
+    }
+    _date = view.date;
+    _shown = ids;
+  }
+
+  bool take(String id) => _fresh.remove(id);
 }

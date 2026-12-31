@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kallo_mobile/features/circle/data/chat_group_providers.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_screen.dart';
@@ -222,6 +223,30 @@ void main() {
     await tester.tap(find.text('All'));
     await tester.pumpAndSettle();
     expect(find.byType(CircleErrorCard), findsNothing);
+    expect(find.byType(FeedEntry), findsOneWidget);
+  });
+
+  testWidgets('a group that is gone leaves no posts behind on the next view', (
+    tester,
+  ) async {
+    await open(tester, group: 'lunch');
+    expect(find.byType(FeedEntry), findsOneWidget);
+    final circle = ProviderScope.containerOf(
+      tester.element(find.byType(CircleScreen)),
+    );
+
+    fail([_lunch], 404);
+    circle.invalidate(chatGroupDetailProvider('lunch'));
+    await tester.pumpAndSettle();
+    expect(find.byType(GroupGone), findsOneWidget);
+
+    final reply = server.gate = Completer<void>();
+    circle.read(circleSelectedViewProvider.notifier).state = null;
+    await tester.pump();
+    await tester.pump(const Duration(milliseconds: 100));
+    expect(find.byType(FeedEntry), findsNothing);
+    reply.complete();
+    await tester.pumpAndSettle();
     expect(find.byType(FeedEntry), findsOneWidget);
   });
 

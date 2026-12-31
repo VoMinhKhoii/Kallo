@@ -47,29 +47,7 @@ class MacroDial extends StatelessWidget {
 
     return Column(
       children: [
-        // The title sits on the arc, not floating above it: the dial is drawn
-        // with no dead space over its stroke, so one tight gap binds them.
-        Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(
-              kMacroIcons[compositionKey]!,
-              size: KalloIcons.data,
-              color: color,
-            ),
-            const SizedBox(width: kMacroIconGap),
-            Flexible(
-              child: FittedBox(
-                fit: BoxFit.scaleDown,
-                child: Text(
-                  tr(kMacroLabelKey[compositionKey]!).toUpperCase(),
-                  maxLines: 1,
-                  style: dashEyebrow(),
-                ),
-              ),
-            ),
-          ],
-        ),
+        MacroDialLabel(compositionKey),
         // The FULL-SIZE dial gets air here, the compact one does not: 2 on a
         // 44pt arc read as a label resting on the stroke — half the optical
         // room it buys on the compact arc, which looked right on device. 6
@@ -103,4 +81,33 @@ class MacroDial extends StatelessWidget {
       ],
     );
   }
+}
+
+class MacroDialLabel extends StatelessWidget {
+  const MacroDialLabel(this.compositionKey, {super.key});
+
+  final String compositionKey;
+
+  @override
+  Widget build(BuildContext context) => Row(
+    mainAxisAlignment: MainAxisAlignment.center,
+    children: [
+      Icon(
+        kMacroIcons[compositionKey]!,
+        size: KalloIcons.data,
+        color: kCompositionColors[compositionKey]!,
+      ),
+      const SizedBox(width: kMacroIconGap),
+      Flexible(
+        child: FittedBox(
+          fit: BoxFit.scaleDown,
+          child: Text(
+            tr(kMacroLabelKey[compositionKey]!).toUpperCase(),
+            maxLines: 1,
+            style: dashEyebrow(),
+          ),
+        ),
+      ),
+    ],
+  );
 }

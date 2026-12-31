@@ -2,6 +2,7 @@
 
 import { useTranslations } from 'next-intl';
 import { CircleError } from '@/components/groups/circle-error';
+import { Bone } from '@/components/shared/placeholder/bones';
 
 const PLACEHOLDER_ROWS = 3;
 
@@ -38,8 +39,8 @@ export function RosterStatus({
     >
       {Array.from({ length: PLACEHOLDER_ROWS }, (_, index) => (
         <div key={index} className="flex items-center gap-3 py-2.5">
-          <div className="size-9 shrink-0 rounded-full bg-kallo-track motion-safe:animate-pulse" />
-          <div className="h-3 w-2/5 rounded bg-kallo-track motion-safe:animate-pulse" />
+          <Bone className="size-9 shrink-0" />
+          <Bone className="h-3 w-2/5" />
         </div>
       ))}
     </div>

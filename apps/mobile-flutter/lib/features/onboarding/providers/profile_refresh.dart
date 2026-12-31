@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../services/auth/session_provider.dart';
 import '../../dashboard/data/dashboard_cache.dart';
 import '../../dashboard/data/dashboard_providers.dart';
-import '../../logging/data/logging_providers.dart';
+import '../../logging/data/days/held_by_home.dart';
 import 'onboarding_providers.dart';
 
 /// Drops every cached reader of the profile after a write that changes it.

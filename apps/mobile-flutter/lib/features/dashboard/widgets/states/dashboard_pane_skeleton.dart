@@ -2,12 +2,8 @@ import '../../../../shared/widgets/panes/pane_insets.dart';
 import '../../../../shared/widgets/panes/pane_slot.dart';
 import 'package:flutter/widgets.dart';
 import '../../../../shared/widgets/feedback/kallo_refresh.dart';
-import '../../../../shared/widgets/feedback/skeleton.dart';
 import '../../../../shared/widgets/panes/two_pane_scaffold.dart';
-import '../../logic/dashboard_spacing.dart';
 import '../progress/page/progress_skeleton.dart';
-import 'card_skeletons.dart';
-import 'dash_skeleton_header.dart';
 
 /// Loading previews the same independent panes as the loaded dashboard.
 /// A one-column window shows [single], the full-page silhouette.
@@ -16,9 +12,11 @@ class DashboardPaneSkeleton extends StatelessWidget {
     super.key,
     required this.onRefresh,
     required this.single,
+    required this.day,
   });
   final Future<void> Function() onRefresh;
   final Widget single;
+  final List<Widget> day;
   @override
   Widget build(BuildContext context) {
     Widget pane(bool near, List<Widget> children) => KalloRefreshableScroll(
@@ -37,12 +35,7 @@ class DashboardPaneSkeleton extends StatelessWidget {
     );
     return TwoPaneScaffold(
       single: single,
-      far: pane(false, const [
-        SkeletonBar(height: 72),
-        SizedBox(height: DashboardSpacing.block),
-        DashSkeletonHeader(),
-        TodayCardSkeleton(),
-      ]),
+      far: pane(false, day),
       near: pane(true, const [ProgressSkeleton()]),
     );
   }

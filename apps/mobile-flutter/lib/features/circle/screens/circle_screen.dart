@@ -2,6 +2,8 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared/widgets/feedback/loading/load_gate.dart';
+import '../../../shared/widgets/feedback/loading/async_load.dart';
 import '../../../shared/data/surface_cast.dart';
 import '../../../shared/widgets/surface/kallo_screen.dart';
 import '../../../shared/widgets/surface/scroll_separator.dart';
@@ -95,44 +97,59 @@ class CircleScreen extends ConsumerWidget {
             padding: EdgeInsets.symmetric(horizontal: KalloSpacing.sp3),
             child: _CircleTitleRow(),
           ),
-          child: ThreadFeed(
-            scope: selected,
-            onRefresh: () => _refresh(ref, selected),
-            feed: feed,
-            onLeaveGone: gone ? () => _leaveGoneGroup(ref) : null,
-            header: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Edge to edge; everything under it keeps the page's inset.
-                ViewSwitcher(showLoadError: !failed),
-                // MealInvitesSection collapses to nothing when there are no
-                // invites, so it owns the gap above itself rather than having
-                // one reserved here for a widget that usually is not there.
-                Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: KalloSpacing.sp3,
+          child: LoadGate(
+            key: ValueKey(gone),
+            value:
+                feed.settled == null
+                    ? null
+                    : (scope: selected, feed: feed, name: name),
+            holds: true,
+            builder:
+                (context, shown, {required held}) => ThreadFeed(
+                  scope: shown == null ? selected : shown.scope,
+                  onRefresh: () => _refresh(ref, selected),
+                  feed: shown?.feed ?? const AsyncLoading(),
+                  onLeaveGone: gone ? () => _leaveGoneGroup(ref) : null,
+                  header: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      // Edge to edge; everything under it keeps the page's inset.
+                      ViewSwitcher(showLoadError: !failed),
+                      // MealInvitesSection collapses to nothing when there are no
+                      // invites, so it owns the gap above itself rather than having
+                      // one reserved here for a widget that usually is not there.
+                      Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: KalloSpacing.sp3,
+                        ),
+                        child: MealInvitesSection(showLoadError: !failed),
+                      ),
+                    ],
                   ),
-                  child: MealInvitesSection(showLoadError: !failed),
+                  onRetry: () => retryFailedCircleReads(ref, selected),
+                  isRetrying: retrying,
+                  onAddFriend: () => showAddFriendSheet(context),
+                  emptyTitleKey:
+                      shown?.scope == null
+                          ? 'groups.page.friendsEmptyTitle'
+                          : shown?.name == null
+                          ? 'groups.page.groupNoActivityUnnamed'
+                          : 'groups.page.groupNoActivity',
+                  emptyDescriptionKey:
+                      shown?.scope == null
+                          ? 'groups.page.friendsNoMealToday'
+                          : null,
+                  emptyNamedArgs: {
+                    if (shown?.name case final name?) 'name': name,
+                  },
+                  // A group with no posts is a box nobody has climbed out of yet; the
+                  // friends wall is the capybara still looking for someone.
+                  emptyPose:
+                      shown?.scope == null
+                          ? SurfaceKind.empty
+                          : SurfaceKind.emptyAlt,
+                  showAddFriend: shown?.scope == null,
                 ),
-              ],
-            ),
-            onRetry: () => retryFailedCircleReads(ref, selected),
-            isRetrying: retrying,
-            onAddFriend: () => showAddFriendSheet(context),
-            emptyTitleKey:
-                selected == null
-                    ? 'groups.page.friendsEmptyTitle'
-                    : name == null
-                    ? 'groups.page.groupNoActivityUnnamed'
-                    : 'groups.page.groupNoActivity',
-            emptyDescriptionKey:
-                selected == null ? 'groups.page.friendsNoMealToday' : null,
-            emptyNamedArgs: {if (name != null) 'name': name},
-            // A group with no posts is a box nobody has climbed out of yet; the
-            // friends wall is the capybara still looking for someone.
-            emptyPose:
-                selected == null ? SurfaceKind.empty : SurfaceKind.emptyAlt,
-            showAddFriend: selected == null,
           ),
         ),
       ),

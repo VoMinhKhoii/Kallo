@@ -95,7 +95,8 @@ void main() {
     await _tapTimes(tester, _earlierMonth, 3);
     expect(find.text('Sep 2026'), findsOneWidget);
     expect(find.byType(ProgressPendingPage), findsOneWidget);
-    expect(find.byType(SkeletonBar), findsNWidgets(4));
+    expect(find.byType(SkeletonBar), findsNWidgets(3));
+    expect(find.byType(SkeletonCircle), findsNWidgets(35));
     final before = tester.getRect(find.byType(PageView));
     expect(
       tester.getSize(find.byType(ProgressPendingPage)).height,

@@ -1,5 +1,3 @@
-import 'dart:math' as math;
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -87,42 +85,36 @@ class GroupAddPage extends ConsumerWidget {
               return SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
                 padding: pad,
-                child:
-                    list == null
-                        ? ConstrainedBox(
-                          constraints: BoxConstraints(
-                            minHeight:
-                                box.hasBoundedHeight
-                                    ? math.max(0, box.maxHeight - pad.vertical)
-                                    : 0,
-                          ),
-                          child: RosterStatus(
-                            friends: friends,
-                            onRetry:
-                                () => ref.invalidate(circleFriendsProvider),
-                          ),
-                        )
-                        : Column(
-                          crossAxisAlignment: CrossAxisAlignment.stretch,
-                          children: [
-                            if (rejection != null)
-                              Padding(
-                                key: draft.actionsKey,
-                                padding: const EdgeInsets.fromLTRB(
-                                  KalloSpacing.sp4,
-                                  0,
-                                  KalloSpacing.sp4,
-                                  KalloSpacing.sp3,
+                child: RosterStatus(
+                  friends: friends,
+                  onRetry: () => ref.invalidate(circleFriendsProvider),
+                  fills:
+                      box.hasBoundedHeight ? box.maxHeight - pad.vertical : 0,
+                  child:
+                      list == null
+                          ? null
+                          : Column(
+                            crossAxisAlignment: CrossAxisAlignment.stretch,
+                            children: [
+                              if (rejection != null)
+                                Padding(
+                                  key: draft.actionsKey,
+                                  padding: const EdgeInsets.fromLTRB(
+                                    KalloSpacing.sp4,
+                                    0,
+                                    KalloSpacing.sp4,
+                                    KalloSpacing.sp3,
+                                  ),
+                                  child: GroupPickError(
+                                    rejection: rejection,
+                                    members: candidates,
+                                    failedKey: 'groups.info.addError',
+                                  ),
                                 ),
-                                child: GroupPickError(
-                                  rejection: rejection,
-                                  members: candidates,
-                                  failedKey: 'groups.info.addError',
-                                ),
-                              ),
-                            _body(candidates),
-                          ],
-                        ),
+                              _body(candidates),
+                            ],
+                          ),
+                ),
               );
             },
           ),

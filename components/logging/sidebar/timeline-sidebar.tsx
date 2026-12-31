@@ -4,6 +4,8 @@ import { ChevronDown, ChevronUp } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
+import { BoneAge } from '@/components/shared/placeholder/load-swap';
+import { useLoadGate } from '@/components/shared/placeholder/use-load-gate';
 import { useRegional } from '@/hooks/regional/use-regional';
 import {
   formatDay,
@@ -13,6 +15,7 @@ import {
 import type { MealDateIndex } from '@/lib/domain/logging/meal-date-index';
 import { TimelineCalendar } from './calendar/timeline-calendar';
 import { TimelineDayRow } from './timeline-day-row';
+import { TimelineSidebarSkeleton } from './timeline-sidebar-skeleton';
 import { buildTimelineTree } from './timeline-tree';
 import {
   getSelectedMonthKey,
@@ -109,24 +112,13 @@ export function TimelineSidebar({
   }, []);
 
   const hasSavedMeals = mealDates.size > 0;
+  const gate = useLoadGate(isPending ? undefined : true);
 
-  // Loading state
-  if (isPending) {
+  if (!gate.shown) {
     return (
-      <nav
-        className="hidden h-full w-72 shrink-0 flex-col overflow-hidden border-border/40 border-r py-3 pr-3 lg:flex"
-        aria-label={t('navigationLabel')}
-      >
-        <div className="flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto overscroll-contain">
-          {[1, 2, 3].map((i) => (
-            <div
-              key={i}
-              className="h-12 rounded-lg bg-kallo-track motion-safe:animate-pulse"
-              aria-busy="true"
-            />
-          ))}
-        </div>
-      </nav>
+      <BoneAge ms={gate.age}>
+        <TimelineSidebarSkeleton />
+      </BoneAge>
     );
   }
 

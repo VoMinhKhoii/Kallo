@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared/widgets/feedback/loading/async_load.dart';
 import '../../../models/social/moderation.dart';
 import '../../../shared/data/surface_cast.dart';
 import '../../../shared/widgets/avatar/profile_avatar.dart';
@@ -42,9 +43,8 @@ class BlockedPeopleScreen extends ConsumerWidget {
           Expanded(
             child: ref
                 .watch(blockedCircleUsersProvider)
-                .when(
-                  skipLoadingOnRefresh: true,
-                  loading: () => const FriendListSkeleton(),
+                .swap(
+                  placeholder: const FriendListSkeleton.page(),
                   error: (_, __) => _error(ref),
                   data:
                       (blocked) =>

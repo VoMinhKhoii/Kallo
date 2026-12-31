@@ -7,7 +7,7 @@ import type { TimeRange } from '@/lib/core/types/dashboard';
 import type { WeightSummaryData } from '@/lib/core/types/weight';
 
 interface ProgressStoryProps {
-  weightSummary: WeightSummaryData | undefined;
+  weightSummary: WeightSummaryData;
   range: TimeRange;
   todayDate: string;
 }
@@ -18,16 +18,6 @@ export function ProgressStory({
   todayDate,
 }: ProgressStoryProps) {
   const t = useTranslations('dashboard');
-
-  if (!weightSummary) {
-    return (
-      <section className="flex min-h-[320px] flex-col rounded-2xl border border-kallo-border/60 bg-card p-4 shadow-kallo-text/[0.03] shadow-sm transition-[border-color,box-shadow] duration-200 hover:border-kallo-accent/50 hover:shadow-kallo-text/[0.06] hover:shadow-md xl:h-full xl:min-h-0">
-        <div className="flex flex-1 items-center justify-center text-kallo-text-muted text-sm">
-          {t('loadingWeightTrend')}
-        </div>
-      </section>
-    );
-  }
 
   // Net change over the window (current − period start), shown as a small
   // text-arrow badge beside the hero number — mirrors the Flutter card.

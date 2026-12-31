@@ -85,7 +85,7 @@ function InviteSkeleton() {
       className="flex min-h-dvh items-center justify-center bg-kallo-surface px-5 py-12"
       aria-busy="true"
     >
-      <div className="flex w-full max-w-sm flex-col items-center gap-5 motion-safe:animate-pulse">
+      <div className="flex w-full max-w-sm flex-col items-center gap-5 late-bone">
         <span className="size-16 rounded-full bg-kallo-track" />
         <span className="h-6 w-48 rounded-md bg-kallo-track" />
         <span className="h-4 w-64 rounded-md bg-kallo-track" />

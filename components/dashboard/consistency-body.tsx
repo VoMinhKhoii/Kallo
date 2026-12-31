@@ -1,6 +1,7 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { LoadSwap } from '@/components/shared/placeholder/load-swap';
 import type { KeptRead } from '@/hooks/recovery/use-kept-read';
 import type {
   DashboardProfile,
@@ -30,8 +31,7 @@ export function ConsistencyBody({
 }: ConsistencyBodyProps) {
   const t = useTranslations('dashboard');
 
-  if (!isMeasured) return <HeatmapSkeleton range={range} />;
-  if (heatmap.failed) {
+  if (isMeasured && heatmap.failed) {
     return (
       <DashboardSectionState
         bare
@@ -43,14 +43,17 @@ export function ConsistencyBody({
       />
     );
   }
-  if (!heatmap.data) return <HeatmapSkeleton range={range} />;
 
   return (
-    <AdherenceHeatmap
-      data={heatmap.data}
-      range={range}
-      userId={profile.userId}
-      todayDate={todayDate}
-    />
+    <LoadSwap placeholder={<HeatmapSkeleton range={range} />}>
+      {isMeasured && heatmap.data ? (
+        <AdherenceHeatmap
+          data={heatmap.data}
+          range={range}
+          userId={profile.userId}
+          todayDate={todayDate}
+        />
+      ) : null}
+    </LoadSwap>
   );
 }

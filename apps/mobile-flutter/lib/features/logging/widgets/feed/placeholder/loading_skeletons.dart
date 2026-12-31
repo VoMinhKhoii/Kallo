@@ -1,166 +1,125 @@
 import 'package:flutter/material.dart';
 
-import '../../../../../theme/kallo_colors.dart';
-import '../../../../../theme/kallo_theme.dart';
+import '../../../../../models/nutrition/nutrition_enums.dart';
+import '../../../../../shared/widgets/feedback/bones/meal_bone.dart';
+import '../../../../../shared/widgets/feedback/bones/text_bone.dart';
+import '../../../../../shared/widgets/feedback/loading/load_gate.dart';
+import '../../../../../shared/widgets/feedback/skeleton.dart';
 import '../../../../../shared/widgets/gauge/calorie_dial.dart';
+import '../../../../../shared/widgets/feedback/bones/dial_bones.dart';
 import '../../../../../shared/widgets/gauge/macros/macro_dial_row.dart';
-import '../../../../../shared/widgets/gauge/rounded_gauge_arc.dart';
+import '../../../../../shared/widgets/nutrition/meal_block.dart';
+import '../../../../../theme/calm_tokens.dart';
+import '../../../../../theme/kallo_colors.dart';
+import '../../../../../theme/kallo_motion.dart';
+import '../../../../../theme/kallo_theme.dart';
 import '../../../logic/log_window.dart';
 import '../../../logic/logging_spacing.dart';
-import 'pulse.dart';
+import '../summary/macro_bar_rows.dart';
 
-// ── Loading / error states ──────────────────────────────────────────────
-
-/// Macro header skeleton: the dial row's own silhouette — one wide mark for
-/// the calorie dial, three narrow ones for the macros, each a pill the height
-/// the arc draws at.
-///
-/// Shaped like what it stands in for, so the header does not visibly change
-/// layout when the day arrives. The tile grid this replaced matched nothing
-/// that had ever rendered here.
 class MacroSummarySkeleton extends StatelessWidget {
-  const MacroSummarySkeleton({super.key});
+  const MacroSummarySkeleton({super.key, this.goal});
+
+  final MacroGoal? goal;
 
   @override
-  Widget build(BuildContext context) {
-    Widget pill(double width, double height) =>
-        skeletonBar(width, height, KalloColors.track);
-
-    return Pulse(
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          if (logMacroBars(context)) {
-            // The calorie dial's mark, then a bar per macro row.
-            const calorie = kCompactCalorieDialRadius;
-            return Row(
-              children: [
-                pill(calorie * 2, gaugeHeight(calorie)),
-                const SizedBox(width: kMacroBarsGap),
-                Expanded(
-                  child: Column(
-                    spacing: KalloSpacing.sp4,
-                    children: [
-                      for (var i = 0; i < 3; i++) pill(double.infinity, 11),
-                    ],
-                  ),
-                ),
-              ],
-            );
-          }
-          // The live row's own spacing (leadRowFit), so the marks do not
-          // shift sideways when the day arrives.
-          final calorie = compactCalorieDialRadius(
+  Widget build(BuildContext context) => LayoutBuilder(
+    builder: (context, constraints) {
+      if (!logMacroBars(context)) {
+        return MacroDialBones.compact(
+          goal: goal,
+          calorieRadius: compactCalorieDialRadius(
             calorieDialRoom(constraints.maxWidth),
-          );
-          final fit = leadRowFit(
-            constraints.maxWidth,
-            leadingWidth: calorie * 2,
-            maxRadius: kCompactMacroDialRadius,
-          );
-          return Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Padding(
-                padding: EdgeInsets.symmetric(horizontal: fit.inset),
-                child: pill(calorie * 2, gaugeHeight(calorie)),
-              ),
-              for (var i = 0; i < 3; i++) ...[
-                const SizedBox(width: kMacroDialGutter),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.center,
-                    children: [
-                      pill(44, 11),
-                      const SizedBox(height: KalloSpacing.sp0_5),
-                      pill(fit.radius * 2, gaugeHeight(fit.radius)),
-                    ],
-                  ),
-                ),
-              ],
-            ],
-          );
-        },
-      ),
-    );
-  }
+          ),
+        );
+      }
+      return Row(
+        children: [
+          CalorieDialBone.compact(
+            radius: kCompactCalorieDialRadius,
+            goal: goal,
+          ),
+          const SizedBox(width: kMacroBarsGap),
+          const Expanded(child: MacroBarRows.loading()),
+        ],
+      );
+    },
+  );
 }
 
-/// Day-loading skeleton: 2 pulsing full-width ghost cards, each with a time
-/// bar, a title bar, 3 text lines, and a hairline-topped totals row
-/// (LoggingDaySkeleton).
 class LoggingDaySkeleton extends StatelessWidget {
   const LoggingDaySkeleton({super.key});
 
   @override
-  Widget build(BuildContext context) {
-    // The last ghost drops its trailing gap, the way the real list's separator
-    // sits only BETWEEN cards — otherwise the skeleton is one block taller
-    // than the day it stands in for, and the swap to real data jumps.
-    Widget ghostCard(bool isLast) => Padding(
-      padding: EdgeInsets.only(bottom: isLast ? 0 : LoggingSpacing.block),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          skeletonBar(64, 12, KalloColors.border70), // border/70 time bar
-          const SizedBox(height: KalloSpacing.sp2), // mb-2
-          Container(
-            padding: const EdgeInsets.all(KalloSpacing.sp4), // p-5→16
-            decoration: BoxDecoration(
-              color: const Color(0x33F0EAE0), // bg-kallo-hover/20
-              borderRadius: BorderRadius.circular(KalloRadii.card),
+  Widget build(BuildContext context) => AnimatedOpacity(
+    opacity: MarksVisible.of(context) ? 1 : 0,
+    duration: KalloMotion.quick,
+    curve: KalloEase.standard,
+    child: Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        _turn(bubble: 0.62),
+        const SizedBox(height: LoggingSpacing.turn),
+        _turn(bubble: 0.48),
+      ],
+    ),
+  );
+
+  Widget _turn({required double bubble}) {
+    final line = Expanded(
+      child: Divider(color: KalloColors.borderFaint, height: 1, thickness: 1),
+    );
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Row(
+          children: [
+            line,
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: KalloSpacing.sp3),
+              child: SkeletonPulse(child: TextBone(dashMeta(), width: 52)),
             ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                LayoutBuilder(
-                  builder:
-                      (_, c) => skeletonBar(
-                        c.maxWidth * 2 / 3,
-                        20,
-                        KalloColors.border70,
-                      ),
-                ),
-                const SizedBox(height: KalloSpacing.sp4), // mb-4
-                LayoutBuilder(
-                  builder:
-                      (_, c) =>
-                          skeletonBar(c.maxWidth, 12, KalloColors.borderSoft),
-                ),
-                const SizedBox(height: KalloSpacing.sp2),
-                LayoutBuilder(
-                  builder:
-                      (_, c) => skeletonBar(
-                        c.maxWidth * 5 / 6,
-                        12,
-                        KalloColors.borderHalf,
-                      ),
-                ),
-                const SizedBox(height: KalloSpacing.sp2),
-                LayoutBuilder(
-                  builder:
-                      (_, c) => skeletonBar(
-                        c.maxWidth * 3 / 5,
-                        12,
-                        KalloColors.borderBiscotti40,
-                      ),
-                ),
-                const SizedBox(height: LoggingSpacing.section),
-                Divider(height: 1, thickness: 1, color: KalloColors.borderHalf),
-                const SizedBox(height: LoggingSpacing.section),
-                Row(
-                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                  children: [
-                    skeletonBar(112, 12, KalloColors.borderHalf), // w-28
-                    skeletonBar(64, 16, KalloColors.accent35), // accent/25
-                  ],
-                ),
-              ],
+            line,
+          ],
+        ),
+        const SizedBox(height: LoggingSpacing.turn),
+        FractionallySizedBox(
+          widthFactor: bubble,
+          alignment: Alignment.centerRight,
+          child: Container(
+            padding: const EdgeInsets.symmetric(
+              horizontal: KalloSpacing.sp3_5,
+              vertical: KalloSpacing.sp2_5,
+            ),
+            decoration: BoxDecoration(
+              color: KalloColors.hover,
+              borderRadius: const BorderRadius.only(
+                topLeft: Radius.circular(KalloRadii.xxl),
+                topRight: Radius.circular(KalloRadii.xxl),
+                bottomLeft: Radius.circular(KalloRadii.xxl),
+                bottomRight: Radius.circular(4),
+              ),
+            ),
+            child: SkeletonPulse(child: TextBone(dashBody(), widthFactor: 1)),
+          ),
+        ),
+        const SizedBox(height: LoggingSpacing.turn),
+        Container(
+          padding: const EdgeInsets.all(KalloSpacing.sp4),
+          decoration: BoxDecoration(
+            color: KalloColors.elev,
+            borderRadius: BorderRadius.circular(KalloRadii.card),
+          ),
+          child: SkeletonPulse(
+            child: MealBone(
+              kcalPlacement: MealBlockKcal.legendTrailing,
+              savedCard: true,
+              titleWidth: bubble,
             ),
           ),
-        ],
-      ),
+        ),
+        const SizedBox(height: LoggingSpacing.actions + LoggingIcons.hit),
+      ],
     );
-
-    return Pulse(child: Column(children: [ghostCard(false), ghostCard(true)]));
   }
 }

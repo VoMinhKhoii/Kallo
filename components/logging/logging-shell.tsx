@@ -58,8 +58,7 @@ export function LoggingShell({
   // through PremiumGuardProvider.
   const { openPaywall } = usePremiumGuard();
   const lastUrlDateRef = useRef(initialDate ?? today);
-  const [isDateNavigationPending, startDateNavigationTransition] =
-    useTransition();
+  const [, startDateNavigationTransition] = useTransition();
 
   const timezoneOffset = useMemo(() => new Date().getTimezoneOffset(), []);
 
@@ -173,7 +172,6 @@ export function LoggingShell({
           today={today}
           profile={profile}
           initialMeal={initialMeal}
-          isDateNavigationPending={isDateNavigationPending}
           onInitialMealApplied={
             initialMeal ? handleInitialMealApplied : undefined
           }

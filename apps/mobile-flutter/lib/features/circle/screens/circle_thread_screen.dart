@@ -14,6 +14,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../shared/widgets/feedback/loading/load_swap.dart';
 import '../../../models/social/circle.dart';
 import '../../../services/auth/session_provider.dart';
 import '../../../shell/nav/nav_actions.dart';
@@ -210,7 +211,7 @@ class _CircleThreadScreenState extends ConsumerState<CircleThreadScreen> {
         last?.shareId == widget.shareId && last?.userId == userId
             ? last?.entry
             : null;
-    final (Widget body, Widget? dock) = switch (view) {
+    final (Widget? body, Widget? dock) = switch (view) {
       ThreadReady(:final entry) => (_body(entry), _dock(entry, userId)),
       // Two arms rather than `ThreadLoading() || ThreadFailed() when …`: the
       // formatter breaks that across lines so the guard reads as if it bound
@@ -220,6 +221,7 @@ class _CircleThreadScreenState extends ConsumerState<CircleThreadScreen> {
         _body(held),
         _dock(held, userId),
       ),
+      ThreadLoading() => (null, null),
       // No dock in these states, so they owe the home indicator themselves —
       // `Screen(bottom: false)` below hands it to the dock.
       final ThreadNotReady notReady => (
@@ -250,7 +252,13 @@ class _CircleThreadScreenState extends ConsumerState<CircleThreadScreen> {
         // header's hairline as the user typed with the page still at the top.
         // ScrollSeparator documents this exact trap.
         overlay: dock,
-        child: body,
+        child: LoadSwap(
+          placeholder: ThreadStates(
+            view: const ThreadLoading(),
+            onRetry: () {},
+          ),
+          child: body,
+        ),
       ),
     );
   }

@@ -1,11 +1,18 @@
 import 'package:flutter/widgets.dart';
+
+import '../../../../../shared/widgets/feedback/bones/text_bone.dart';
 import '../../../../../shared/widgets/feedback/skeleton.dart';
+import '../../../../../shared/widgets/panes/pane_insets.dart';
+import '../../../../../shared/widgets/panes/pane_slot.dart';
 import '../../../../../shared/widgets/panes/two_pane_scaffold.dart';
 import '../../../../../shared/widgets/surface/kallo_primitives.dart';
+import '../../../../../theme/calm_tokens.dart';
+import '../../../../../theme/kallo_theme.dart';
+import '../../../logic/logging_spacing.dart';
+import '../../days/log_calendar_day.dart';
+import 'feed_placeholder.dart';
+import 'loading_skeletons.dart';
 
-/// A loading silhouette in each pane, so profile loading promises the same
-/// arrangement as the loaded day: the month and this week's rows in the far
-/// pane, the title, the gauge row and the cards in the near one.
 class LoggingPaneSkeleton extends StatelessWidget {
   const LoggingPaneSkeleton({super.key});
 
@@ -14,42 +21,62 @@ class LoggingPaneSkeleton extends StatelessWidget {
     bounded: true,
     glow: true,
     bottom: false,
-    child: SkeletonPulse(
-      // Two-pane windows only: logging_screen mounts its own one-column
-      // silhouette, outside this Screen, everywhere else.
-      child: TwoPaneScaffold(
-        single: null,
-        far: const Padding(
-          padding: EdgeInsets.fromLTRB(24, 0, 12, 0),
-          child: SingleChildScrollView(
-            child: Column(
-              children: [
-                SizedBox(height: 12),
-                SkeletonBar(height: 20, radius: 10),
-                SizedBox(height: 24),
-                SkeletonBar(height: 260, radius: 22),
-                SizedBox(height: 16),
-                SkeletonBar(height: 60, radius: 14),
-              ],
-            ),
-          ),
+    child: TwoPaneScaffold(
+      single: const FeedPlaceholder(),
+      far: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: KalloSpacing.sp3),
+        child: SkeletonPulse(child: _days()),
+      ),
+      near: SingleChildScrollView(
+        padding: paneInsets(
+          context,
+          slot: PaneSlot.near,
+          top: LoggingSpacing.block,
         ),
-        near: ListView(
-          padding: const EdgeInsets.only(right: 12),
+        child: const Column(
+          spacing: LoggingSpacing.block,
+          children: [MacroSummarySkeleton(), LoggingDaySkeleton()],
+        ),
+      ),
+    ),
+  );
+
+  Widget _days() => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      SizedBox(
+        height: KalloIcons.hit,
+        child: Align(
+          alignment: Alignment.centerLeft,
+          child: TextBone(kSectionHeader(), width: 120),
+        ),
+      ),
+      Padding(
+        padding: const EdgeInsets.only(top: 10, bottom: 21),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.spaceAround,
           children: [
-            const SizedBox(height: 12),
-            const SkeletonBar(width: 160, height: 20, radius: 10),
-            const SizedBox(height: 24),
-            const SkeletonBar(height: 88, radius: 22),
-            const SizedBox(height: 12),
-            for (var i = 0; i < 3; i++)
-              const Padding(
-                padding: EdgeInsets.only(bottom: 12),
-                child: SkeletonBar(height: 96, radius: 16),
+            for (var i = 0; i < 7; i++)
+              Column(
+                spacing: 4,
+                children: [
+                  TextBone(dashCaption(), width: 24),
+                  const SkeletonCircle(size: LogCalendarDay.ring),
+                ],
               ),
           ],
         ),
       ),
-    ),
+      for (var i = 0; i < 7; i++)
+        Expanded(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.spaceBetween,
+            children: [
+              TextBone(dashBody(), width: 72),
+              TextBone(dashBody(), width: 64),
+            ],
+          ),
+        ),
+    ],
   );
 }

@@ -3,6 +3,8 @@
 import { MotionConfig } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useCallback, useMemo, useState } from 'react';
+import { BoneAge } from '@/components/shared/placeholder/load-swap';
+import { useLoadGate } from '@/components/shared/placeholder/use-load-gate';
 import { useRegional } from '@/hooks/regional/use-regional';
 import { buildNutritionView } from '@/lib/domain/nutrition/bucket-detail';
 import { resolveInitialRange } from '@/lib/domain/nutrition/pattern/summary';
@@ -50,6 +52,7 @@ export function NutritionShell() {
 
   const overviewQuery = useNutritionOverview(range, dayScope, timezoneOffset);
   const { isError, error, overview, refreshFailed } = overviewQuery;
+  const gate = useLoadGate(overviewQuery.isLoading ? undefined : true);
 
   useNutritionShellEffects({
     selectedIndex,
@@ -60,7 +63,13 @@ export function NutritionShell() {
     errorToast: t('errors.refreshError'),
   });
 
-  if (overviewQuery.isLoading) return <NutritionSkeleton />;
+  if (!gate.shown) {
+    return (
+      <BoneAge ms={gate.age}>
+        <NutritionSkeleton range={selectedRange} />
+      </BoneAge>
+    );
+  }
 
   if (!overview) {
     return (

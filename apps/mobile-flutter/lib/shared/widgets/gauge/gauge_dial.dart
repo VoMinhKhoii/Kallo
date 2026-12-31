@@ -19,20 +19,13 @@ import 'package:flutter/material.dart';
 import 'gauge_arc_geometry.dart';
 import 'gauge_clear_area.dart';
 import 'gauge_readout_line.dart';
+import '../motion/once_landed.dart';
 import 'rounded_gauge_arc.dart';
+
+export 'gauge_readout_line.dart' show GaugeLine;
 
 /// The gap between the readout's stacked lines.
 const double _lineGap = 2;
-
-/// One line of a dial's readout, with the style it will be measured at.
-class GaugeLine {
-  const GaugeLine(this.text, this.style);
-
-  final String text;
-
-  /// Must carry an explicit `fontSize`; every calm token does.
-  final TextStyle style;
-}
 
 class GaugeDial extends StatelessWidget {
   const GaugeDial({
@@ -59,7 +52,6 @@ class GaugeDial extends StatelessWidget {
   /// What the headline is — the line that lands on the arc's tips.
   final GaugeLine secondary;
 
-  /// An optional third line, which hangs below the arc.
   final GaugeLine? tertiary;
 
   /// Hold every readout line inside the dial's own clear area, taking it in
@@ -68,13 +60,11 @@ class GaugeDial extends StatelessWidget {
   /// OFF by default, because the calorie dial deliberately lets its unit
   /// SENTENCE size the dial — "kcal remaining" is wider than the arc and the
   /// box grows to hold it, which is the fix recorded on [GaugeDial]'s
-  /// `ConstrainedBox` below. Clamping that would take a sentence down to ~0.57
-  /// to satisfy geometry it was never meant to obey.
+  /// `ConstrainedBox` below.
   ///
   /// ON for the macro dials, whose lines are bare figures that must sit inside
   /// the ring: on device (2026-09-01) `202g` and `547g` ran across the stroke
-  /// on both sides at three digits. A figure has no business leaving the mark
-  /// it belongs to; a sentence never fitted inside one to begin with.
+  /// on both sides at three digits.
   final bool clampReadout;
 
   /// A row can give its dials one shared fit, keeping their figures equal.
@@ -149,11 +139,14 @@ class GaugeDial extends StatelessWidget {
             left: 0,
             right: 0,
             child: Center(
-              child: RoundedGaugeArc(
-                progress: progress,
-                outerRadius: radius,
-                fill: fill,
-                track: track,
+              child: OnceLanded(
+                builder:
+                    (context, {required landed}) => RoundedGaugeArc(
+                      progress: landed ? progress : 0,
+                      outerRadius: radius,
+                      fill: fill,
+                      track: track,
+                    ),
               ),
             ),
           ),

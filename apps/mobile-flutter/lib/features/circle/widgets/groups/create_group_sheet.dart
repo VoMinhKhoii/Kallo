@@ -170,18 +170,19 @@ class _CreateGroupSheetState extends ConsumerState<CreateGroupSheet> {
     children: [
       GroupNameField(controller: _name, onChanged: () => setState(() {})),
       const SizedBox(height: KalloSpacing.sp4),
-      if (accepted == null)
-        RosterStatus(
-          friends: friends,
-          onRetry: () => ref.invalidate(circleFriendsProvider),
-        )
-      else
-        CreateGroupMemberPicker(
-          friends: accepted,
-          searchController: _draft.search,
-          selected: picks.toSet(),
-          onToggle: (id) => setState(() => _draft.toggle(id)),
-        ),
+      RosterStatus(
+        friends: friends,
+        onRetry: () => ref.invalidate(circleFriendsProvider),
+        child:
+            accepted == null
+                ? null
+                : CreateGroupMemberPicker(
+                  friends: accepted,
+                  searchController: _draft.search,
+                  selected: picks.toSet(),
+                  onToggle: (id) => setState(() => _draft.toggle(id)),
+                ),
+      ),
     ],
   );
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
+import '../../../shared/widgets/feedback/loading/async_load.dart';
 import '../../../models/http/api_error.dart';
 import '../../../models/social/circle.dart';
 import '../../../shared/widgets/surface/kallo_primitives.dart';
@@ -71,8 +72,8 @@ class _ConnectScreenState extends ConsumerState<ConnectScreen> {
           Center(
             child: Padding(
               padding: const EdgeInsets.all(KalloSpacing.sp3),
-              child: previewAsync.when(
-                loading: () => const ConnectPreviewSkeleton(),
+              child: previewAsync.swap(
+                placeholder: const ConnectPreviewSkeleton(),
                 error: (error, _) => _errorFor(error),
                 data: (preview) => _stateFor(preview),
               ),

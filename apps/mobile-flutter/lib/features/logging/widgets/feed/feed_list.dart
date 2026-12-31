@@ -1,3 +1,4 @@
+import '../../../../shared/widgets/feedback/loading/load_swap.dart';
 import '../../../../shared/widgets/panes/pane_insets.dart';
 import '../../../../shared/widgets/panes/pane_slot.dart';
 import 'package:flutter/material.dart';
@@ -17,8 +18,6 @@ import 'placeholder/feed_no_meals_view.dart';
 import 'staged_meal_card.dart';
 import '../../../../shared/widgets/feedback/kallo_refresh.dart';
 
-/// Saved and staged meal cards in logged order, with the live [footer], plus
-/// error / empty / first-load branches.
 class FeedList extends StatelessWidget {
   const FeedList({
     super.key,
@@ -37,27 +36,24 @@ class FeedList extends StatelessWidget {
     required this.onLogAgain,
     required this.onConfirm,
     required this.onConfirmCheat,
+    this.arrivals,
   });
 
   final FeedViewState view;
   final Widget? header;
+  final FeedArrivals? arrivals;
 
-  /// A confirm is in flight — every staged card's controls go inert.
   final bool confirmPending;
   final void Function(String analysisId, List<MealQuantityEdit> edits)
   onConfirm;
   final void Function(String analysisId, CheatSliderLevels levels)
   onConfirmCheat;
 
-  /// The floating composer dock's measured height — the scroll padding the feed
-  /// reserves so its last card can always clear the dock it scrolls under.
   final double dockHeight;
   final ScrollController scrollController;
 
-  /// Lets the feed ask the tail to stay in view while an answer streams in.
   final FeedScrollPinHandle pin;
 
-  /// The streaming / revealed / failed tail, rendered after the last card.
   final Widget footer;
   final Future<void> Function() onRefresh;
   final VoidCallback onRetryDay;
@@ -75,7 +71,23 @@ class FeedList extends StatelessWidget {
   Widget build(BuildContext context) => FeedScrollPin(
     handle: pin,
     controller: scrollController,
-    child: _buildBody(context),
+    child: LoadSwap(
+      placeholder: _noMeals(waiting: true),
+      child:
+          view.isWaiting
+              ? null
+              : KeyedSubtree(
+                key: ValueKey(view.date),
+                child: _buildBody(context),
+              ),
+    ),
+  );
+
+  Widget _noMeals({bool waiting = false}) => FeedNoMealsView(
+    header: header,
+    view: view,
+    dockHeight: dockHeight,
+    waiting: waiting,
   );
 
   Widget _buildBody(BuildContext context) {
@@ -105,16 +117,7 @@ class FeedList extends StatelessWidget {
     // put a different scrollable on screen either side of the first save, so
     // confirming a meal tore the whole feed down and replayed every card's
     // entrance.
-    if (!hasCards) {
-      // Split, not summed: the empty state eases dock-height steps and must
-      // not ease the keyboard's own frame-by-frame ramp a second time.
-      return FeedNoMealsView(
-        header: header,
-        view: view,
-        dockHeight: dockHeight,
-        keyboardInset: keyboardInset,
-      );
-    }
+    if (!hasCards) return _noMeals();
 
     final itemCount = entries.length + (view.hasLiveTail ? 1 : 0);
 
@@ -181,6 +184,7 @@ class FeedList extends StatelessWidget {
             ({required edits, required removeIds}) =>
                 onUpdateMeal(meal, edits: edits, removeIds: removeIds),
         onLogAgain: () => onLogAgain(meal),
+        arrivals: arrivals,
       ),
       StagedEntry(:final pending) => StagedMealCard(
         key: ValueKey(pending.id),

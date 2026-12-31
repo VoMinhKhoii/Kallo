@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../shared/widgets/feedback/loading/async_load.dart';
 import '../../../../shared/logic/display_format.dart';
 import '../../../../shared/logic/macro_composition.dart';
 import '../../../../shared/widgets/feedback/adjacent_retry.dart';
@@ -11,9 +12,10 @@ import '../../../../theme/kallo_theme.dart';
 import '../../../logging/logic/format.dart';
 import '../../../logging/logic/rounding/rounded_rows.dart' show sumRounded;
 import '../../data/logging_day.dart';
+import 'day_meal_bones.dart';
 import '../../../../shared/regional/regional.dart';
 
-/// The meals area of the awaiting-day sheet: a spinner while the day loads,
+/// The meals area of the awaiting-day sheet: its placeholder while the day loads,
 /// a retry if it fails, then [AwaitingDayMeals].
 class AwaitingDayMealsBody extends StatelessWidget {
   const AwaitingDayMealsBody({
@@ -26,13 +28,9 @@ class AwaitingDayMealsBody extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return day.when(
+    return day.swap(
+      placeholder: const DayMealBones(),
       skipLoadingOnReload: true,
-      loading:
-          () => const Padding(
-            padding: EdgeInsets.all(KalloSpacing.sp6),
-            child: Center(child: CircularProgressIndicator.adaptive()),
-          ),
       error:
           (_, __) => Padding(
             padding: const EdgeInsets.symmetric(vertical: KalloSpacing.sp1_5),

@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../shared/widgets/feedback/loading/load_swap.dart';
 import '../../../../shared/widgets/form/save_dock.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../shared/widgets/surface/scroll_separator.dart';
@@ -130,14 +131,17 @@ class _SettingsStepPageState extends ConsumerState<SettingsStepPage> {
                         onPressed: _save,
                       ),
                 ),
-        child:
-            session != null
-                ? _body(session)
-                : profile.hasError
-                ? ProfileLoadError(
-                  onRetry: () => ref.invalidate(profileProvider),
-                )
-                : const SettingsSkeleton(),
+        child: LoadSwap(
+          placeholder: const SettingsSkeleton(),
+          child:
+              session != null
+                  ? _body(session)
+                  : profile.hasError
+                  ? ProfileLoadError(
+                    onRetry: () => ref.invalidate(profileProvider),
+                  )
+                  : null,
+        ),
       ),
     );
   }

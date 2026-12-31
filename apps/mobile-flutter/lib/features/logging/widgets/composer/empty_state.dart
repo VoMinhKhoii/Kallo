@@ -9,7 +9,6 @@ import '../../../../shared/widgets/brand/kallo_mark.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../../circle/data/circle_providers.dart';
-import 'entrances.dart';
 
 /// The prompt buckets, in the order the day runs through them. Each bucket has
 /// three phrasings; one is drawn per visit so an empty day never feels canned.
@@ -73,22 +72,16 @@ class _EmptyStateState extends ConsumerState<EmptyState> {
         mainAxisSize: MainAxisSize.min,
         children: [
           // The mark stands on the page itself, no plate behind it.
-          ZoomIn(
-            delay: const Duration(milliseconds: 50),
-            // Ink, the same tint the sidebar's wordmark carries by default —
-            // the mark reads as the brand, not as an accent decoration.
-            child: KalloMark(height: 28, color: kInk),
-          ),
+          // Ink, the same tint the sidebar's wordmark carries by default —
+          // the mark reads as the brand, not as an accent decoration.
+          KalloMark(height: 28, color: kInk),
           const SizedBox(height: KalloSpacing.sp5),
-          FadeInDown(
-            delay: const Duration(milliseconds: 100),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: KalloSpacing.sp6),
-              child: Text(
-                prompt,
-                textAlign: TextAlign.center,
-                style: dashHeadline(),
-              ),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: KalloSpacing.sp6),
+            child: Text(
+              prompt,
+              textAlign: TextAlign.center,
+              style: dashHeadline(),
             ),
           ),
         ],

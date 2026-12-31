@@ -1,15 +1,15 @@
 import { getTranslations } from 'next-intl/server';
+import { Bone } from '@/components/shared/placeholder/bones';
+
+const NAV_WIDTHS = ['w-20', 'w-[72px]', 'w-16', 'w-12', 'w-14'];
 
 /**
  * The authenticated shell's static stand-in.
  *
  * Under Cache Components the `(app)` layout reads the Supabase session behind
- * a `<Suspense>` boundary, and this is its fallback — so it is what a direct
- * visit to any app route paints first, straight from the prerendered HTML,
- * while the session, the profile and the page stream in. It mirrors the real
- * `AppShell` frame (viewport-pinned canvas, the desktop sidebar card, the
- * content column, the mobile tab bar) so the swap does not shift the layout. It knows nothing
- * about the user, which is what lets it be static.
+ * a `<Suspense>` boundary, and this is its fallback, so it is what a direct
+ * visit to any app route paints first. It mirrors the real `AppShell` frame
+ * and leaves the column empty, since it cannot know which page is coming.
  */
 export async function AppShellSkeleton() {
   const t = await getTranslations('common');
@@ -22,23 +22,36 @@ export async function AppShellSkeleton() {
       aria-live="polite"
       aria-label={t('loading')}
     >
-      <div className="flex min-h-0 min-w-0 flex-1 gap-3 overflow-x-clip px-3 pt-[calc(env(safe-area-inset-top)+0.75rem)] md:p-3">
+      <div className="flex min-h-0 min-w-0 flex-1 gap-3 overflow-x-clip pt-[env(safe-area-inset-top)] md:p-3">
         <div className="hidden md:block">
-          <div className="flex h-full w-[260px] shrink-0 flex-col gap-3 rounded-xl border border-kallo-border/60 bg-card p-3 shadow-kallo-text/[0.03] shadow-sm">
-            <div className="h-5 w-24 rounded-md bg-kallo-track motion-safe:animate-pulse" />
-            {Array.from({ length: 5 }, (_, index) => (
-              <div
-                key={index}
-                className="h-9 w-full rounded-lg bg-kallo-track/70 motion-safe:animate-pulse"
-              />
-            ))}
+          <div className="flex h-full w-[260px] shrink-0 flex-col rounded-xl border border-kallo-border/60 bg-sidebar shadow-kallo-text/[0.03] shadow-sm">
+            <div className="flex h-[66px] shrink-0 items-center px-[23px]">
+              <Bone className="h-5 w-16" />
+            </div>
+            <div className="flex-1 px-3">
+              <div className="flex h-5 items-center px-[11px]">
+                <Bone className="h-2 w-8" />
+              </div>
+              {NAV_WIDTHS.map((width) => (
+                <div
+                  className="flex h-[42px] items-center gap-3 px-[11px]"
+                  key={width}
+                >
+                  <Bone className="size-5 rounded-md" />
+                  <Bone className={`h-3 ${width}`} />
+                </div>
+              ))}
+            </div>
+            <div className="flex h-[67px] shrink-0 items-center gap-2 border-kallo-border/40 border-t px-4">
+              <Bone className="size-7" />
+              <Bone className="h-3 w-24" />
+            </div>
           </div>
         </div>
-        <div className="flex min-h-0 min-w-0 flex-1 flex-col gap-3 p-2 motion-safe:animate-pulse">
-          <div className="h-8 w-40 rounded-lg bg-kallo-track md:hidden" />
-          <div className="h-6 w-56 rounded-md bg-kallo-track" />
-          <div className="h-40 w-full rounded-[1.375rem] bg-kallo-track/70" />
-          <div className="h-64 w-full rounded-[1.375rem] bg-kallo-track/50" />
+        <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+          <div className="flex h-12 shrink-0 items-center justify-end px-3 md:hidden">
+            <Bone className="size-9" />
+          </div>
         </div>
       </div>
       {/* The mobile tab bar's pill, at its real footprint. */}

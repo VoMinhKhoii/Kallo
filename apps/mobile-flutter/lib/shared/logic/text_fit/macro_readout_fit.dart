@@ -3,7 +3,6 @@ import 'package:flutter/widgets.dart';
 import '../macro_composition.dart';
 import '../../widgets/gauge/gauge_arc_geometry.dart';
 import '../../widgets/gauge/gauge_clear_area.dart';
-import '../../widgets/gauge/gauge_dial.dart';
 import '../../widgets/gauge/gauge_readout_line.dart';
 import '../../widgets/gauge/gauge_readout_type.dart';
 

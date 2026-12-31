@@ -4,6 +4,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../../shared/widgets/feedback/loading/async_load.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet_header.dart';
 import '../../../../theme/calm_tokens.dart';
@@ -80,8 +81,8 @@ class _ProfileSection extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final profileAsync = ref.watch(myCircleProfileProvider);
-    return profileAsync.when(
-      loading: () => const AddFriendProfileSkeleton(),
+    return profileAsync.swap(
+      placeholder: const AddFriendProfileSkeleton(),
       error:
           (_, __) => AddFriendProfileError(
             busy: profileAsync.isLoading,

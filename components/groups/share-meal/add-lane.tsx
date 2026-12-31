@@ -1,8 +1,8 @@
 'use client';
 
 import { labelFor } from '@/components/groups/invite/profile-identity';
+import { Bone } from '@/components/shared/placeholder/bones';
 import { ProfileAvatar } from '@/components/shared/profile-avatar';
-import { Skeleton } from '@/components/ui/skeleton';
 import type { CircleMember } from '@/lib/actions/groups/types';
 
 /**
@@ -67,11 +67,11 @@ export function ShareMealAddLane({
 export function ShareMealDialogSkeleton() {
   return (
     <div className="mt-4">
-      <Skeleton className="mx-auto h-5 w-24" />
-      <Skeleton className="mt-2.5 h-[46px] rounded-xl" />
+      <Bone className="mx-auto h-5 w-24" />
+      <Bone className="mt-2.5 h-[46px] rounded-xl" />
       <div className="mt-5 space-y-3">
-        <Skeleton className="h-8 w-40" />
-        <Skeleton className="h-8 w-32" />
+        <Bone className="h-8 w-40" />
+        <Bone className="h-8 w-32" />
       </div>
     </div>
   );

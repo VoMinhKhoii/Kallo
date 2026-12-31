@@ -51,6 +51,7 @@ class DashboardContentState extends State<DashboardContent>
   // today, so pages map to dates through `logic/day_window.dart` instead of
   // indexing a fixed list — today is [kDayPageBase], the last page.
   int _page = kDayPageBase;
+  int? _picked;
   final _pagerKey = GlobalKey();
 
   // One key per pane, so a fold or a rotation moves each scroll view and its
@@ -63,7 +64,8 @@ class DashboardContentState extends State<DashboardContent>
     initialPage: kDayPageBase,
   );
 
-  String get _selectedDate => dateForDayPage(widget.todayDate, _page);
+  String get _selectedDate =>
+      dateForDayPage(widget.todayDate, _picked ?? _page);
 
   @override
   void dispose() {
@@ -81,18 +83,22 @@ class DashboardContentState extends State<DashboardContent>
   void _onSelectDay(String date) {
     if (!_pageController.hasClients) return;
     final page = dayPageForDate(widget.todayDate, date);
-    if (page == _page || page < 0 || page > kDayPageBase) return;
+    if (page == (_picked ?? _page) || page < 0 || page > kDayPageBase) return;
+    setState(() => _picked = page == _page ? null : page);
     // Animating across many pages builds every intermediate day, and each one
     // fetches `/api/v1/logging/day` — jump straight there beyond a neighbour.
     if ((page - _page).abs() > 1) {
       _pageController.jumpToPage(page);
       return;
     }
-    _pageController.animateToPage(
+    final slide = _pageController.animateToPage(
       page,
       duration: KalloMotion.page,
       curve: KalloEase.decelerate,
     );
+    slide.then((_) {
+      if (mounted && _picked == page) setState(() => _picked = null);
+    });
   }
 
   /// Closing the phone while the Progress pane was in use lands on Progress,
@@ -116,8 +122,11 @@ class DashboardContentState extends State<DashboardContent>
   /// Swipe → update selection + fire the same selection haptic the strip uses.
   void _onPageChanged(int page) {
     if (page == _page) return;
-    HapticFeedback.selectionClick();
-    setState(() => _page = page);
+    if (page != _picked) HapticFeedback.selectionClick();
+    setState(() {
+      _page = page;
+      _picked = null;
+    });
   }
 
   /// A human date line for the card: "Today" / "Yesterday" / a localized

@@ -14,15 +14,14 @@ import '../../../../models/http/access_loss.dart';
 import '../../data/dashboard_providers.dart';
 import '../../data/logging_day.dart';
 import '../../../logging/logic/rounding/rounded_rows.dart' show sumRounded;
+import '../../../../shared/widgets/feedback/loading/load_swap.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../shared/widgets/typography/section_header_row.dart';
 import '../../logic/dashboard_spacing.dart';
 import '../../logic/meal_order.dart';
 import '../states/card_skeletons.dart';
-import '../states/dash_skeleton_header.dart';
 import '../states/section_state.dart';
 import 'dock_targets.dart';
-import 'fade_in_down.dart';
 import 'today_dials.dart';
 import 'today_first_run.dart';
 import 'today_meal_list.dart';
@@ -61,17 +60,13 @@ class TodaySection extends ConsumerWidget {
     final provider =
         isToday ? shownDayProvider(args) : dashboardDayProvider(args);
     final async = ref.watch(provider);
-    return async.when(
+    final shown = async.when<Widget?>(
       skipError: !isAccessLoss(async.error),
       // A weigh-in invalidates the bundle, so shownDayProvider goes
       // isReloading and .when would flash the whole Today card back to its
       // skeleton — skipLoadingOnReload only defaults true on refresh.
       skipLoadingOnReload: true,
-      loading:
-          () => const Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [DashSkeletonHeader(), TodayCardSkeleton()],
-          ),
+      loading: () => null,
       error:
           (_, __) => SectionState(
             message: tr('dashboard.todayLoadError'),
@@ -82,6 +77,10 @@ class TodaySection extends ConsumerWidget {
                 ),
           ),
       data: (day) => _Dock(day: day, targets: targets, dateLabel: dateLabel),
+    );
+    return LoadSwap(
+      placeholder: TodayCardSkeleton(dateLabel: dateLabel, goal: targets.goal),
+      child: shown,
     );
   }
 }
@@ -103,62 +102,58 @@ class _Dock extends StatelessWidget {
 
     final calories = sumRounded(meals.map((m) => m.nutrition.caloriesKcal));
 
-    return FadeInDown(
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.stretch,
-        children: [
-          // Which day this is showing. On the SECTION tier (17/600 ink), not
-          // the quieter group-label one it used to wear: it is the first
-          // section header on the page, and at 15/500 muted it announced
-          // itself in a smaller voice than "Recent meals" directly below and
-          // "Progress" below that. Same widget, same inset, same rhythm as its
-          // siblings — the dock pages to other days and this is the only line
-          // that says which one.
-          Padding(
-            padding: const EdgeInsets.only(bottom: DashboardSpacing.block),
-            child: SectionHeaderRow(title: dateLabel),
-          ),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        // Which day this is showing. On the SECTION tier (17/600 ink), not
+        // the quieter group-label one it used to wear: it is the first
+        // section header on the page, and at 15/500 muted it announced
+        // itself in a smaller voice than "Recent meals" directly below and
+        // "Progress" below that. Same widget, same inset, same rhythm as its
+        // siblings — the dock pages to other days and this is the only line
+        // that says which one.
+        Padding(
+          padding: const EdgeInsets.only(bottom: DashboardSpacing.block),
+          child: SectionHeaderRow(title: dateLabel),
+        ),
 
-          // (a) The calorie dial, straight on the canvas, and (b) the three
-          // macros, the same dial a third of the size. No card: the arc draws
-          // its own shape, and a border around a round mark only fenced it in.
-          TodayDials(
-            calories: calories,
-            targets: targets,
-            current: {
-              'protein': sumRounded(meals.map((m) => m.nutrition.proteinG)),
-              'carbohydrate': sumRounded(
-                meals.map((m) => m.nutrition.carbohydrateG),
-              ),
-              'fat': sumRounded(meals.map((m) => m.nutrition.fatG)),
-            },
-          ),
+        // (a) The calorie dial, straight on the canvas, and (b) the three
+        // macros, the same dial a third of the size. No card: the arc draws
+        // its own shape, and a border around a round mark only fenced it in.
+        TodayDials(
+          calories: calories,
+          targets: targets,
+          current: {
+            'protein': sumRounded(meals.map((m) => m.nutrition.proteinG)),
+            'carbohydrate': sumRounded(
+              meals.map((m) => m.nutrition.carbohydrateG),
+            ),
+            'fat': sumRounded(meals.map((m) => m.nutrition.fatG)),
+          },
+        ),
 
-          const SizedBox(height: DashboardSpacing.sectionBreak),
+        const SizedBox(height: DashboardSpacing.sectionBreak),
 
-          // (c) The meals behind those numbers — the one place on the section
-          // that still takes a card, because a list needs an edge to sit on.
-          Padding(
-            padding: const EdgeInsets.only(bottom: DashboardSpacing.block),
-            child: SectionHeaderRow(
-              title: tr('dashboard.recentMeals'),
-              meta: tr(
-                'dashboard.mealsLogged',
-                namedArgs: {'count': '${meals.length}'},
-              ),
+        // (c) The meals behind those numbers — the one place on the section
+        // that still takes a card, because a list needs an edge to sit on.
+        Padding(
+          padding: const EdgeInsets.only(bottom: DashboardSpacing.block),
+          child: SectionHeaderRow(
+            title: tr('dashboard.recentMeals'),
+            meta: tr(
+              'dashboard.mealsLogged',
+              namedArgs: {'count': '${meals.length}'},
             ),
           ),
-          KalloCard(
-            // A list card insets only its sides — each row pays its own
-            // vertical padding, so the separators land between rows.
-            padding:
-                meals.isEmpty
-                    ? DashboardSpacing.card
-                    : DashboardSpacing.rowCard,
-            child: meals.isEmpty ? const EmptyMeals() : MealList(meals: meals),
-          ),
-        ],
-      ),
+        ),
+        KalloCard(
+          // A list card insets only its sides — each row pays its own
+          // vertical padding, so the separators land between rows.
+          padding:
+              meals.isEmpty ? DashboardSpacing.card : DashboardSpacing.rowCard,
+          child: meals.isEmpty ? const EmptyMeals() : MealList(meals: meals),
+        ),
+      ],
     );
   }
 }

@@ -6,6 +6,8 @@ import { useState } from 'react';
 import { toast } from 'sonner';
 import { FIELD_CLASS } from '@/components/settings/chrome/controls';
 import { SettingsRow } from '@/components/settings/chrome/group';
+import { Bone } from '@/components/shared/placeholder/bones';
+import { useLoadGate } from '@/components/shared/placeholder/use-load-gate';
 import { RetryAction } from '@/components/shared/surface-state/retry-action';
 import { SurfaceState } from '@/components/shared/surface-state/surface-state';
 import { useMyProfile, useRenameProfile } from '@/hooks/profile/use-profile';
@@ -30,6 +32,9 @@ export function IdentityRows({ userId }: { userId: string }) {
   const query = useMyProfile(userId);
   const kept = keptQueryData(query);
   const profile = kept.data?.userId === userId ? kept.data : undefined;
+  const gate = useLoadGate(kept.data || kept.failed ? true : undefined, {
+    alone: true,
+  });
   const rename = useRenameProfile();
   const [draft, setDraft] = useState<{ name: string } | null>(null);
   const [rejected, setRejected] = useState<{ name: string } | null>(null);
@@ -54,14 +59,14 @@ export function IdentityRows({ userId }: { userId: string }) {
     );
   }
 
-  if (!profile) {
+  if (!profile || !gate.shown) {
     return (
       <>
         <div className="py-4">
-          <div className="h-4 w-40 rounded-full bg-kallo-track motion-safe:animate-pulse" />
+          <Bone className="h-4 w-40" />
         </div>
         <div className="py-4">
-          <div className="h-4 w-48 rounded-full bg-kallo-track motion-safe:animate-pulse" />
+          <Bone className="h-4 w-48" />
         </div>
       </>
     );

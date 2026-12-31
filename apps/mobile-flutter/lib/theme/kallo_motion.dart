@@ -73,6 +73,10 @@ abstract final class KalloMotion {
   /// on it. The number is the one the toast already used; naming it is what
   /// stops the next toast-shaped surface re-deciding from scratch.
   static const Duration banner = Duration(milliseconds: 260);
+
+  static const Duration loadWait = Duration(milliseconds: 400);
+
+  static const Duration loadKeep = Duration(milliseconds: 400);
 }
 
 /// The curves those durations run on. A separate class so a duration and a
