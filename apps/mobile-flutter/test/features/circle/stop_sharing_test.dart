@@ -6,6 +6,7 @@ import 'package:kallo_mobile/features/circle/data/chat_group_providers.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
 import 'package:kallo_mobile/features/circle/data/share_entry_provider.dart';
+import 'package:kallo_mobile/features/circle/screens/circle_thread_screen.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/feed_entry.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
 import 'package:kallo_mobile/models/social/circle.dart';
@@ -113,6 +114,50 @@ void main() {
         expect(feed.entries.single.meal.shareId, 'other');
       }
       expect(await container.read(post.future), isNull);
+    },
+  );
+
+  testWidgets(
+    'an open thread drops the post and its composer even if both follow-up reads fail',
+    (tester) async {
+      var shared = true;
+      final api = FakeApiClient((r) {
+        if (r.path == endpoint) {
+          shared = false;
+          return {
+            'mealId': 'meal-mine',
+            'visibility': 'private',
+            'shareId': 'mine',
+          };
+        }
+        if (r.path.endsWith('/feed') || r.path == sharePath('mine')) {
+          if (!shared) throw ApiError('OFFLINE', 503, false, 'offline');
+          return r.path == sharePath('mine')
+              ? shareJson(me)
+              : pageJson([me], null);
+        }
+        return readMarker(r);
+      });
+      await pumpCircleScreen(
+        tester,
+        const CircleThreadScreen(shareId: 'mine'),
+        api: api,
+        expand: true,
+        overrides: [
+          circleFeedProvider.overrideWith((_) => Stream.value(const [])),
+          chatGroupsProvider.overrideWith((_) async => const []),
+          entitlementsUserIdProvider.overrideWithValue(null),
+        ],
+      );
+      expect(find.byType(FeedEntry), findsOneWidget);
+      expect(find.byType(EditableText), findsOneWidget);
+      await tester.tap(find.text('Stop sharing'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Stop sharing').last);
+      await tester.pumpAndSettle();
+      expect(shared, isFalse);
+      expect(find.byType(FeedEntry), findsNothing);
+      expect(find.byType(EditableText), findsNothing);
     },
   );
 

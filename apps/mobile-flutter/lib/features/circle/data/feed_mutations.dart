@@ -181,6 +181,7 @@ Future<void> stopSharingMeal(
       _notifier(ref, current).removeShare(meal.shareId);
     }
   }
+  ref.invalidate(shareStoppedProvider(meal.shareId));
   ref.invalidate(sharedMealFeedProvider);
   ref.invalidate(sharedMealEntryProvider(meal.shareId));
   ref.invalidate(circleFeedProvider);

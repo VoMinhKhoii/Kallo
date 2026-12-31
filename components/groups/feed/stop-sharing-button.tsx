@@ -14,6 +14,8 @@ import {
   removeFeedEntry,
 } from '@/lib/domain/social/feed/feed-cache';
 
+import { cacheMealShare } from '@/lib/domain/meals/save/cache-meal-share';
+
 export function StopSharingButton({ mealId }: { mealId: string }) {
   const t = useTranslations('groups.shareControl');
   const cancel = useTranslations('groups.feed');
@@ -21,7 +23,9 @@ export function StopSharingButton({ mealId }: { mealId: string }) {
   const toastId = `stop-sharing-${mealId}`;
   const stop = useMutation({
     mutationFn: () => setMealShareVisibility(mealId, 'private'),
-    onSuccess: async ({ shareId }) => {
+    onSuccess: async (result) => {
+      const { shareId } = result;
+      cacheMealShare(client, result);
       await client.cancelQueries({ predicate: (q) => isFeedQuery(q.queryKey) });
       client.setQueriesData(
         {
