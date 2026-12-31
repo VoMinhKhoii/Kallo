@@ -7,7 +7,7 @@ Kallo Filled is a [private shared package](../packages/kallo-icons/README.md) of
 | Surface | Treatment |
 |---|---|
 | Phone tabs and desktop sidebar | Fill the current destination and keep the other destinations outlined. The phone's full-screen Log route hides its tabs. The wide Flutter layout shows a selected Pencil Line in its standing navigation. |
-| Add menu | Fill Utensils and Gauge for the two primary choices. The close and chevron controls keep their outlines. |
+| Add menu and sheet | Use the Log tab's outline Pencil Line for Log a meal and the outline Gauge for Log weight. Both are actions. Reserve the filled pencil for the selected Log destination. |
 | Daily gauges, nutrition legends, meal summaries and editors | Use the shared Beef, Wheat and Droplet map at the existing data size in each macro's color. Keep the text and values alongside. |
 | Settings and feedback | Fill the active page in a split layout, the selected feedback category and the chosen appearance or goal when shown with a glyph. Dragging a segmented control previews the selection. |
 | Meal and reply composers | Use the solid Arrow Up and Square shapes for send and stop. |
@@ -80,7 +80,7 @@ The lockfile resolves `lucide-react` to 1.56.0. There are **1,879 canonical modu
 | Redrawn | 118 | House opens the doorway through the baseline. Users separates the heads and shoulders. Pencil Line keeps the cap and line distinct. |
 | Silhouette | 92 | Heart keeps its outer contour with a small optical adjustment. |
 
-**App icons** scans named imports and static Flutter references in production source, including the Bell wrapper. At package adoption this covered 94 icons on web, 73 on Flutter and 115 distinct designs. **App fills** narrows that set to imports of the filled package, with 32 on web and 21 on Flutter across 37 distinct designs. The inspector and `webFilled` and `mobileFilled` in `inventory.json` identify each platform. This is a source inventory. Tests, prose, dynamic lookups and how often a glyph appears on screen are outside its scope.
+**App icons** scans named imports and static Flutter references in production source, including the Bell wrapper. This checkout uses 93 icons on web, 72 on Flutter and 114 distinct designs. **App fills** narrows that set to imports of the filled package, with 31 on web and 19 on Flutter across 36 distinct designs. The inspector and `webFilled` and `mobileFilled` in `inventory.json` identify each platform. This is a source inventory. Tests, prose, dynamic lookups and how often a glyph appears on screen are outside its scope.
 
 **Review** collects 43 drawings with [size guidance](../scripts/assets/filled-icons/review.mjs). For instance, the keyholes and sort characters stay open at 14 px, while the fingers in gestures read best at 20 px. The inventory includes the same guidance. Check the target display density and keep a visible label when the distinction matters.
 

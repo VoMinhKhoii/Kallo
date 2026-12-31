@@ -10,6 +10,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
+import 'package:kallo_mobile/shared/widgets/list/list_row.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_bottom.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_surface.dart';
@@ -420,9 +421,9 @@ void main() {
     await tester.tap(find.bySemanticsLabel('Add'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Log a meal'), findsOneWidget);
-    expect(find.text('Log weight'), findsOneWidget);
-    expect(find.byIcon(FilledIcons.gauge), findsOneWidget);
-    expect(find.byIcon(FilledIcons.utensils), findsOneWidget);
+    IconData? icon(String label) =>
+        tester.widget<ListRow>(find.widgetWithText(ListRow, label)).icon;
+    expect(icon('Log a meal'), LucideIcons.pencilLine300);
+    expect(icon('Log weight'), LucideIcons.gauge300);
   });
 }

@@ -4,7 +4,6 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kallo_icons/kallo_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:kallo_mobile/shared/widgets/list/list_row.dart';
@@ -109,9 +108,10 @@ void main() {
 
     expectAligned(
       tester,
-      content: find.byIcon(FilledIcons.utensils),
+      content: find.byIcon(LucideIcons.pencilLine300),
       sheet: 'Add sheet',
     );
+    expect(find.byIcon(LucideIcons.gauge300), findsOneWidget);
   });
 
   // The two arrangements every sheet in the app is one of. The header can only

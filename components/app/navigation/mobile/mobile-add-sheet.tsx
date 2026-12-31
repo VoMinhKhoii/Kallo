@@ -1,7 +1,6 @@
 'use client';
 
-import { GaugeFilled, UtensilsFilled } from '@kallo/icons';
-import { Plus } from 'lucide-react';
+import { Gauge, PencilLine, Plus } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { QuickWeightSheet } from '@/components/dashboard/progress/quick-weight-sheet';
@@ -57,7 +56,7 @@ export function MobileAddSheet() {
         />
         <ul className="divide-y divide-kallo-border/70 px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
           <MobileAddRow
-            icon={UtensilsFilled}
+            icon={PencilLine}
             label={t('logMeal')}
             hint={t('logMealHint')}
             onSelect={() => {
@@ -66,7 +65,7 @@ export function MobileAddSheet() {
             }}
           />
           <MobileAddRow
-            icon={GaugeFilled}
+            icon={Gauge}
             label={t('logWeight')}
             hint={t('logWeightHint')}
             onSelect={() => {

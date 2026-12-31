@@ -117,9 +117,13 @@ describe('MobileTabBar', () => {
     await user.click(screen.getByRole('button', { name: 'add' }));
 
     const sheet = await screen.findByRole('dialog');
-    for (const name of [/logMeal/, /logWeight/]) {
+    for (const [name, icon] of [
+      [/logMeal/, 'lucide-pencil-line'],
+      [/logWeight/, 'lucide-gauge'],
+    ] as const) {
       const row = within(sheet).getByRole('button', { name });
-      expect(row.querySelector('svg')).toHaveAttribute('fill', 'currentColor');
+      expect(row.querySelector('svg')).toHaveClass(icon);
+      expect(row.querySelector('svg')).toHaveAttribute('fill', 'none');
       expect(row.querySelector('.lucide-chevron-right')).toHaveAttribute(
         'fill',
         'none'
