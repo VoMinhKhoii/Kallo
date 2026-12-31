@@ -321,7 +321,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `ui/` | shadcn primitives — CLI-managed, never hand-edited | exempt |
 | `activity/` | the Activity page — the notification feed, its sections, rows and the mobile heart entry point | ok |
 | `brand/` | logo marks | ok |
-| `app/` | application chrome present on every page | split |
+| `app/` | application chrome present on every page. `navigation/mobile/` owns the floating five-position bar and its upward Add menu. `mobile-tab-rail.tsx` computes the icon spacing, selection and curved cutout together. | split |
 | `auth/` | auth dialog, forms, OAuth edge cases | split |
 | `auth/email-code/` | email sign-in, code-only: the email step (asks for a code), the code step (enter it, resend, change address) and the Turnstile slot both share | ok |
 | `auth/request-config/` | the auth dialog's request-time inputs (runtime Google client ID and Turnstile site key, `?auth=`/`?next=` intent) streamed into prerendered pages | ok |
@@ -409,7 +409,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `shared/regional/` | how a day, a range and a time are written, the twin of `lib/core/regional/`; `regions.dart` is generated | ok |
 | `shared/logic/` | shared calculations and formatting, plus `keyed_action_lock.dart` for mutually exclusive actions with individual progress | ok |
 | `shared/data/` | static tables more than one feature reads — `countries.dart` | ok |
-| `shell/` | app scaffold and navigation: `header/` (the in-flow app bar and its slots), `nav/` (the floating pill tab bar, its Add sheet, and `swipe_back/`, the app-wide full-width back gesture installed through the theme), `launch/` (the launch intro curtain over the whole app, which plays once per process and lifts when the router has settled), `window/` (what the window's size and insets ask of the layout: control column, two panes, the fold), plus the routed surfaces the shell itself owns (`tab_scaffold.dart`, `route_error_screen.dart`, `splash_screen.dart`) | ok |
+| `shell/` | app scaffold and navigation: `header/` (the in-flow app bar and its slots), `nav/` (the floating bottom bar with its Add menu, the side column with its Add sheet, and `swipe_back/`, the app-wide full-width back gesture installed through the theme), `launch/` (the launch intro curtain over the whole app, which plays once per process and lifts when the router has settled), `window/` (what the window's size and insets ask of the layout: control column, two panes, the fold), plus the routed surfaces the shell itself owns (`tab_scaffold.dart`, `route_error_screen.dart`, `splash_screen.dart`) | ok |
 | `features/circle/widgets/` | `invite/` `groups/` `feed/` `share/` `states/` | ok |
 | `features/circle/data/requested_invite/` | Matches the invite in a notification to the active account’s inbox and orders the visible offers. A fresh read is required to declare an invite unavailable. | ok |
 | `features/circle/widgets/invite/link/` | the invite link: copy with a selectable fallback when the clipboard refuses, the editable link ending, and Share link only for the saved link | ok |

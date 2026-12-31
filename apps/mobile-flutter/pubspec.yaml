@@ -4,7 +4,7 @@ publish_to: "none"
 # Marketing version (CFBundleShortVersionString). The build number (+N) is
 # overridden at release time by fastlane (`--build-number`) to the next
 # TestFlight build for com.khoivo.nham.
-version: 1.0.8+11
+version: 1.0.9+11
 
 environment:
   sdk: ^3.7.0
@@ -67,6 +67,7 @@ dev_dependencies:
 flutter:
   uses-material-design: true
   assets:
+    - assets/LUCIDE-LICENSE.txt
     - assets/l10n/
     # Vessel silhouettes for the portion picker — the SAME art the web serves
     # from `public/portions/`. Bundled rather than fetched so a silhouette never

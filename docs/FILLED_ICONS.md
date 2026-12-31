@@ -6,7 +6,7 @@ Kallo Filled is a [private shared package](../packages/kallo-icons/README.md) of
 
 | Surface | Treatment |
 |---|---|
-| Phone tabs and desktop sidebar | Fill the current destination and keep the other destinations outlined. The phone's full-screen Log route hides its tabs. The wide Flutter layout shows a selected Pencil Line in its standing navigation. |
+| Phone tabs and desktop sidebar | Fill the current destination and keep the other destinations outlined. The phone's full-screen Log route covers the tabs. Flutter selects Pencil Line while Log is open and restores the previous tab on Back. |
 | Add menu and sheet | Use the Log tab's outline Pencil Line for Log a meal and the outline Gauge for Log weight. Both are actions. Reserve the filled pencil for the selected Log destination. |
 | Daily gauges, nutrition legends, meal summaries and editors | Use the shared Beef, Wheat and Droplet map at the existing data size in each macro's color. Keep the text and values alongside. |
 | Settings and feedback | Fill the active page in a split layout, the selected feedback category and the chosen appearance or goal when shown with a glyph. Dragging a segmented control previews the selection. |

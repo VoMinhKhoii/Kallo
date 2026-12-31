@@ -4,7 +4,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../theme/calm_tokens.dart';
 import '../../theme/kallo_theme.dart';
-import '../../theme/kallo_typography.dart';
 import '../header/app_header_status_dots.dart';
 import '../../features/circle/data/local_blocks.dart';
 
@@ -12,7 +11,7 @@ class PillNavItem extends ConsumerWidget {
   const PillNavItem({
     super.key,
     required this.icon,
-    this.activeIcon,
+    required this.activeIcon,
     required this.label,
     required this.active,
     required this.onTap,
@@ -22,8 +21,7 @@ class PillNavItem extends ConsumerWidget {
 
   final IconData icon;
 
-  final IconData? activeIcon;
-
+  final IconData activeIcon;
   final String label;
   final bool active;
   final VoidCallback onTap;
@@ -53,39 +51,24 @@ class PillNavItem extends ConsumerWidget {
           HapticFeedback.selectionClick();
           onTap();
         },
-        child: Column(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Stack(
-              clipBehavior: Clip.none,
-              children: [
-                Icon(
-                  active ? (activeIcon ?? icon) : icon,
-                  size: KalloIcons.primary,
-                  color: color,
-                ),
-                if (hasInvites)
-                  const Positioned(top: -2, right: -2, child: InviteBadge()),
-              ],
-            ),
-            if (kNavShowsLabels) ...[
-              const SizedBox(height: 2),
-              Text(
-                label,
-                style: TextStyle(
-                  fontFamily: KalloTextStyles.sansFamily,
-                  fontSize: 10,
-                  fontWeight: FontWeight.w400,
-                  color: color,
-                ),
+        child: Center(
+          child: Stack(
+            clipBehavior: Clip.none,
+            children: [
+              Icon(
+                active ? activeIcon : icon,
+                size: KalloIcons.primary,
+                color: color,
               ),
+              if (hasInvites)
+                const Positioned(top: -2, right: -2, child: InviteBadge()),
             ],
-          ],
+          ),
         ),
       ),
     );
     return axis == Axis.horizontal
-        ? Expanded(child: target)
+        ? target
         : SizedBox(width: 56, height: 48, child: target);
   }
 }
