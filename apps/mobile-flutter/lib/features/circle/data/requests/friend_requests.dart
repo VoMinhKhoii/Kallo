@@ -34,7 +34,7 @@ final _refreshRequests = Provider.autoDispose<void>((ref) {
 final friendRequestRosterProvider =
     Provider.autoDispose<AsyncValue<List<CircleMember>>>((ref) {
       ref.watch(_refreshRequests);
-      return ref.watch(visibleCircleFriendsProvider);
+      return ref.watch(readableCircleFriendsProvider);
     });
 
 enum FriendRequestChange { send, accept, decline, cancel }

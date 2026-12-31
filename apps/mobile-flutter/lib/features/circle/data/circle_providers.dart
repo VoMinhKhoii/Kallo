@@ -85,6 +85,7 @@ final circleFeedProvider = StreamProvider.autoDispose<List<CircleFeedEntry>>((
 final circleFriendsProvider = FutureProvider.autoDispose<List<CircleMember>>((
   ref,
 ) async {
+  ref.watch(signedInUserIdProvider);
   final api = ref.watch(apiClientProvider);
   final since = ref.read(localBlocksProvider.notifier).generation;
   final friends = await runWithRetry(() async {

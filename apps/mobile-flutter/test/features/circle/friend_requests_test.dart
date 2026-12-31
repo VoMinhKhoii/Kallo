@@ -5,6 +5,8 @@ import 'package:go_router/go_router.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_screen.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/thread_feed.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
+import 'package:kallo_mobile/features/circle/data/local_blocks.dart';
+import 'package:kallo_mobile/features/circle/widgets/states/circle_error.dart';
 import 'package:kallo_mobile/features/circle/widgets/groups/info/group_members_card.dart';
 import 'package:kallo_mobile/features/circle/widgets/invite/circle_list.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
@@ -168,6 +170,92 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Respond'), findsNothing);
       expect(find.text('Ash'), findsOneWidget);
+    },
+  );
+
+  Future<void> resume(WidgetTester tester) async {
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.inactive);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+  }
+
+  testWidgets(
+    'a failed resume keeps Respond usable but never verifies a stale picker',
+    (tester) async {
+      var offline = false;
+      var incoming = true;
+      final api = FakeApiClient((request) {
+        incoming = false;
+        offline = false;
+        return {'status': 'accepted'};
+      });
+      await pumpCircleScreen(
+        tester,
+        const Scaffold(body: CircleListSection()),
+        api: api,
+        decodeAssets: true,
+        overrides: [
+          circleFriendsProvider.overrideWith((_) async {
+            if (offline) throw ApiError('OFFLINE', 503, true, 'offline');
+            return [accepted, if (incoming) pending('incoming')];
+          }),
+        ],
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(CircleListSection)),
+        listen: false,
+      );
+      await tap(tester, 'Respond');
+      offline = true;
+      await resume(tester);
+      expect(container.read(visibleCircleFriendsProvider).hasError, isTrue);
+      expect(find.text('Ash'), findsOneWidget);
+      expect(find.text('Respond'), findsOneWidget);
+      await tap(tester, 'Accept');
+      expect((api.requests.single.body as Map)['friendshipId'], 'f1');
+      expect(find.text('Respond'), findsNothing);
+      await tester.pump(const Duration(seconds: 5));
+      await tester.pumpAndSettle();
+    },
+  );
+
+  testWidgets(
+    'a cached list still filters local blocks and stays hidden after access loss',
+    (tester) async {
+      ApiError? failure;
+      await pumpCircleScreen(
+        tester,
+        const Scaffold(body: CircleListSection()),
+        decodeAssets: true,
+        overrides: [
+          circleFriendsProvider.overrideWith((_) async {
+            if (failure != null) throw failure;
+            return [accepted, pending('incoming')];
+          }),
+        ],
+      );
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(CircleListSection)),
+        listen: false,
+      );
+      failure = ApiError('OFFLINE', 503, true, 'offline');
+      await resume(tester);
+      container.read(localBlocksProvider.notifier).add('ash');
+      await tester.pumpAndSettle();
+      expect(find.text('Ash'), findsNothing);
+      expect(find.text('Respond'), findsOneWidget);
+      failure = ApiError('DENIED', 403, false, 'denied');
+      await resume(tester);
+      expect(find.byType(CircleErrorCard), findsOneWidget);
+      expect(find.text('Respond'), findsNothing);
+      failure = ApiError('OFFLINE', 503, true, 'offline');
+      await resume(tester);
+      expect(find.byType(CircleErrorCard), findsOneWidget);
+      expect(find.text('Respond'), findsNothing);
+      failure = null;
+      await resume(tester);
+      expect(find.text('Respond'), findsOneWidget);
+      expect(find.text('Ash'), findsNothing);
     },
   );
 
