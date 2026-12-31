@@ -38,7 +38,7 @@ class CircleListSection extends ConsumerWidget {
             if (pending.isNotEmpty) FriendRequests(pending: pending),
             // Group label, mixed case: the uppercase eyebrow is retired as a
             // section header (calm_tokens.dart, dashEyebrow).
-            if (circle.isNotEmpty)
+            if (circle.isNotEmpty) ...[
               Text(
                 tr(
                   'groups.circle.title',
@@ -46,7 +46,8 @@ class CircleListSection extends ConsumerWidget {
                 ),
                 style: kGroupLabel(),
               ),
-            const SizedBox(height: KalloSpacing.sp2),
+              const SizedBox(height: KalloSpacing.sp2),
+            ],
             for (final member in circle)
               FriendRow(
                 key: ValueKey(member.profile.userId),

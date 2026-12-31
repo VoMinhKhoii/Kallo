@@ -9,6 +9,7 @@ import 'package:kallo_mobile/features/circle/data/local_blocks.dart';
 import 'package:kallo_mobile/features/circle/widgets/states/circle_error.dart';
 import 'package:kallo_mobile/features/circle/widgets/groups/info/group_members_card.dart';
 import 'package:kallo_mobile/features/circle/widgets/invite/circle_list.dart';
+import 'package:kallo_mobile/features/circle/widgets/manage/friend_requests.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
 import 'package:kallo_mobile/models/social/chat_group.dart';
 import 'package:kallo_mobile/models/social/circle.dart';
@@ -350,6 +351,10 @@ void main() {
       (tester) async {
         final api = await show(tester, direction: direction, list: true);
         expect(find.text('Friend requests (1)'), findsOneWidget);
+        expect(
+          tester.getBottomRight(find.byType(CircleListSection)).dy,
+          tester.getBottomRight(find.byType(FriendRequests)).dy,
+        );
         await tap(tester, open);
         expect(api.requests, isEmpty);
         await tap(tester, label);
