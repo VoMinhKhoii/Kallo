@@ -1,6 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
-import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../../models/social/chat_group.dart';
@@ -9,7 +8,7 @@ import '../../../../../shared/widgets/list/list_row.dart';
 import '../../../../../shared/widgets/sheet/kallo_sheet_header.dart';
 import '../../../../../theme/calm_tokens.dart';
 import '../../../../../theme/kallo_theme.dart';
-import '../../../logic/groups/transfer_group_flow.dart';
+import '../../../logic/group_permissions.dart';
 import '../group_face_cluster.dart';
 import 'group_hero.dart';
 import 'group_members_card.dart';
@@ -17,7 +16,7 @@ import 'group_members_card.dart';
 /// The group sheet's first level, laid out as iOS lays out a group's info:
 /// grouped white cards on the canvas — the members (with "Add members" as
 /// their first row), then "Leave group" alone in a red row of its own.
-class GroupInfoPage extends ConsumerWidget {
+class GroupInfoPage extends StatelessWidget {
   const GroupInfoPage({
     required this.group,
     required this.selfId,
@@ -36,15 +35,12 @@ class GroupInfoPage extends ConsumerWidget {
   final Future<bool> Function(ChatGroupMember member) onRemove;
   final ValueChanged<String> onRemoved;
 
-  final VoidCallback? onLeave;
+  final VoidCallback onLeave;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  Widget build(BuildContext context) {
     final isOwner = group.myRole == 'owner';
-    final transfer =
-        group.kind == 'group' &&
-        isOwner &&
-        group.members.any((m) => m.role == 'member');
+    final actions = groupActionsFor(group);
     final canSwipe = isOwner && group.members.length > 1;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -96,27 +92,19 @@ class GroupInfoPage extends ConsumerWidget {
                     ),
                     child: Text(tr('groups.info.swipeHint'), style: dashMeta()),
                   ),
-                if (onLeave != null || transfer) ...[
+                if (actions.leave || actions.transfer) ...[
                   const SizedBox(height: KalloSpacing.sp6),
                   GroupedListCard(
                     children: [
                       ListRow(
                         icon: LucideIcons.logOut300,
                         label: tr(
-                          transfer
+                          actions.transfer
                               ? 'groups.feed.transferLeave'
                               : 'groups.feed.leave',
                         ),
                         danger: true,
-                        onTap:
-                            transfer
-                                ? () => transferGroupFlow(
-                                  context,
-                                  ref,
-                                  group,
-                                  closeSheet: true,
-                                )
-                                : onLeave,
+                        onTap: onLeave,
                       ),
                     ],
                   ),

@@ -3,9 +3,6 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/circle/logic/group_permissions.dart';
 import 'package:kallo_mobile/models/social/chat_group.dart';
 
-/// The group `⋯` mirrors the server: no self-report for the owner (a group
-/// report resolves to its creator), and no leaving for an owner while anyone
-/// else is still in the group.
 void main() {
   ChatGroupDetail detail(String myRole, List<String> otherRoles) =>
       ChatGroupDetail(
@@ -24,17 +21,23 @@ void main() {
     expect(groupActionsFor(detail('member', ['owner'])), (
       report: true,
       leave: true,
+      transfer: false,
     ));
   });
 
-  test('an owner with members may do neither', () {
+  test('an owner with members can only transfer and leave', () {
     expect(groupActionsFor(detail('owner', ['member'])), (
       report: false,
       leave: false,
+      transfer: true,
     ));
   });
 
   test('an owner alone may leave but not report', () {
-    expect(groupActionsFor(detail('owner', [])), (report: false, leave: true));
+    expect(groupActionsFor(detail('owner', [])), (
+      report: false,
+      leave: true,
+      transfer: false,
+    ));
   });
 }

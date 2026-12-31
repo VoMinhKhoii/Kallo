@@ -20,7 +20,7 @@ import '../moderation/circle_action_sheet.dart';
 import 'manage_row.dart';
 import 'more_button.dart';
 
-enum _GroupAction { report, leave, transfer }
+enum _GroupAction { report, leave }
 
 /// A group the viewer is in: a glyph disc, its name, "Go to circle", and the
 /// quiet `⋯` holding Report group and Leave group — each only when the
@@ -99,9 +99,7 @@ class _GroupRowState extends ConsumerState<GroupRow> {
     final detail = await _detail();
     if (detail == null || !mounted) return;
     final allowed = groupActionsFor(detail);
-    final transfer =
-        detail.kind == 'group' && detail.myRole == 'owner' && !allowed.leave;
-    if (!allowed.report && !allowed.leave && !transfer) return;
+    if (!allowed.report && !allowed.leave && !allowed.transfer) return;
     final action = await showCircleActionSheet<_GroupAction>(
       context,
       title: group.title,
@@ -111,15 +109,13 @@ class _GroupRowState extends ConsumerState<GroupRow> {
             label: tr('groups.moderation.reportGroup'),
             value: _GroupAction.report,
           ),
-        if (transfer)
+        if (allowed.leave || allowed.transfer)
           CircleSheetAction(
-            label: tr('groups.feed.transferLeave'),
-            value: _GroupAction.transfer,
-            destructive: true,
-          ),
-        if (allowed.leave)
-          CircleSheetAction(
-            label: tr('groups.feed.leave'),
+            label: tr(
+              allowed.transfer
+                  ? 'groups.feed.transferLeave'
+                  : 'groups.feed.leave',
+            ),
             value: _GroupAction.leave,
             destructive: true,
           ),
@@ -134,16 +130,8 @@ class _GroupRowState extends ConsumerState<GroupRow> {
           kind: ReportTargetKind.chatGroup,
           targetId: group.id,
         );
-      case _GroupAction.transfer:
-        final transferred = await transferGroupFlow(
-          context,
-          ref,
-          detail,
-          closeSheet: false,
-        );
-        if (transferred && mounted) setState(() => _left = true);
       case _GroupAction.leave:
-        final left = await leaveGroupFlow(context, ref, group.id);
+        final left = await exitGroupFlow(context, ref, detail);
         if (left && mounted) setState(() => _left = true);
     }
   }
