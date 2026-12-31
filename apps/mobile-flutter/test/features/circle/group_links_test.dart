@@ -95,6 +95,7 @@ Future<void> showFlow(
     size: size,
     decodeAssets: true,
     overrides: [
+      if (owner) circleFriendsProvider.overrideWith((_) async => const []),
       if (locked)
         premiumLockProvider(
           PremiumFeature.unlimitedCircle,
@@ -278,6 +279,7 @@ void main() {
       ),
       api: api,
       decodeAssets: true,
+      overrides: [circleFriendsProvider.overrideWith((_) async => const [])],
     );
     expect(find.text('Add members'), findsOneWidget);
     expect(find.text('Group link and requests'), findsNothing);
