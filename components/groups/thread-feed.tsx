@@ -62,7 +62,7 @@ export function ThreadFeed({
   const regional = useRegional();
   const containerRef = useRef<HTMLDivElement>(null);
 
-  const gate = useLoadGate(isPending ? undefined : true);
+  const gate = useLoadGate(isPending && !older.isFeedError ? undefined : true);
 
   if (older.isFeedError) {
     return <CircleOutage onRetry={refetch} isRetrying={isFetching} />;

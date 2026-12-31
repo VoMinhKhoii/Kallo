@@ -60,7 +60,9 @@ export function ActivityPage() {
   const markSeen = useMarkNotificationsSeen();
   const markedSeenRef = useRef(false);
 
-  const gate = useLoadGate(feed.isPending ? undefined : true);
+  const gate = useLoadGate(
+    feed.isPending && !older.isFeedError ? undefined : true
+  );
   const pages = feed.data?.pages;
   const items = useMemo(
     () => pages?.flatMap((page) => page.items) ?? [],

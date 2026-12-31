@@ -663,7 +663,7 @@
   }
   @media (prefers-reduced-motion: reduce) {
     .late-bone {
-      animation: kallo-bone-wait 0.4s step-end;
+      animation: kallo-bone-wait 0.4s step-end forwards;
       animation-delay: calc(-1 * var(--bone-age, 0ms));
     }
   }
