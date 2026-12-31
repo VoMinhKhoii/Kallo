@@ -183,7 +183,6 @@
   --color-kallo-premium-fill: var(--kallo-premium-fill);
   --color-kallo-premium-edge: var(--kallo-premium-edge);
   --color-kallo-premium-ink: var(--kallo-premium-ink);
-  --color-kallo-premium-dot: var(--kallo-premium-dot);
   --color-kallo-accent-hover: var(--kallo-accent-hover);
   --color-kallo-border: var(--kallo-border);
   --color-kallo-hover: var(--kallo-hover);
@@ -298,14 +297,13 @@
      control (white here, the warm selection fill in the dark themes). */
   --kallo-segment: #edece7;
   --kallo-thumb: #ffffff;
-  /* The Premium marker on a locked entry point — the soft blue chip
-     (components/billing/premium-chip.tsx) and, on icon-only buttons, its dot
-     (premium-dot.tsx). Blue so it reads as a label, not a warning or a price;
-     the Flutter chip wears the same four values. Nothing else uses them. */
+  /* The Premium marker on a locked composer mode — the soft blue chip
+     (components/billing/premium-chip.tsx). Blue so it reads as a label, not a
+     warning or a price; the Flutter chip wears the same three values. Nothing
+     else uses them. */
   --kallo-premium-fill: #f5f8fe;
   --kallo-premium-edge: #a9c1f0;
   --kallo-premium-ink: #2f5fd0;
-  --kallo-premium-dot: #3b6fe0;
   --kallo-border: #e8e6dc;
   --kallo-hover: #f0eae0;
   --kallo-track: #f5f4f0;
@@ -432,7 +430,6 @@
   --kallo-premium-fill: #16213a;
   --kallo-premium-edge: #3b5a9a;
   --kallo-premium-ink: #9db8f5;
-  --kallo-premium-dot: #6c93f0;
   --kallo-border: #2c2b28;
   /* Selection, the sent-message bubble and hover washes: a neutral grey fill
      bright enough to find at a glance. The primary button is the inverse —

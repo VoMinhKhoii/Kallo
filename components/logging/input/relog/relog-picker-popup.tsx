@@ -1,8 +1,6 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { PremiumChip } from '@/components/billing/premium-chip';
-import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { RelogPickerGroup } from '@/components/logging/input/relog/relog-picker-group';
 import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
 import type { RelogCandidateList } from '@/hooks/meals/relog/use-relog-candidates';
@@ -34,7 +32,6 @@ export function RelogPickerPopup({
   onSelect,
 }: RelogPickerPopupProps) {
   const t = useTranslations('logging.relog');
-  const { locked } = usePremiumGuard();
   const { dishes, meals, options, isLoading, isFetching, failed } = candidates;
 
   const isEmpty = options.length === 0;
@@ -60,15 +57,6 @@ export function RelogPickerPopup({
               ? emptyMessage
               : t('resultCount', { count: options.length })}
         </span>
-
-        {locked('relog') && (
-          <div className="flex items-center justify-between gap-2 px-3 py-1.5">
-            <span className="font-sans-display text-[11px] text-kallo-text-muted">
-              {t('pickerLabel')}
-            </span>
-            <PremiumChip />
-          </div>
-        )}
 
         <RelogPickerGroup
           label={t('groupDishes')}

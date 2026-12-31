@@ -121,14 +121,13 @@ abstract final class KalloColors {
   /// still read on it (web paints the same grey).
   static Color get seatYou => _p.seatYou;
 
-  // ── Premium lock marker (PremiumChip / PremiumDot) ───────────────────
+  // ── Premium lock marker (PremiumChip) ────────────────────────────────
   /// A soft blue, not the paywall gold: the marker only says "this is in
   /// Premium" beside a working option, and gold would compete with the one
   /// gold CTA the paywall owns. Same values as web's `--kallo-premium-*`.
   static Color get premiumChipFill => _p.premiumChipFill;
   static Color get premiumChipBorder => _p.premiumChipBorder;
   static Color get premiumChipText => _p.premiumChipText;
-  static Color get premiumDot => _p.premiumDot;
 
   // ── Borders ──────────────────────────────────────────────────────────
   static Color get border => _p.border; // neutral hairline

@@ -854,7 +854,7 @@ describe('ScanDialog — Premium', () => {
   it('a free account meets the paywall on the label mode and Enter manually', async () => {
     h.locked = true;
     const { user, onOpenChange } = open();
-    expect(screen.getByText('Premium')).toBeVisible();
+    expect(screen.queryByText('Premium')).not.toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: /Nutrition/ }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(h.openPaywall).toHaveBeenCalledOnce();

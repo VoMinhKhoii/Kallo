@@ -1,11 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/feed_entry.dart';
 import 'package:kallo_mobile/features/onboarding/data/profile_row.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
 import 'package:kallo_mobile/models/social/circle.dart';
 import 'package:kallo_mobile/services/billing/entitlement_state.dart';
 import 'package:kallo_mobile/services/billing/feature_lock.dart';
+import 'package:kallo_mobile/shared/widgets/badges/premium_chip.dart';
 
 import '../../../l10n_test_loader.dart';
 import '../circle_feed_test_support.dart';
@@ -69,5 +71,48 @@ void main() {
     await logCopy(tester, null);
     expect(find.text("Added to today's diary"), findsOneWidget);
     await settle(tester);
+  });
+
+  testWidgets('a locked copy shows no chip and still opens the paywall', (
+    tester,
+  ) async {
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder:
+              (_, __) => Scaffold(
+                body: FeedEntry(
+                  entry: CircleFeedEntry.fromJson(entryJson('s1')),
+                  onOpen: () {},
+                  onReply: () {},
+                ),
+              ),
+        ),
+        GoRoute(
+          path: '/paywall',
+          builder: (_, __) => const Scaffold(body: Text('paywall page')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    final api = FakeApiClient(readMarker);
+    await pumpCircleRouter(
+      tester,
+      router,
+      api: api,
+      overrides: [
+        premiumLockProvider(PremiumFeature.copySplit).overrideWithValue(true),
+      ],
+    );
+
+    expect(find.byType(PremiumChip), findsNothing);
+    await tester.tap(find.text('Log this too'));
+    await tester.pumpAndSettle();
+    expect(find.text('paywall page'), findsOneWidget);
+    expect(
+      api.requests.where((r) => r.path == '/api/v1/groups/shares/log'),
+      isEmpty,
+    );
   });
 }

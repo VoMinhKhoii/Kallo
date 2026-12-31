@@ -1,7 +1,6 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
-import { cn } from '@/lib/core/ui/cn';
 
 /**
  * The "Premium" pill worn by a locked entry point: a soft blue label, 18px
@@ -9,19 +8,14 @@ import { cn } from '@/lib/core/ui/cn';
  * `app/globals.css`).
  *
  * On an option row it sits at the far right end, vertically centred on the
- * label — the row lays that out, not the chip. Icon-only buttons wear
- * `PremiumDot` instead. Callers render it only when `locked(feature)` says so;
- * the locked option itself stays full ink.
+ * label — the row lays that out, not the chip. Only the composer's mode picker
+ * renders it, and only when `locked(feature)` says so; the locked option
+ * itself stays full ink.
  */
-export function PremiumChip({ className }: { className?: string }) {
+export function PremiumChip() {
   const t = useTranslations('billing');
   return (
-    <span
-      className={cn(
-        'inline-flex h-[18px] shrink-0 items-center rounded-full border border-kallo-premium-edge bg-kallo-premium-fill px-[7px] font-sans-display font-semibold text-[11px] text-kallo-premium-ink leading-none',
-        className
-      )}
-    >
+    <span className="inline-flex h-[18px] shrink-0 items-center rounded-full border border-kallo-premium-edge bg-kallo-premium-fill px-[7px] font-sans-display font-semibold text-[11px] text-kallo-premium-ink leading-none">
       {t('premium.chip')}
     </span>
   );

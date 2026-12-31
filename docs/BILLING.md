@@ -209,12 +209,13 @@ purchase through `usePaywallPurchase`, and swaps the cards for
 buttons open sign-up. The session and `?from=` are request reads streamed in
 behind `<Suspense>`, so the page shell stays prerendered.
 
-A locked entry point is marked before the tap, only when `locked(feature)` is
-true (enforcement on and the feature not allowed): a soft blue "Premium" chip
-(`components/billing/premium-chip.tsx`) at the right end of an option row, or
-`PremiumDot` (`premium-dot.tsx`) on an icon-only button. Colours are the
-`--kallo-premium-*` tokens; the locked option itself is never dimmed, and
-tapping it goes to `/pricing`. A free user's composer also starts on Manual
+Only the composer's mode choice marks a locked option before the tap: a soft
+blue "Premium" chip (`components/billing/premium-chip.tsx`) at the right end of
+the row, shown when `locked(feature)` is true (enforcement on and the feature
+not allowed). Colours are the `--kallo-premium-*` tokens, and the locked option
+is never dimmed. Every other locked action carries no chip and no dot. Tapping
+any locked action goes to `/pricing` on web and to the paywall in the app. A
+free user's composer also starts on Manual
 rather than Instant (`hooks/meals/feed/use-logging-mode.ts`) until they pick
 a mode themselves.
 
