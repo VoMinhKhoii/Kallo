@@ -19,6 +19,7 @@ import 'package:flutter/material.dart';
 import 'gauge_arc_geometry.dart';
 import 'gauge_clear_area.dart';
 import 'gauge_readout_line.dart';
+import '../motion/once_landed.dart';
 import 'rounded_gauge_arc.dart';
 
 export 'gauge_readout_line.dart' show GaugeLine;
@@ -138,11 +139,14 @@ class GaugeDial extends StatelessWidget {
             left: 0,
             right: 0,
             child: Center(
-              child: RoundedGaugeArc(
-                progress: progress,
-                outerRadius: radius,
-                fill: fill,
-                track: track,
+              child: OnceLanded(
+                builder:
+                    (context, {required landed}) => RoundedGaugeArc(
+                      progress: landed ? progress : 0,
+                      outerRadius: radius,
+                      fill: fill,
+                      track: track,
+                    ),
               ),
             ),
           ),

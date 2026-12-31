@@ -1,7 +1,7 @@
 # 0049. The app's Log page opens on what Home already holds, and only its dials move
 
 Status: Accepted (2026-12-29)
-Code: `apps/mobile-flutter/lib/features/logging/data/days/held_by_home.dart` (`dayHeldByHome`, `feedProfileProvider`), `apps/mobile-flutter/lib/features/logging/data/logging_providers.dart` (`LoggingDayNotifier`), `apps/mobile-flutter/lib/shared/widgets/feedback/loading/load_swap.dart` (`LoadSwap`), `apps/mobile-flutter/lib/features/logging/logic/feed/view_state.dart` (`FeedArrivals`), `apps/mobile-flutter/lib/shared/widgets/gauge/rounded_gauge_arc.dart` (`RoundedGaugeArc`)
+Code: `apps/mobile-flutter/lib/features/logging/data/days/held_by_home.dart` (`dayHeldByHome`, `feedProfileProvider`), `apps/mobile-flutter/lib/features/logging/data/logging_providers.dart` (`LoggingDayNotifier`), `apps/mobile-flutter/lib/shared/widgets/feedback/loading/load_swap.dart` (`LoadSwap`), `apps/mobile-flutter/lib/features/logging/logic/feed/view_state.dart` (`FeedArrivals`), `apps/mobile-flutter/lib/shared/widgets/motion/once_landed.dart` (`OnceLanded`)
 
 ## Context
 
@@ -16,7 +16,7 @@ Each visit fetched the profile again and covered the whole page with a placehold
 - The first read of a day takes it from Home's bundle when that bundle is settled: not loading, not failed, not the copy saved on disk, and in the same time zone. The day is fetched again 600 ms later, after the 500 ms page slide.
 - The targets come from the profile the app already holds while Log's own fetch runs.
 - When there is nothing to show yet, one placeholder stands in at the live layout's own size, so the header keeps its height. When it appears is [ADR 0051](0051-a-placeholder-shows-only-when-a-load-is-slow.md).
-- A meal card fades in only when it is added to the day on screen. The dials run from zero, and on a page that is sliding in they wait until it has landed. An earlier version started them at their value, and the owner found that jankier (2026-12-31).
+- A meal card fades in only when it is added to the day on screen. The dials, and the macro bars that replace them in a short window, run from zero, and on a page that is sliding in they wait until it has landed. An earlier version started them at their value, and the owner found that jankier (2026-12-31).
 
 ## Consequences
 

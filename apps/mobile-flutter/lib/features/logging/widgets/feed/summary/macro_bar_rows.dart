@@ -6,6 +6,7 @@ import '../../../../../shared/widgets/feedback/bones/text_bone.dart';
 import '../../../../../shared/widgets/feedback/skeleton.dart';
 import '../../../../../shared/widgets/gauge/gauge_readout_type.dart';
 import '../../../../../shared/widgets/gauge/macros/macro_dial.dart';
+import '../../../../../shared/widgets/motion/once_landed.dart';
 import '../../../../../shared/widgets/gauge/rounded_gauge_arc.dart';
 import '../../../../../theme/calm_tokens.dart';
 import '../../../../../theme/kallo_theme.dart';
@@ -67,9 +68,12 @@ class MacroBarRows extends StatelessWidget {
               ),
               child: _label(key),
             ),
-            _MacroBar(
-              progress: _progress(key),
-              color: kCompositionColors[key]!,
+            OnceLanded(
+              builder:
+                  (context, {required landed}) => _MacroBar(
+                    progress: landed ? _progress(key) : 0,
+                    color: kCompositionColors[key]!,
+                  ),
             ),
             Padding(
               padding: const EdgeInsets.only(left: KalloSpacing.sp3),
