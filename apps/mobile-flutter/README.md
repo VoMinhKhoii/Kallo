@@ -11,9 +11,8 @@ mobile view, sharing the same `/api/v1` backend and Supabase project.
 
 ## Ship it
 
-```bash
-cd ios && fastlane ios beta   # build + sign + upload to TestFlight
-```
+Use [Kallo Beta on TestFlight](../docs/mobile/releasing.md#choose-the-app-before-building)
+for testing alongside the App Store app. Verify the change is on `build/ios-kallo-beta` first.
 
 ## Docs
 
