@@ -2,7 +2,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/widgets.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../../services/billing/feature_lock.dart';
 import '../../../../../shared/widgets/menu/morph/kallo_morph_menu.dart';
 import '../../../../../theme/kallo_colors.dart';
 import '../../../../../theme/kallo_theme.dart';
@@ -85,13 +84,7 @@ class ComposerControls extends StatelessWidget {
                 child: ComposerRoundButton(
                   quiet: true,
                   label: 'logging.voice.open'.tr(),
-                  onTap: switch (modes.onLockedVoice) {
-                    final onLocked? => () {
-                      onLocked();
-                      openPaywall(context);
-                    },
-                    null => onVoice,
-                  },
+                  onTap: onVoice,
                   child: Icon(
                     LucideIcons.mic300,
                     size: KalloIcons.action,

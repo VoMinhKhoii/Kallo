@@ -17,7 +17,7 @@ import 'plan_comparison_row.dart';
 /// is left rather than the columns flexing under it.
 class PlanComparison extends StatelessWidget {
   const PlanComparison({
-    this.complimentary = false,
+    required this.complimentary,
     this.availableWidth,
     this.dense = false,
     super.key,

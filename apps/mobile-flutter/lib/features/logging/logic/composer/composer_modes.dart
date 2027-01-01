@@ -18,7 +18,6 @@ class ComposerModes {
     required this.onManual,
     this.onScan,
     this.onVoice,
-    this.onLockedVoice,
     this.locked = const {},
   });
 
@@ -30,7 +29,6 @@ class ComposerModes {
   final VoidCallback onManual;
   final VoidCallback? onScan;
   final VoidCallback? onVoice;
-  final VoidCallback? onLockedVoice;
 
   bool get cheatOn => mode == MealLogMode.cheat;
 
@@ -60,17 +58,15 @@ ComposerModes watchComposerModes(
   },
   onManual: onManual,
   onScan: isBarcodeLoggingSupported ? onScan : null,
-  onVoice: onVoice,
-  onLockedVoice:
-      ref.watch(voicePaywallProvider) ? () => _trackLockedVoice(ref) : null,
+  onVoice: ref.watch(voicePaywallProvider) ? () => _sellVoice(ref) : onVoice,
 );
 
-void _trackLockedVoice(WidgetRef ref) {
-  final analytics = ref.read(analyticsProvider);
-  for (final properties in const [
-    {'stage': 'opened'},
-    {'stage': 'failed', 'reason': 'paid'},
-  ]) {
-    analytics.capture(AnalyticsEvents.voiceMeal, properties: properties);
-  }
+void _sellVoice(WidgetRef ref) {
+  ref.read(analyticsProvider)
+    ..capture(AnalyticsEvents.voiceMeal, properties: {'stage': 'opened'})
+    ..capture(
+      AnalyticsEvents.voiceMeal,
+      properties: {'stage': 'failed', 'reason': 'paid'},
+    );
+  openPaywall(ref.context);
 }

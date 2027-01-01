@@ -23,7 +23,7 @@ import 'plan_comparison.dart';
 class PaywallPitch extends StatelessWidget {
   const PaywallPitch({
     required this.controller,
-    this.complimentary = false,
+    required this.complimentary,
     this.header,
     this.guideLine,
     this.toggle,
