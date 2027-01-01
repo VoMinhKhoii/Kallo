@@ -6,8 +6,6 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../models/social/chat_group.dart';
 import '../../../../../models/social/circle.dart';
-import '../../../../../services/billing/entitlement_state.dart';
-import '../../../../../services/billing/feature_lock.dart';
 import '../../../../../shared/widgets/sheet/kallo_sheet_sub_header.dart';
 import '../../../../../shared/widgets/sheet/sheet_capsule_button.dart';
 import '../../../../../theme/calm_tokens.dart';
@@ -42,7 +40,6 @@ class GroupAddPage extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final gate = premiumGate(ref, PremiumFeature.unlimitedCircle);
     final friends = ref.watch(visibleCircleFriendsProvider);
     final list = friends.valueOrNull;
     final candidates =
@@ -55,7 +52,7 @@ class GroupAddPage extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         KalloSheetSubHeader(
-          title: tr('groups.info.addMembers'),
+          title: tr('groups.info.addPeople'),
           onBack: onBack,
           trailing: SheetCapsuleButton(
             label:
@@ -65,13 +62,7 @@ class GroupAddPage extends ConsumerWidget {
                       'groups.info.addCount',
                       namedArgs: {'count': '${picks.length}'},
                     ),
-            onTap:
-                picks.isEmpty
-                    ? null
-                    : gate.tap(
-                      context,
-                      busy || !ready ? null : () => onAdd(picks),
-                    ),
+            onTap: picks.isEmpty || busy || !ready ? null : () => onAdd(picks),
           ),
         ),
         Flexible(

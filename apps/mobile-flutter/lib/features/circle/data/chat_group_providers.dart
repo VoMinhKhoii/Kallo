@@ -10,9 +10,11 @@ import '../../../services/http/query_cache.dart';
 import '../../../models/social/chat_group.dart';
 import '../../dashboard/data/dashboard_providers.dart'
     show localTimezoneOffsetMinutes;
+import 'feed_access/feed_access_loss.dart';
 import 'local_blocks.dart';
 import 'feed_providers.dart' show sharedMealFeedProvider;
 import 'read_state/group_read_state.dart';
+import 'share_entry_provider.dart';
 
 const Duration _groupRequestTimeout = Duration(seconds: 15);
 
@@ -43,9 +45,16 @@ final chatGroupsProvider = FutureProvider.autoDispose<List<ChatGroupIdentity>>((
   return groups;
 });
 
+final groupAccessConfirmedProvider = StateProvider.autoDispose
+    .family<bool, String>((ref, _) {
+      ref.watch(signedInUserIdProvider);
+      return false;
+    });
+
 final chatGroupDetailProvider = FutureProvider.autoDispose
     .family<ChatGroupDetail, String>((ref, groupId) async {
       requireSignedIn(ref);
+      final access = ref.watch(groupAccessConfirmedProvider(groupId).notifier);
       var disposed = false;
       ref.onDispose(() => disposed = true);
       final api = ref.watch(apiClientProvider);
@@ -56,8 +65,12 @@ final chatGroupDetailProvider = FutureProvider.autoDispose
             .get<Map<String, dynamic>>('/api/v1/chat-groups/$id')
             .timeout(_groupRequestTimeout);
         return ChatGroupDetail.fromJson(json['group'] as Map<String, dynamic>);
-      }).whenComplete(pending.close);
+      }).whenComplete(pending.close).onError((Object error, StackTrace stack) {
+        if (!disposed && isFeedAccessLost(error)) access.state = false;
+        Error.throwWithStackTrace(error, stack);
+      });
       if (disposed) return group;
+      access.state = true;
       retainQuery(ref, const Duration(minutes: 5));
       final loadedAt = ref.read(queryNowProvider)();
       ref.onResume(() {
@@ -70,6 +83,17 @@ final chatGroupDetailProvider = FutureProvider.autoDispose
       });
       return group;
     });
+
+Future<void> disbandGroup(ProviderContainer container, String groupId) async {
+  final api = container.read(apiClientProvider);
+  await api
+      .delete<Map<String, dynamic>>(
+        '/api/v1/chat-groups/${Uri.encodeComponent(groupId)}',
+      )
+      .timeout(_groupRequestTimeout);
+  container.invalidate(chatGroupsProvider);
+  container.invalidate(sharedMealEntryProvider);
+}
 
 Future<String> createChatGroup(
   ProviderContainer container, {
@@ -135,13 +159,29 @@ Future<void> removeGroupMember(
   container.invalidate(chatGroupsProvider);
 }
 
-Future<void> leaveChatGroup(ProviderContainer container, String groupId) async {
+Future<void> leaveChatGroup(
+  ProviderContainer container,
+  String groupId, {
+  String? newOwnerUserId,
+  Future<void> Function()? onLeft,
+}) async {
   final api = container.read(apiClientProvider);
-  final id = Uri.encodeComponent(groupId);
-  await api
-      .delete<Map<String, dynamic>>('/api/v1/chat-groups/$id/leave')
-      .timeout(_groupRequestTimeout);
+  final path = '/api/v1/chat-groups/${Uri.encodeComponent(groupId)}/leave';
+  try {
+    if (newOwnerUserId == null) {
+      await api
+          .delete<Map<String, dynamic>>(path)
+          .timeout(_groupRequestTimeout);
+    } else {
+      await api
+          .post<Map<String, dynamic>>(path, {'newOwnerUserId': newOwnerUserId})
+          .timeout(_groupRequestTimeout);
+    }
+    await onLeft?.call();
+  } finally {
+    container.invalidate(chatGroupDetailProvider(groupId));
+  }
   container.invalidate(chatGroupsProvider);
-  container.invalidate(chatGroupDetailProvider(groupId));
   container.invalidate(sharedMealFeedProvider(groupId));
+  container.invalidate(sharedMealEntryProvider);
 }

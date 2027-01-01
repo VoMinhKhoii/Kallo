@@ -28,6 +28,7 @@ import '../../logging/data/logging_providers.dart'
     show loggingDayProvider, mealDatesProvider;
 import '../logic/find_share_entry.dart';
 import 'chat_group_providers.dart';
+import 'circle_providers.dart' show circleFeedProvider;
 import 'feed_providers.dart';
 import 'share_entry_provider.dart';
 
@@ -158,6 +159,34 @@ Future<void> createShareReply(
   // this the reply posts and the thread the author is looking at never shows
   // it. The refetch also brings the server's own `repliesTotal`.
   ref.invalidate(sharedMealEntryProvider(shareId));
+}
+
+Future<void> stopSharingMeal(
+  ProviderContainer ref,
+  CircleFeedMeal meal, {
+  required String? scope,
+}) async {
+  final userId = ref.read(signedInUserIdProvider);
+  final scopes = _aliveFeedScopes(ref, from: scope);
+  await ref
+      .read(apiClientProvider)
+      .post<Map<String, dynamic>>('/api/v1/groups/shares', {
+        'mealId': meal.mealId,
+        'visibility': 'private',
+      })
+      .timeout(_mutationTimeout);
+  if (ref.read(signedInUserIdProvider) != userId) return;
+  for (final current in _scopeUnion(ref, scopes)) {
+    if (ref.exists(sharedMealFeedProvider(current))) {
+      _notifier(ref, current).removeShare(meal.shareId);
+    }
+  }
+  ref.invalidate(shareStoppedProvider(meal.shareId));
+  ref.invalidate(sharedMealFeedProvider);
+  ref.invalidate(sharedMealEntryProvider(meal.shareId));
+  ref.invalidate(circleFeedProvider);
+  ref.invalidate(loggingDayProvider);
+  ref.invalidate(loggingDayListProvider);
 }
 
 Future<String?> logSharedMeal(ProviderContainer ref, String shareId) async {

@@ -25,6 +25,7 @@ import '../../dashboard/data/dashboard_providers.dart'
 import '../../logging/data/days/day_list_provider.dart';
 import '../../logging/data/logging_providers.dart' show loggingDayProvider;
 import '../../../models/http/api_error.dart';
+import 'chat_group_providers.dart' show chatGroupDetailProvider;
 import 'feed_providers.dart'
     show friendsReadMarkerProvider, sharedMealFeedProvider;
 import 'foreground_poll/foreground_poll.dart';
@@ -84,6 +85,7 @@ final circleFeedProvider = StreamProvider.autoDispose<List<CircleFeedEntry>>((
 final circleFriendsProvider = FutureProvider.autoDispose<List<CircleMember>>((
   ref,
 ) async {
+  ref.watch(signedInUserIdProvider);
   final api = ref.watch(apiClientProvider);
   final since = ref.read(localBlocksProvider.notifier).generation;
   final friends = await runWithRetry(() async {
@@ -140,58 +142,31 @@ final invitePreviewProvider = FutureProvider.autoDispose.family<
 // Mutations
 // ---------------------------------------------------------------------------
 
-/// Sentinel default for [saveCircleProfile]'s `displayName` — "don't touch it".
-const Object _keepDisplayName = Object();
-
-/// Save the viewer's editable link end (slug) and/or display name
-/// (`POST /api/v1/groups/profile`). `displayName` is tri-state, matching the
-/// server contract: leave it at the default to KEEP the stored name (slug-only
-/// saves must not wipe it), pass `null` to CLEAR it, or a string to set it.
-/// Invalidates the profile, friends, and feed (labels change) so every surface
-/// reflects the new name. Returns the updated profile. Throws [ApiError]
-/// (CONFLICT when the handle is taken).
 Future<CircleProfile> saveCircleProfile(
-  WidgetRef ref, {
+  ProviderContainer container, {
   required String handle,
-  Object? displayName = _keepDisplayName,
-}) async {
-  final api = ref.read(apiClientProvider);
-  final body = <String, dynamic>{'handle': handle};
-  if (!identical(displayName, _keepDisplayName)) {
-    body['displayName'] = displayName as String?;
-  }
-  final json = await api.post<Map<String, dynamic>>(
-    '/api/v1/groups/profile',
-    body,
-  );
-  final profile = CircleProfile.fromJson(
-    json['profile'] as Map<String, dynamic>,
-  );
-  ref.invalidate(myCircleProfileProvider);
-  ref.invalidate(circleFriendsProvider);
-  ref.invalidate(circleFeedProvider);
-  return profile;
-}
+}) => _writeIdentity(container, '/api/v1/groups/profile', {'handle': handle});
 
-/// Rename the viewer ("what should we call you") via
-/// `POST /api/v1/groups/profile/name`. The invite handle is re-derived from
-/// the name server-side, so outstanding invite links change. Invalidates the
-/// same surfaces as [saveCircleProfile]. Returns the updated profile.
 Future<CircleProfile> renameCircleProfile(
-  WidgetRef ref,
-  String displayName,
+  ProviderContainer container,
+  String? displayName,
+) => _writeIdentity(container, '/api/v1/groups/profile/name', {
+  'displayName': displayName,
+});
+
+Future<CircleProfile> _writeIdentity(
+  ProviderContainer container,
+  String path,
+  Map<String, dynamic> body,
 ) async {
-  final api = ref.read(apiClientProvider);
-  final json = await api.post<Map<String, dynamic>>(
-    '/api/v1/groups/profile/name',
-    {'displayName': displayName},
-  );
+  final api = container.read(apiClientProvider);
+  final json = await api.post<Map<String, dynamic>>(path, body);
   final profile = CircleProfile.fromJson(
     json['profile'] as Map<String, dynamic>,
   );
-  ref.invalidate(myCircleProfileProvider);
-  ref.invalidate(circleFriendsProvider);
-  ref.invalidate(circleFeedProvider);
+  container.invalidate(myCircleProfileProvider);
+  container.invalidate(circleFriendsProvider);
+  container.invalidate(circleFeedProvider);
   return profile;
 }
 
@@ -272,6 +247,7 @@ Future<void> removeCircleFriend(WidgetRef ref, String targetUserId) async {
   // Its latestSharedAt may be the removed friend's share.
   ref.invalidate(friendsReadMarkerProvider);
   ref.invalidate(sharedMealFeedProvider);
+  ref.invalidate(chatGroupDetailProvider);
 }
 
 // ---------------------------------------------------------------------------
@@ -372,12 +348,14 @@ Future<ShareResult> setMealShareVisibility(
   required String mealId,
   required String visibility, // 'circle' | 'private'
 }) async {
-  final api = ref.read(apiClientProvider);
+  final container = ProviderScope.containerOf(ref.context, listen: false);
+  final api = container.read(apiClientProvider);
   final json = await api.post<Map<String, dynamic>>('/api/v1/groups/shares', {
     'mealId': mealId,
     'visibility': visibility,
   });
-  ref.invalidate(circleFeedProvider);
+  container.invalidate(circleFeedProvider);
+  container.invalidate(sharedMealFeedProvider);
   return (
     visibility: json['visibility'] as String? ?? visibility,
     shareId: json['shareId'] as String?,

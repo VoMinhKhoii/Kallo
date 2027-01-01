@@ -49,7 +49,7 @@ class _InviteLinkSectionState extends State<InviteLinkSection> {
     final box = button.findRenderObject() as RenderBox;
     try {
       await Share.share(
-        _link,
+        "${tr('groups.invite.shareText')}\n$_link",
         sharePositionOrigin: box.localToGlobal(Offset.zero) & box.size,
       );
     } catch (_) {

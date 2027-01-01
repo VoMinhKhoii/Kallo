@@ -1,18 +1,20 @@
 'use client';
 
 import { useTranslations } from 'next-intl';
+import { useRef, useState } from 'react';
+import { GroupInfo } from '@/components/groups/info/group-info';
 import { CircleFeedLink } from '@/components/groups/navigation/circle-feed-link';
+import { GroupNameLink } from '@/components/groups/navigation/group-name-link';
 import { useCircleOutage } from '@/components/groups/outage/circle-outage-provider';
 import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
+import { ResponsiveModal } from '@/components/shared/responsive-modal';
 import { useQueryRetry } from '@/hooks/recovery/use-query-retry';
 import { useMyChatGroups } from '@/hooks/social/circle/use-chat-groups';
 import { useFriendsFeedReadMarker } from '@/hooks/social/circle/use-friend-thread-feed';
+import { useResetOnReveal } from '@/hooks/ui/use-reset-on-reveal';
 import { usePathname } from '@/i18n/navigation';
 import { cn } from '@/lib/core/ui/cn';
-import {
-  circleFeedSelection,
-  circleGroupHref,
-} from '@/lib/domain/social/circle-routes';
+import { circleFeedSelection } from '@/lib/domain/social/circle-routes';
 
 const PILL_BASE =
   'inline-flex items-center gap-[7px] whitespace-nowrap rounded-full ' +
@@ -39,7 +41,13 @@ function UnreadDot() {
  * mirror the logic in FriendsRow (All) and GroupList (each group). */
 export function ViewSwitcher() {
   const t = useTranslations('groups.switcher');
+  const info = useTranslations('groups.info');
   const pathname = usePathname();
+  const trigger = useRef<HTMLAnchorElement>(null);
+  const [settings, setSettings] = useState<{ id: string; from: string } | null>(
+    null
+  );
+  useResetOnReveal(() => setSettings(null));
   const selection = circleFeedSelection(pathname);
   const groupsQuery = useMyChatGroups();
   const { data: groups = [] } = groupsQuery;
@@ -48,6 +56,13 @@ export function ViewSwitcher() {
   const { data: readMarker } = useFriendsFeedReadMarker();
 
   const namedGroups = groups.filter((g) => g.kind === 'group');
+  if (
+    settings &&
+    (settings.from !== pathname ||
+      !namedGroups.some((g) => g.id === settings.id))
+  ) {
+    setSettings(null);
+  }
 
   // This polled marker already covers every friend share, including meals
   // eaten on earlier days. Fetching the ambient wall here duplicated that
@@ -84,21 +99,38 @@ export function ViewSwitcher() {
         </CircleFeedLink>
 
         {namedGroups.map((group) => {
-          const href = circleGroupHref(group.id);
           const active = selection === group.id;
           return (
-            <CircleFeedLink
+            <GroupNameLink
               key={group.id}
-              href={href}
-              aria-current={active ? 'page' : undefined}
-              className={cn(PILL_BASE, active ? PILL_ACTIVE : PILL_INACTIVE)}
+              groupId={group.id}
+              active={active}
+              onOpen={(link) => {
+                trigger.current = link;
+                setSettings({ id: group.id, from: pathname });
+              }}
+              className={cn(
+                PILL_BASE,
+                'select-none [-webkit-touch-callout:none]',
+                active ? PILL_ACTIVE : PILL_INACTIVE
+              )}
             >
               {group.unread && <UnreadDot />}
               {group.title}
-            </CircleFeedLink>
+            </GroupNameLink>
           );
         })}
       </nav>
+      <ResponsiveModal
+        open={settings !== null}
+        onOpenChange={(open) => {
+          if (!open) setSettings(null);
+        }}
+        title={info('title')}
+        returnFocusRef={trigger}
+      >
+        {settings && <GroupInfo key={settings.id} groupId={settings.id} />}
+      </ResponsiveModal>
       {failed && !quiet && (
         <InlineRetry
           layout="adjacent"

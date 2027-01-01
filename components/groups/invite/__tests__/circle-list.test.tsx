@@ -8,11 +8,19 @@ import {
   within,
 } from '@testing-library/react';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { GroupMembersList } from '@/components/groups/info/group-members-list';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import type { CircleMember } from '@/lib/actions/groups/types';
 import { ApiError } from '@/lib/core/errors/client';
 import { CircleList } from '../circle-list';
 
+const requestChange = vi.fn();
+vi.mock('@/hooks/profile/use-profile', () => ({
+  useMyProfile: () => ({ data: { userId: 'me' } }),
+}));
+vi.mock('@/hooks/social/circle/use-chat-groups', () => ({
+  useRemoveGroupMember: () => ({ mutate: vi.fn(), isPending: false }),
+}));
 const blockMutate = vi.fn();
 const removeMutate = vi.fn();
 const mutations = { blocked: false };
@@ -27,6 +35,7 @@ const friendsQuery = {
 
 vi.mock('sonner', () => ({ toast: { error: vi.fn(), success: vi.fn() } }));
 vi.mock('@/hooks/social/circle/use-friends', () => ({
+  useFriendRequest: () => ({ mutate: requestChange, isPending: false }),
   useFriends: () => friendsQuery,
   useBlockFriend: () => ({
     mutate: blockMutate,
@@ -66,6 +75,7 @@ function friend(id: string, name: string): CircleMember {
 }
 
 beforeEach(() => {
+  requestChange.mockReset();
   blockMutate.mockReset();
   removeMutate.mockReset();
   friendsQuery.refetch.mockReset();
@@ -240,3 +250,61 @@ it('closes only the confirm on Escape inside the invite modal', () => {
   expect(removeMutate).not.toHaveBeenCalled();
   expect(screen.getAllByRole('listitem')).toHaveLength(2);
 });
+
+it('offers Add friend only on unconnected group members and confirms before sending', () => {
+  const person = (userId: string) => ({
+    ...friend(userId, userId).profile,
+    userId,
+    role: 'member',
+  });
+  const group = {
+    id: 'lunch',
+    kind: 'group' as const,
+    myRole: 'member' as const,
+    name: 'Lunch club',
+    members: [
+      person('me'),
+      person('u-1'),
+      person('Cedar'),
+      { ...person('Birch'), blockedByMe: true },
+      { ...person('Elm'), removedByMe: true },
+    ],
+  };
+  const { rerender } = render(<GroupMembersList group={group} />);
+  const add = () => screen.getByRole('button', { name: /requestAdd/ });
+  fireEvent.click(add());
+  expect(requestChange).not.toHaveBeenCalled();
+  fireEvent.click(within(screen.getByRole('alertdialog')).getByText('cancel'));
+  expect(requestChange).not.toHaveBeenCalled();
+  fireEvent.click(add());
+  fireEvent.click(screen.getByText('requestSend'));
+  expect(requestChange).toHaveBeenCalledWith(
+    { action: 'send', targetUserId: 'Cedar', groupId: 'lunch' },
+    expect.anything()
+  );
+  rerender(<GroupMembersList group={{ ...group, kind: 'direct' }} />);
+  expect(screen.queryByRole('button', { name: /requestAdd/ })).toBeNull();
+});
+
+it.each([
+  ['incoming', 'requestRespond', 'requestAccept', 'accept'],
+  ['incoming', 'requestRespond', 'requestDecline', 'decline'],
+  ['outgoing', 'requestSent', 'requestUndo', 'cancel'],
+] as const)(
+  'shows %s requests with no accepted friends and scopes %s to its pending id',
+  (direction, open, button, action) => {
+    friendsQuery.data = [
+      { ...friend('4', 'Cedar'), status: 'pending', direction },
+    ];
+    render(<CircleList />);
+    expect(screen.queryByText('emptyTitle')).toBeNull();
+    expect(screen.queryByText('more')).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: new RegExp(open) }));
+    expect(requestChange).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText(button));
+    expect(requestChange).toHaveBeenCalledWith(
+      { action, friendshipId: 'f-4', targetUserId: 'u-4' },
+      expect.anything()
+    );
+  }
+);

@@ -110,6 +110,7 @@ describe('negotiate', () => {
       '/en/nutrition',
       '/vi/circle/friends',
       '/en/invite/abc',
+      '/vi/join/10101010-1010-4010-8010-000000000915',
       '/en/reset-password',
     ]) {
       expect(ask(path)).toEqual({ kind: 'pass' });

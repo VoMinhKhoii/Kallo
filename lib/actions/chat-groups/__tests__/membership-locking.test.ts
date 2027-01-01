@@ -270,23 +270,6 @@ describe('chat-group membership locking', () => {
     });
   });
 
-  it('does not schedule a push when the add is rejected', async () => {
-    mockSendNotificationPush.mockClear();
-    const state = atomicMembershipDb();
-    mockAssertActor.mockRejectedValueOnce(
-      Errors.featureLocked('unlimited_circle', 'not_entitled')
-    );
-
-    await expect(
-      addChatGroupMembers(
-        OWNER_ID,
-        { groupId: GROUP_ID, memberUserIds: [MEMBER_ID] },
-        state.db as never
-      )
-    ).rejects.toMatchObject({ status: 402 });
-    expect(mockSendNotificationPush).not.toHaveBeenCalled();
-  });
-
   it('enforces the 50-member cap inside the locked transaction', async () => {
     const existingIds = [
       OWNER_ID,
@@ -304,23 +287,23 @@ describe('chat-group membership locking', () => {
     expect(state.members.has(MEMBER_ID)).toBe(false);
   });
 
-  it('propagates the actor 402 without inserting the member', async () => {
+  it('a free member can add a friend to an existing group', async () => {
     const state = atomicMembershipDb();
-    mockAssertActor.mockRejectedValueOnce(
-      Errors.featureLocked('unlimited_circle', 'not_entitled')
+    state.members.set(OWNER_ID, 'member');
+    mockAssertActor.mockClear();
+    const result = await addChatGroupMembers(
+      OWNER_ID,
+      { groupId: GROUP_ID, memberUserIds: [MEMBER_ID, MEMBER_ID] },
+      state.db as never
     );
-
-    await expect(
-      addChatGroupMembers(
-        OWNER_ID,
-        { groupId: GROUP_ID, memberUserIds: [MEMBER_ID] },
-        state.db as never
-      )
-    ).rejects.toMatchObject({ status: 402, code: 'feature_locked' });
-    expect(state.members.has(MEMBER_ID)).toBe(false);
+    expect(result).toEqual({ added: 1 });
+    expect(state.members.get(MEMBER_ID)).toBe('member');
+    expect(mockAssertActor).not.toHaveBeenCalled();
+    expect(mockAssertCapacity.mock.lastCall?.[1]).toEqual([MEMBER_ID]);
   });
 
-  it('propagates a 409 when an added member is at their group cap', async () => {
+  it('returns 409 without adding anyone or sending a push when a friend is full', async () => {
+    mockSendNotificationPush.mockClear();
     const state = atomicMembershipDb();
     mockAssertCapacity.mockRejectedValueOnce(
       Errors.circleLimitReached('Phở Fan đã đạt giới hạn 2 nhóm.')
@@ -333,6 +316,7 @@ describe('chat-group membership locking', () => {
         state.db as never
       )
     ).rejects.toMatchObject({ status: 409, code: 'CIRCLE_LIMIT_REACHED' });
+    expect(mockSendNotificationPush).not.toHaveBeenCalled();
     expect(mockAssertCapacity.mock.lastCall?.[1]).toEqual([MEMBER_ID]);
     expect(state.members.has(MEMBER_ID)).toBe(false);
   });

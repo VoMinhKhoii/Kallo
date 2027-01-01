@@ -46,7 +46,7 @@ export function ShareInviteLink({ handle, onEdit }: ShareInviteLinkProps) {
 
   const share = async () => {
     try {
-      await navigator.share({ url: inviteLink });
+      await navigator.share({ text: t('shareText'), url: inviteLink });
     } catch (error) {
       if (!(error instanceof DOMException && error.name === 'AbortError'))
         toast.error(t('shareError'));

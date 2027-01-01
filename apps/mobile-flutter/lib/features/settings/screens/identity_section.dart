@@ -33,11 +33,6 @@ const int _displayNameMax = 50;
 
 enum IdentityOperation { photo, name }
 
-/// Identity editor — avatar photo + "what should we call you". Pushed from
-/// the settings list. Renaming re-derives the invite handle server-side, so
-/// the screen warns that old invite links stop working. Mirrors the web
-/// settings identity panel against the same `/api/v1/groups/profile/*` REST
-/// contract.
 class IdentityScreen extends ConsumerStatefulWidget {
   const IdentityScreen({super.key});
 
@@ -140,7 +135,10 @@ class _IdentityScreenState extends ConsumerState<IdentityScreen> {
     setState(() => _rejectedName = null);
     await _action.run(IdentityOperation.name, () async {
       try {
-        await renameCircleProfile(ref, next);
+        await renameCircleProfile(
+          ProviderScope.containerOf(context, listen: false),
+          next,
+        );
         if (!mounted) return;
         showTopToast(context, tr('settings.identity.nameSaved'));
       } catch (_) {

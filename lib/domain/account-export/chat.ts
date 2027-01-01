@@ -9,15 +9,6 @@ import {
 
 const mine = alias(chatGroupMembers, 'my_membership');
 
-/**
- * Group and direct chats: every chat the user belongs to or created, and every
- * message the user sent.
- *
- * Other members appear only as user ids (the roster the app already shows the
- * user); their messages are their content and stay out. A chat the user
- * created and later left is still listed, since `created_by` keeps pointing at
- * them.
- */
 export async function loadChatExport(
   db: Pick<AppDb, 'select'>,
   userId: string

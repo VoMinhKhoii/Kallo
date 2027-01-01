@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, fireEvent, render, screen } from '@testing-library/react';
 import type { ReactNode } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { ShareToCircleButton } from '@/components/logging/feed/persisted/share-buttons';
 import type {
   CircleFeedEntry,
   FriendsThreadFeedPage,
@@ -11,11 +12,17 @@ import { ApiError } from '@/lib/core/errors/client';
 import { friendsThreadFeedKeys } from '@/lib/domain/social/query-keys';
 import { FriendsFeed } from '../friends-feed';
 
-const { fetchFeedMock } = vi.hoisted(() => ({ fetchFeedMock: vi.fn() }));
+const { fetchFeedMock, fetchFriends, share } = vi.hoisted(() => ({
+  fetchFeedMock: vi.fn(),
+  fetchFriends: vi.fn(),
+  share: vi.fn(),
+}));
 
 vi.mock('@/lib/domain/social/circle-client', () => ({
   fetchFriendsThreadFeed: (cursor?: string) => fetchFeedMock(cursor),
   fetchFriendsFeedReadMarker: vi.fn(),
+  fetchFriends,
+  setMealShareVisibility: share,
 }));
 vi.mock('@/components/groups/feed/feed-entry', () => ({
   FeedEntry: ({ entry }: { entry: CircleFeedEntry }) => (
@@ -23,7 +30,7 @@ vi.mock('@/components/groups/feed/feed-entry', () => ({
   ),
 }));
 vi.mock('@/components/groups/add-friend-dialog', () => ({
-  AddFriendDialog: () => null,
+  AddFriendDialog: ({ trigger }: { trigger: ReactNode }) => trigger,
 }));
 vi.mock('@/components/groups/circle-error', () => ({
   CircleError: () => <div data-testid="circle-error" />,
@@ -102,6 +109,56 @@ beforeEach(() => {
 afterEach(() => {
   vi.unstubAllGlobals();
   fetchFeedMock.mockReset();
+  fetchFriends.mockReset();
+  share.mockReset();
+});
+
+describe('an empty friends feed', () => {
+  it('invites the first friend when only requests are pending', async () => {
+    fetchFeedMock.mockResolvedValue(page([], null));
+    fetchFriends.mockResolvedValue([{ status: 'pending' }]);
+    renderFeed();
+    expect(
+      await screen.findByRole('button', { name: 'addFriend' })
+    ).toBeVisible();
+    expect(screen.queryByRole('link', { name: 'openLogging' })).toBeNull();
+  });
+
+  it('guides connected friends to Logging and refreshes on the first share', async () => {
+    fetchFeedMock
+      .mockResolvedValueOnce(page([], null))
+      .mockResolvedValue(
+        page([entry('first-post', '2026-12-15T08:00:00.000Z')], null)
+      );
+    fetchFriends.mockResolvedValue([
+      { status: 'pending' },
+      { status: 'accepted' },
+    ]);
+    share.mockResolvedValue({ visibility: 'circle', shareId: 'first-post' });
+    const { client } = renderFeed();
+    const link = await screen.findByRole('link', { name: 'openLogging' });
+    expect(link.getAttribute('href')).toMatch(/\/logging$/);
+    expect(screen.getByText('firstShare')).toBeVisible();
+    expect(screen.queryByRole('button', { name: 'addFriend' })).toBeNull();
+    expect(share).not.toHaveBeenCalled();
+    render(
+      <QueryClientProvider client={client}>
+        <ShareToCircleButton mealId="meal" share={null} />
+      </QueryClientProvider>
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'share' }));
+    expect(await screen.findByText('first-post')).toBeVisible();
+    expect(screen.queryByText('firstShare')).toBeNull();
+  });
+
+  it('does not load a roster to display existing posts', async () => {
+    fetchFeedMock.mockResolvedValue(
+      page([entry('posted', '2026-12-15T08:00:00.000Z')], null)
+    );
+    renderFeed();
+    expect(await screen.findByText('posted')).toBeVisible();
+    expect(fetchFriends).not.toHaveBeenCalled();
+  });
 });
 
 describe('Circle feed older-page failure', () => {

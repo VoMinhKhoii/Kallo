@@ -5,15 +5,16 @@ import '../../../models/social/chat_group.dart';
 ///
 /// - **Report** resolves a group to its creator (`report-targets.ts`) and a
 ///   self-report is rejected (`reports.ts`), so the owner cannot report it.
-/// - **Leave** is refused to an owner while anyone else is still in the group
-///   (`membership.ts`, `leaveChatGroup`): ownership cannot be handed over yet.
-///
-/// It needs the loaded [detail]: an unknown role is never read as "allowed"
-/// (the caller loads the detail before it opens the menu).
-({bool report, bool leave}) groupActionsFor(ChatGroupDetail detail) {
+({bool report, bool leave, bool transfer}) groupActionsFor(
+  ChatGroupDetail detail,
+) {
   final owner = detail.myRole == 'owner';
   // Role-based rather than a count, so it holds whether or not the viewer's
   // own row is in [ChatGroupDetail.members]: a group has one owner.
   final othersRemain = detail.members.any((m) => m.role != 'owner');
-  return (report: !owner, leave: !(owner && othersRemain));
+  return (
+    report: !owner,
+    leave: !owner || !othersRemain,
+    transfer: owner && othersRemain && detail.kind == 'group',
+  );
 }

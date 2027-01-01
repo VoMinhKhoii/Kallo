@@ -38,7 +38,7 @@ export function useSaveProfile() {
 export function useRenameProfile() {
   const onSuccess = useInvalidateIdentity();
   return useMutation({
-    mutationFn: (displayName: string) => renameMyProfile(displayName),
+    mutationFn: renameMyProfile,
     onSuccess,
   });
 }

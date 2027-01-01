@@ -528,21 +528,27 @@ void main() {
       expect(find.text('Thanks for letting us know'), findsNothing);
     });
 
-    testWidgets('the owner of a group with members is told why, not offered '
-        'what the server refuses', (tester) async {
-      // The server refuses both: a report resolves to the creator, and an
-      // owner cannot leave while others remain.
-      await _pump(
-        tester,
-        _api(groups: [_group('g1', 'Team lunch')], myRole: 'owner'),
-        tab: CircleManageTab.circle,
-      );
-
+    testWidgets('the owner can pick a successor from the group menu', (
+      tester,
+    ) async {
+      final api = _api(groups: [_group('g1', 'Team lunch')], myRole: 'owner');
+      await _pump(tester, api, tab: CircleManageTab.circle);
       await tester.tap(_more('Team lunch'));
       await tester.pumpAndSettle();
       expect(find.text('Report group'), findsNothing);
       expect(find.text('Leave group'), findsNothing);
-      expect(find.text('Owners can only leave last'), findsOneWidget);
+      await tester.tap(find.text('Transfer and leave'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('u9'));
+      await tester.pumpAndSettle();
+      expect(_writes(api), isEmpty);
+      await tester.tap(find.text('Transfer and leave').last);
+      await tester.pumpAndSettle();
+      final request = _writes(api).single;
+      expect(request.method, 'POST');
+      expect(request.path, '/api/v1/chat-groups/g1/leave');
+      expect(request.body, {'newOwnerUserId': 'u9'});
+      expect(find.byType(CircleManageScreen), findsOneWidget);
     });
 
     testWidgets('tapping ⋯ again while the role loads opens one sheet', (

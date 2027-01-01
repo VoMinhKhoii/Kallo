@@ -77,18 +77,25 @@ describe.skipIf(!databaseUrl)('released handles stay with their owner', () => {
     expect(await getProfileBySlug(old, db)).toBeNull();
   });
 
-  it('suffixes a rename whose derived handle another user gave up', async () => {
+  it('keeps a shared link through name edits and retires it only on an explicit change', async () => {
     const owner = await newUser();
-    const other = await newUser();
-    const name = `Qn ${randomUUID().slice(0, 8).replace(/\d/g, 'x')}`;
-    const { handle: base } = await renameMyProfile(owner, name, db);
-    await renameMyProfile(owner, `${name} Two`, db);
-
-    const renamed = await renameMyProfile(other, name, db);
-
-    expect(renamed.handle).not.toBe(base);
-    expect(renamed.handle.startsWith(base)).toBe(true);
-    expect(await reservation(base)).toBe(owner);
+    const link = freshHandle();
+    await upsertPublicProfile(owner, { handle: link }, db);
+    await renameMyProfile(owner, 'Trà xanh', db);
+    expect(await getProfileBySlug(link, db)).toMatchObject({
+      userId: owner,
+      displayName: 'Trà xanh',
+    });
+    expect(await reservation(link)).toBeNull();
+    const replacement = freshHandle();
+    await upsertPublicProfile(owner, { handle: replacement }, db);
+    await renameMyProfile(owner, null, db);
+    expect(await getProfileBySlug(link, db)).toBeNull();
+    expect(await reservation(link)).toBe(owner);
+    expect(await getProfileBySlug(replacement, db)).toMatchObject({
+      userId: owner,
+      displayName: null,
+    });
   });
 
   it('refuses a direct database write of a reserved handle (trigger)', async () => {

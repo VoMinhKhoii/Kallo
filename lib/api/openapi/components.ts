@@ -94,6 +94,12 @@ export const MEAL_ID_CONFLICT_ERROR: JsonSchema = {
   ),
 };
 
+export const GROUP_LIMIT_ERROR: JsonSchema = {
+  '409': errorResponse(
+    'A selected friend has reached their group limit (`CIRCLE_LIMIT_REACHED`). No members were added.'
+  ),
+};
+
 export const REPORT_ID_CONFLICT_ERROR: JsonSchema = {
   '409': errorResponse(
     'The `reportId` already belongs to a different report (`CONFLICT`). Not retryable — generate a new id.'

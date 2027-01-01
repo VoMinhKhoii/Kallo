@@ -64,6 +64,19 @@ export const surfacePolicies = {
     failMode: 'memory',
   },
 
+  groupLinkManage: {
+    route: 'group:link:manage',
+    limits: { perMinute: 30, perHour: 120, perDay: 300 },
+    keyKinds: ['user'],
+    failMode: 'degraded',
+  },
+  groupLinkRequest: {
+    route: 'group:link:request',
+    limits: { perMinute: 10, perHour: 40, perDay: 100 },
+    keyKinds: ['user'],
+    failMode: 'degraded',
+  },
+
   /** Invite lookup is a cheap read behind an unguessable token. */
   inviteLookupIp: {
     route: 'invite:lookup:ip',
@@ -101,6 +114,13 @@ export const surfacePolicies = {
   shareReply: {
     route: 'share:reply',
     limits: { perMinute: 20, perHour: 300, perDay: 1500 },
+    keyKinds: ['user'],
+    failMode: 'degraded',
+  },
+
+  friendRequest: {
+    route: 'friend:request',
+    limits: { perMinute: 15, perHour: 80, perDay: 200 },
     keyKinds: ['user'],
     failMode: 'degraded',
   },

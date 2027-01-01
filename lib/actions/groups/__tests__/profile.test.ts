@@ -215,128 +215,52 @@ describe('upsertPublicProfile', () => {
   });
 });
 
-// ---------------------------------------------------------------------------
-// renameMyProfile — display name + handle cascade
-// ---------------------------------------------------------------------------
-
 describe('renameMyProfile', () => {
-  // Capture every db.update(...).set(...) and script per-call outcomes:
-  // an entry in `fails` at index i makes the i-th update throw 23505.
-  function captureUpdates(fails: number[] = []) {
-    const sets: Record<string, unknown>[] = [];
-    let call = 0;
-    mockDbUpdate.mockImplementation(() => ({
-      set: vi.fn().mockImplementation((vals: Record<string, unknown>) => {
-        sets.push(vals);
-        const failing = fails.includes(call);
-        call += 1;
-        return {
-          where: vi.fn().mockReturnValue({
-            returning: failing
-              ? vi
-                  .fn()
-                  .mockRejectedValue(
-                    Object.assign(new Error('dup'), { code: '23505' })
-                  )
-              : vi.fn().mockImplementation(() =>
-                  Promise.resolve([
-                    {
-                      userId: ACTOR,
-                      handle: (vals.handle as string) ?? 'mine4821',
-                      displayName: vals.displayName ?? null,
-                      avatarSeed: 'mine4821',
-                      avatarUrl: null,
-                      avatarPath: null,
-                    },
-                  ])
-                ),
-          }),
-        };
-      }),
-    }));
-    return sets;
-  }
+  const profile = {
+    userId: ACTOR,
+    handle: 'mine4821',
+    displayName: 'Sample',
+    avatarSeed: 'mine4821',
+    avatarUrl: null,
+    avatarPath: null,
+  };
+  const set = vi.fn();
+  const returning = vi.fn();
 
   beforeEach(() => {
     vi.clearAllMocks();
-    // getOrCreateMyProfile: the actor already has a provisioned profile.
-    mockDbSelect.mockReturnValue(
-      selectRows([
-        {
-          userId: ACTOR,
-          handle: 'mine4821',
-          displayName: null,
-          avatarSeed: 'mine4821',
-          avatarUrl: null,
-          avatarPath: null,
-        },
-      ])
-    );
+    mockDbSelect.mockReturnValue(selectRows([profile]));
+    mockDbUpdate.mockReturnValue({ set });
+    set.mockReturnValue({ where: vi.fn().mockReturnValue({ returning }) });
   });
 
-  it('sets the name and re-derives the handle from it (diacritics stripped)', async () => {
-    const sets = captureUpdates();
+  it.each(['Đặng Thu Hà', 'Admin', null])(
+    'leaves the link alone when saving %s',
+    async (name) => {
+      returning.mockResolvedValue([{ ...profile, displayName: name }]);
+      const result = await renameMyProfile(ACTOR, name && `  ${name}  `);
+      expect(set).toHaveBeenCalledExactlyOnceWith({
+        displayName: name,
+        updatedAt: expect.any(Date),
+      });
+      expect(result.handle).toBe(profile.handle);
+      expect(result.displayName).toBe(name);
+    }
+  );
 
-    const result = await renameMyProfile(ACTOR, 'Đặng Thu Hà');
-
-    expect(sets).toHaveLength(1);
-    expect(sets[0]).toMatchObject({
-      displayName: 'Đặng Thu Hà',
-      handle: 'dangthuha',
+  it('reports an account removed during a rename', async () => {
+    returning.mockResolvedValue([]);
+    await expect(renameMyProfile(ACTOR, 'Sample')).rejects.toMatchObject({
+      status: 500,
     });
-    expect(result.handle).toBe('dangthuha');
-    expect(result.displayName).toBe('Đặng Thu Hà');
-  });
-
-  it('keeps the current handle when the derived slug already matches it', async () => {
-    mockDbSelect.mockReturnValue(
-      selectRows([
-        {
-          userId: ACTOR,
-          handle: 'dangthuha42', // earlier collision suffix on the same base
-          displayName: 'Đặng Thu Hà',
-          avatarSeed: 'x',
-          avatarUrl: null,
-          avatarPath: null,
-        },
-      ])
-    );
-    const sets = captureUpdates();
-
-    await renameMyProfile(ACTOR, 'Đặng Thu Hà!');
-
-    expect(sets).toHaveLength(1);
-    expect(sets[0]).not.toHaveProperty('handle');
-  });
-
-  it('suffixes digits and retries on a handle collision', async () => {
-    const sets = captureUpdates([0]); // first update hits 23505
-
-    const result = await renameMyProfile(ACTOR, 'Thu Ha');
-
-    expect(sets).toHaveLength(2);
-    expect(sets[0]).toMatchObject({ handle: 'thuha' });
-    expect(sets[1].handle).toMatch(/^thuha\d{2,4}$/u);
-    expect(result.handle).toMatch(/^thuha\d{2,4}$/u);
-  });
-
-  it('suffixes a reserved base instead of using it bare', async () => {
-    const sets = captureUpdates();
-
-    await renameMyProfile(ACTOR, 'Admin');
-
-    expect(sets).toHaveLength(1);
-    expect(sets[0].handle).toMatch(/^admin\d{2,4}$/u);
   });
 
   it('rejects an empty name', async () => {
-    captureUpdates();
     await expect(renameMyProfile(ACTOR, '   ')).rejects.toThrow();
     expect(mockDbUpdate).not.toHaveBeenCalled();
   });
 
   it('rejects an objectionable name with a 422 before touching the profile', async () => {
-    captureUpdates();
     await expect(renameMyProfile(ACTOR, 'Kill yourself')).rejects.toMatchObject(
       { code: 'objectionable_content', status: 422 }
     );

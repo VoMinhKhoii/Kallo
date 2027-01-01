@@ -5,6 +5,7 @@ import type { CircleMember } from '@/lib/actions/groups/types';
 import { notificationKeys } from '@/lib/domain/notifications/query-keys';
 import {
   blockFriend,
+  changeFriendRequest,
   fetchFriends,
   removeFriend,
   reportFriend,
@@ -18,11 +19,34 @@ import {
   shareThreadKeys,
 } from '@/lib/domain/social/query-keys';
 
-export function useFriends(options?: { enabled?: boolean }) {
+export function useFriends(options?: {
+  enabled?: boolean;
+  staleTime?: number;
+}) {
   return useQuery<CircleMember[]>({
     queryKey: friendsKeys.all,
     queryFn: fetchFriends,
-    enabled: options?.enabled ?? true,
+    ...options,
+  });
+}
+
+export function useFriendRequest() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: changeFriendRequest,
+    onSettled: (result, _error, input) => {
+      client.invalidateQueries({ queryKey: friendsKeys.all });
+      if (result?.status === 'accepted' || input.action === 'accept') {
+        for (const queryKey of [
+          circleFeedKeys.all,
+          friendsThreadFeedKeys.all,
+          friendsFeedReadMarkerKeys.all,
+          chatGroupsKeys.all,
+        ]) {
+          client.invalidateQueries({ queryKey });
+        }
+      }
+    },
   });
 }
 
@@ -36,6 +60,7 @@ export function useRemoveFriend() {
     mutationFn: (targetUserId: string) => removeFriend(targetUserId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: friendsKeys.all });
+      queryClient.invalidateQueries({ queryKey: chatGroupsKeys.all });
       queryClient.invalidateQueries({ queryKey: circleFeedKeys.all });
       queryClient.invalidateQueries({
         queryKey: friendsFeedReadMarkerKeys.all,

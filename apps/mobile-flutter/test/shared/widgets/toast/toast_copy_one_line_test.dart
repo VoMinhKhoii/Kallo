@@ -28,6 +28,7 @@ const _indirectKeys = [
   'auth.errors.captcha',
   'errors.internal',
   'groups.feed.leaveError',
+  'groups.feed.transferError',
   'groups.feed.logSuccess',
   'groups.feed.logSuccessOn',
   'groups.info.added',
