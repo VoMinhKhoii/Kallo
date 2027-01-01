@@ -71,7 +71,7 @@ choices. Logging keeps its normal review step before saving.
    Corrections, negations, number words, brand names and accents stay intact.
    Normalize Unicode and whitespace and only explicit unit spellings adjacent
    to digits. An empty or incomplete response cannot enter the draft.
-5. The account owner can use `DELETE` without paid access or AI consent. Both
+5. The account owner can use `DELETE` without Premium or AI consent. Both
    clients send the `userId` from the confirmation in the JSON body. The server
    rejects an empty body or an account mismatch so a stale tab cannot delete
    another account's recording after a sign-in change.
@@ -106,7 +106,7 @@ for training, or put them into fixtures, logs, support tickets or PRs.
 Before release, check the hourly reaper in `cron.job_run_details`, the service
 identity's Vertex access, US processing disclosures and the store declarations
 for [iOS](../apps/docs/mobile/releasing.md) and
-[Android](../apps/docs/mobile/releasing-android.md). Make a synthetic paid smoke
+[Android](../apps/docs/mobile/releasing-android.md). Make a synthetic Premium smoke
 request with sharing off, then with adult opt-in. Verify the export contains just
 the latter and that removing it returns an empty `voiceSamples` array. Exercise a
 free account, permission denial, consent withdrawal and account change.

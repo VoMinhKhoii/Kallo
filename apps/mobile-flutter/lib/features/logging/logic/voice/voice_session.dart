@@ -78,7 +78,7 @@ class VoiceSession extends ChangeNotifier {
       _access = await api.access(userId);
       if (!checkCurrent()) return;
     } catch (error) {
-      _fail(VoiceProblem.from(error));
+      if (checkCurrent()) _fail(VoiceProblem.from(error));
       return;
     }
     _set(VoiceStep.asking);
