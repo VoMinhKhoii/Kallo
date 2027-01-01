@@ -78,7 +78,7 @@ export function ActivityPage() {
   return (
     <main className="mx-auto flex h-full min-h-0 w-full max-w-2xl flex-1 flex-col px-4 pt-4 pb-4 sm:px-5">
       <header className="mb-1 shrink-0">
-        <h1 className="font-sans-display font-semibold text-h3 text-kallo-text tracking-[-0.01em] md:font-bold md:text-lg">
+        <h1 className="font-sans-display font-semibold text-h3 text-kallo-text leading-normal tracking-[-0.01em] md:font-bold md:text-lg">
           {t('title')}
         </h1>
       </header>

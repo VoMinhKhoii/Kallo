@@ -113,7 +113,7 @@ export function FeedEntry({ entry }: { entry: CircleFeedEntry }) {
             />
           </div>
         )}
-        <div className="mt-2.5 flex items-center gap-6 font-sans-display text-sm text-kallo-text-muted tabular-nums">
+        <div className="mt-2.5 flex items-center gap-6 font-sans-display text-sm text-kallo-text-muted tabular-nums leading-normal">
           <button
             type="button"
             aria-label={heartLabel}

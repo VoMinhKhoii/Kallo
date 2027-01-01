@@ -39,8 +39,8 @@
   --text-label: 0.6875rem;
 }
 
-@media (min-width: 48rem) and (pointer: fine) {
-  :root {
+:root {
+  @variant desk {
     --text-body: 1rem;
     --text-detail: 0.875rem;
     --text-label: 0.75rem;
@@ -139,7 +139,7 @@
   --text-hero--letter-spacing: -0.04em;
   --text-hero--font-weight: 500;
   /* Eyebrow size only — the metrics (uppercase, 700, 0.2em tracking) live
-     in the `.eyebrow` @utility, its sole consumer. */
+     in the `.eyebrow` @utility. */
   --text-eyebrow: 0.625rem; /* 10px — uppercase section labels */
   /* ---------- Semantic spacing — rhythm on the 4px base ----------
      p-card-sm / p-card for product card padding (brand: 16–20px),

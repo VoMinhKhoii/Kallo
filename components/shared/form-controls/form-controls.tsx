@@ -25,11 +25,14 @@ export function SettingsRow({
   const labelBlock = (
     <div className="min-w-0">
       {htmlFor ? (
-        <label className="text-sm text-kallo-text" htmlFor={htmlFor}>
+        <label
+          className="text-sm text-kallo-text leading-normal"
+          htmlFor={htmlFor}
+        >
           {label}
         </label>
       ) : (
-        <p className="text-sm text-kallo-text">{label}</p>
+        <p className="text-sm text-kallo-text leading-normal">{label}</p>
       )}
       {description && (
         <p className="mt-0.5 max-w-prose text-detail text-kallo-text-muted">
@@ -61,7 +64,9 @@ export function PlanRow({
 }) {
   return (
     <FormItem className="flex @lg:flex-row flex-col @lg:items-center @lg:gap-4 gap-2 py-3">
-      <p className="@lg:w-20 shrink-0 text-sm text-kallo-text">{label}</p>
+      <p className="@lg:w-20 shrink-0 text-sm text-kallo-text leading-normal">
+        {label}
+      </p>
       <div className="min-w-0 flex-1">{children}</div>
     </FormItem>
   );

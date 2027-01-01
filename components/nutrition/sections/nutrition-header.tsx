@@ -33,7 +33,7 @@ export function NutritionHeader({
 
   return (
     <header className="flex items-center justify-between gap-3 md:gap-4">
-      <h1 className="font-sans-display font-semibold text-h3 text-kallo-text tracking-[-0.01em] md:font-bold md:text-lg">
+      <h1 className="font-sans-display font-semibold text-h3 text-kallo-text leading-normal tracking-[-0.01em] md:font-bold md:text-lg">
         {t('title')}
       </h1>
       <div

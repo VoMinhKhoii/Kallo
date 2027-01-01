@@ -48,7 +48,7 @@ export default async function GroupsLayout({
         <CircleOutageProvider>
           <header className="mb-3 flex shrink-0 items-center justify-between gap-3">
             <div className="min-w-0">
-              <h1 className="font-sans-display font-semibold text-h3 text-kallo-text tracking-[-0.01em] md:font-bold md:text-lg">
+              <h1 className="font-sans-display font-semibold text-h3 text-kallo-text leading-normal tracking-[-0.01em] md:font-bold md:text-lg">
                 {t('title')}
               </h1>
             </div>
