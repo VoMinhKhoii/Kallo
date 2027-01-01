@@ -265,6 +265,8 @@ void main() {
       );
       await _open(tester, _Backend());
 
+      final hint = find.text(tr('groups.invite.description'));
+      expect(hint, findsOneWidget);
       expect(find.byType(SelectableText), findsNothing);
       await tester.tap(find.bySemanticsLabel('Copy'));
       await tester.pumpAndSettle();
@@ -274,10 +276,7 @@ void main() {
         find.text("Couldn't copy. Touch and hold the link instead."),
         findsOneWidget,
       );
-      expect(
-        find.text('Share your link. Anyone who opens it can connect with you.'),
-        findsNothing,
-      );
+      expect(hint, findsNothing);
       expect(find.text('Link copied'), findsNothing);
       final link = tester.widget<SelectableText>(find.byType(SelectableText));
       expect(link.data, endsWith('/invite/alextran'));

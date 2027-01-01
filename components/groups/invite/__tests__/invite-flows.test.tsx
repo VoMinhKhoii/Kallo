@@ -149,6 +149,7 @@ it('shares the localized link and does not copy on dismissal', async () => {
   render(<InviteLinkSection />);
   fireEvent.click(await screen.findByRole('button', { name: 'shareLink' }));
   expect(share).toHaveBeenCalledWith({
+    text: 'shareText',
     url: window.location.origin + '/en/invite/minh',
   });
   await Promise.resolve();

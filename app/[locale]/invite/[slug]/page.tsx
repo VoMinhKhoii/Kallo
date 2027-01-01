@@ -1,8 +1,10 @@
 import type { Metadata } from 'next';
-import { getTranslations } from 'next-intl/server';
+import { getLocale, getTranslations } from 'next-intl/server';
+import { io } from 'next/cache';
 import { type ReactNode, Suspense } from 'react';
 import { ConnectPanel } from '@/components/groups/invite/connect-panel';
 import { InviteAuthCta } from '@/components/groups/invite/invite-auth-cta';
+import { defaultLocale, isLocale } from '@/i18n/config';
 import { Link } from '@/i18n/navigation';
 import { getFriendshipStatus } from '@/lib/actions/groups/friendship';
 import {
@@ -13,6 +15,7 @@ import type { PublicProfile } from '@/lib/actions/groups/types';
 import { googleWebClientId } from '@/lib/infra/auth/google-client-id';
 import { turnstileSiteKey } from '@/lib/infra/security/turnstile';
 import { createClient } from '@/lib/infra/supabase/server';
+import { openGraphLocale, SHARED_OPEN_GRAPH } from '@/lib/seo/open-graph';
 
 /** Centered cream card shared by every invite state. */
 function Shell({
@@ -61,9 +64,25 @@ interface InvitePageProps {
  * display name. A robots.txt block would not do it — Google can still list a
  * blocked URL it finds linked, it just cannot read the noindex that says not to.
  */
-export const metadata: Metadata = {
-  robots: { index: false, follow: false },
-};
+export async function generateMetadata(): Promise<Metadata> {
+  const [locale, t] = await Promise.all([
+    getLocale(),
+    getTranslations('groups.connect'),
+  ]);
+  const title = t('previewTitle');
+  const description = t('previewDescription');
+  return {
+    title: { absolute: title },
+    description,
+    robots: { index: false, follow: false },
+    openGraph: {
+      ...SHARED_OPEN_GRAPH,
+      title,
+      description,
+      locale: openGraphLocale(isLocale(locale) ? locale : defaultLocale),
+    },
+  };
+}
 
 /**
  * Every state of this page depends on the slug and on who is signed in, so it
@@ -98,6 +117,7 @@ async function InviteContent({ params }: InvitePageProps) {
   const { locale, slug } = await params;
   const t = await getTranslations('groups.connect');
 
+  await io();
   const inviter = await getProfileBySlug(slug);
   if (!inviter) {
     return <Shell title={t('invalidTitle')} body={t('invalidBody')} />;
