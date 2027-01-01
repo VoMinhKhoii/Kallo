@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
-import '../../../../shared/widgets/menu/morph/kallo_morph_menu.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_motion.dart';
@@ -26,7 +25,7 @@ class CircleTab extends StatefulWidget {
     required this.selected,
     required this.unread,
     required this.onTap,
-    this.loadMenu,
+    this.onLongPress,
     this.people,
     this.semanticsLabel,
     this.openHint,
@@ -41,7 +40,7 @@ class CircleTab extends StatefulWidget {
 
   final VoidCallback onTap;
 
-  final Future<KalloMorphMenuPage?> Function()? loadMenu;
+  final VoidCallback? onLongPress;
 
   /// Who the view holds; given to the open tab only.
   final TabPeople? people;
@@ -56,40 +55,20 @@ class CircleTab extends StatefulWidget {
 }
 
 class _CircleTabState extends State<CircleTab> {
-  /// A finger is on the tab. Read off the raw pointer (as `KalloPressable`
-  /// does), not the tap recognizer: a long press wins the gesture arena and
-  /// CANCELS the tap while the finger is still down, which dropped the wash
-  /// at exactly the moment the menu was about to open.
   bool _pointerDown = false;
-
-  bool _loadingMenu = false;
 
   void _pointer(bool down) {
     if (_pointerDown != down) setState(() => _pointerDown = down);
   }
 
-  Future<void> _openMenu(
-    Future<KalloMorphMenuPage?> Function() load,
-    KalloMorphMenuHandle menu,
-  ) async {
-    if (_loadingMenu) return;
-    setState(() => _loadingMenu = true);
-    final page = await load();
-    if (!mounted) return;
-    setState(() => _loadingMenu = false);
-    if (page == null || !TickerMode.valuesOf(context).enabled) return;
-    HapticFeedback.lightImpact();
-    menu.toggle(page: page);
-  }
-
   @override
-  Widget build(BuildContext context) => KalloMorphMenu(builder: _buildTab);
-
-  Widget _buildTab(BuildContext context, KalloMorphMenuHandle menu) {
+  Widget build(BuildContext context) {
     final selected = widget.selected;
-    final pressed = _pointerDown || _loadingMenu || menu.isOpen;
-    final longPress = switch (widget.loadMenu) {
-      final load? => () => _openMenu(load, menu),
+    final longPress = switch (widget.onLongPress) {
+      final open? => () {
+        HapticFeedback.lightImpact();
+        open();
+      },
       null => null,
     };
     void tap() {
@@ -99,7 +78,6 @@ class _CircleTabState extends State<CircleTab> {
 
     final wash = selected ? KalloColors.hover : KalloColors.pressWash;
     return Semantics(
-      key: menu.triggerKey,
       button: true,
       selected: selected,
       label: widget.semanticsLabel ?? widget.label,
@@ -111,6 +89,7 @@ class _CircleTabState extends State<CircleTab> {
         behavior: HitTestBehavior.opaque,
         onTap: tap,
         onLongPress: longPress,
+        onSecondaryTap: widget.onLongPress,
         child: Listener(
           onPointerDown: (_) => _pointer(true),
           onPointerUp: (_) => _pointer(false),
@@ -121,7 +100,7 @@ class _CircleTabState extends State<CircleTab> {
             fit: StackFit.expand,
             children: [
               AnimatedScale(
-                scale: pressed ? 0.97 : 1,
+                scale: _pointerDown ? 0.97 : 1,
                 duration: KalloMotion.press,
                 curve: KalloEase.press,
                 child: AnimatedContainer(
@@ -140,7 +119,7 @@ class _CircleTabState extends State<CircleTab> {
                   ),
                   alignment: Alignment.bottomCenter,
                   decoration: BoxDecoration(
-                    color: pressed ? wash : wash.withValues(alpha: 0),
+                    color: _pointerDown ? wash : wash.withValues(alpha: 0),
                     borderRadius: BorderRadius.circular(KalloRadii.xl),
                   ),
                   child: Column(

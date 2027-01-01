@@ -1665,8 +1665,7 @@
       "label": "Circle views",
       "loadError": "Couldn’t load groups.",
       "retry": "Retry",
-      "viewGroup": "View group",
-      "openGroupHint": "Tap again to see the group",
+      "openGroupHint": "Tap again for members and group settings",
       "openCircleHint": "Tap again to manage your circle"
     },
     "feed": {
@@ -1716,6 +1715,7 @@
       "membersHeading": "Members",
       "memberCount": "{count} members",
       "owner": "Owner",
+      "addPeople": "Add people",
       "addMembers": "Add members",
       "addCount": "Add ({count})",
       "candidatesHeading": "Friends not in this group",

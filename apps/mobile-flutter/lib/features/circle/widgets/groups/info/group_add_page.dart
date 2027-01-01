@@ -55,7 +55,7 @@ class GroupAddPage extends ConsumerWidget {
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
         KalloSheetSubHeader(
-          title: tr('groups.info.addMembers'),
+          title: tr('groups.info.addPeople'),
           onBack: onBack,
           trailing: SheetCapsuleButton(
             label:

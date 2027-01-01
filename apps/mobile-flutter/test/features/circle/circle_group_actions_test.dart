@@ -574,8 +574,6 @@ void main() {
     testWidgets('opened straight on ${level.name}, Back is a pure slide', (
       tester,
     ) async {
-      // The long-press menu opens the sheet on a second level, so the info
-      // page was never on screen to be measured on the way out.
       final semantics = tester.ensureSemantics();
       await pump(
         tester,

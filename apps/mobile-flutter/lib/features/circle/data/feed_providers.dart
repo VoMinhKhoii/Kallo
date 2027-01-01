@@ -142,18 +142,14 @@ class SharedMealFeedNotifier
     try {
       page = await _fetchPage(before: null);
     } catch (error) {
-      if (!disposed && isFeedAccessLost(error)) _withheld = true;
+      if (!disposed && isFeedAccessLost(error)) _withholdAccess();
       rethrow;
     }
     final result = SharedMealFeedState(
       entries: page.entries,
       nextCursor: page.nextCursor,
     );
-    if (disposed) return result;
-    _withheld = false;
-
-    _retain();
-    _acceptReadReceipt(page, snapshot);
+    if (!disposed) _acceptHead(page, snapshot);
     return result;
   }
 
@@ -166,10 +162,9 @@ class SharedMealFeedNotifier
               ?.where((group) => group.id == arg)
               .firstOrNull;
 
-  void _acceptReadReceipt(
-    SharedMealFeedPage page,
-    ChatGroupIdentity? snapshot,
-  ) {
+  void _acceptHead(SharedMealFeedPage page, ChatGroupIdentity? snapshot) {
+    _withheld = false;
+    _retain();
     if (arg == null) {
       ref.invalidate(friendsReadMarkerProvider);
     } else if (!page.hasReadReceipt) {
@@ -224,9 +219,7 @@ class SharedMealFeedNotifier
           nextCursor: merged.nextCursor,
         ),
       );
-      _withheld = false;
-      _retain();
-      _acceptReadReceipt(page, snapshot);
+      _acceptHead(page, snapshot);
     } catch (error, stack) {
       if (generation != _generation) return;
       if (isFeedAccessLost(error)) {
@@ -239,8 +232,14 @@ class SharedMealFeedNotifier
     }
   }
 
-  void _dropPosts(Object error, StackTrace stack) {
+  void _withholdAccess() {
     _withheld = true;
+    final id = arg;
+    if (id != null) ref.invalidate(groupAccessConfirmedProvider(id));
+  }
+
+  void _dropPosts(Object error, StackTrace stack) {
+    _withholdAccess();
     _releaseCache?.call();
     // AsyncNotifier errors inherit the previous value. Scrub protected
     // posts first, so other consumers cannot read them out of the error.

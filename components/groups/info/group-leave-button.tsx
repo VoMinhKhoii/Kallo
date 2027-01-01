@@ -5,13 +5,15 @@ import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog/confirm-dialog';
 import { useLeaveChatGroup } from '@/hooks/social/circle/use-chat-groups';
-import { useRouter } from '@/i18n/navigation';
+import { usePathname, useRouter } from '@/i18n/navigation';
+import { circleGroupHref } from '@/lib/domain/social/circle-routes';
 
 /** The quiet leave action at the bottom of the group-info panel; confirmation
  * stays explicit because leaving immediately revokes access. */
 export function GroupLeaveButton({ groupId }: { groupId: string }) {
   const t = useTranslations('groups.feed');
   const router = useRouter();
+  const pathname = usePathname();
   const leave = useLeaveChatGroup();
 
   return (
@@ -36,7 +38,9 @@ export function GroupLeaveButton({ groupId }: { groupId: string }) {
       onConfirm={(event) => {
         event.preventDefault();
         leave.mutate(groupId, {
-          onSuccess: () => router.push('/circle'),
+          onSuccess: () => {
+            if (pathname === circleGroupHref(groupId)) router.push('/circle');
+          },
           onError: () => toast.error(t('leaveError')),
         });
       }}

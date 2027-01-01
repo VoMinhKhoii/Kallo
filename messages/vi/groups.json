@@ -204,8 +204,8 @@
     "removeDescription": "Họ sẽ mất quyền xem bữa ăn và trả lời trong nhóm này.",
     "removeConfirm": "Xóa",
     "removeError": "Không thể xóa thành viên này",
-    "expand": "Mở thông tin nhóm",
-    "collapse": "Thu gọn thông tin nhóm"
+    "expand": "Xem thành viên và cài đặt nhóm",
+    "loadError": "Không tải được nhóm này."
   },
   "moderation": {
     "report": "Báo cáo",

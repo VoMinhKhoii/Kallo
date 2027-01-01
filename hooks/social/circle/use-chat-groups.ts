@@ -62,7 +62,12 @@ export function useLeaveChatGroup() {
     onSuccess: (_data, groupId) => {
       queryClient.cancelQueries({ queryKey: chatGroupsKeys.detail(groupId) });
       queryClient.removeQueries({ queryKey: chatGroupsKeys.detail(groupId) });
-      queryClient.invalidateQueries({ queryKey: chatGroupsKeys.lists() });
+      const lists = { queryKey: chatGroupsKeys.lists() };
+      queryClient.cancelQueries(lists);
+      queryClient.setQueriesData<ChatGroupIdentity[]>(lists, (groups) =>
+        groups?.filter((group) => group.id !== groupId)
+      );
+      queryClient.invalidateQueries(lists);
     },
   });
 }

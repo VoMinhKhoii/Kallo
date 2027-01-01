@@ -17,17 +17,14 @@ function Section({
   title,
   children,
   defaultOpen = true,
-  grow = false,
 }: {
   title: string;
   children: ReactNode;
   defaultOpen?: boolean;
-  grow?: boolean;
 }) {
   const [open, setOpen] = useState(defaultOpen);
-  const growing = grow && open;
   return (
-    <div className={cn(growing && 'flex flex-1 flex-col')}>
+    <div>
       <button
         type="button"
         onClick={() => setOpen((current) => !current)}
@@ -44,18 +41,11 @@ function Section({
           )}
         />
       </button>
-      {open && (
-        <div className={cn('pt-1 pb-2', growing && 'flex flex-1 flex-col')}>
-          {children}
-        </div>
-      )}
+      {open && <div className="pt-1 pb-2">{children}</div>}
     </div>
   );
 }
 
-/** The group-info content, Messenger-anatomy: centered avatar + name up top,
- * collapsible Members / Add-people sections, and a leave icon-row at the
- * bottom. One shared body for the desktop rail and the mobile sheet. */
 export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
   const t = useTranslations('groups.info');
   const rename = useRenameGroup(group.id);
@@ -74,9 +64,9 @@ export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="flex flex-col gap-1 p-4">
       {/* Identity block — centered, like tapping a group's name in Messenger. */}
-      <div className="mb-3 flex shrink-0 flex-col items-center gap-1.5 pt-1">
+      <div className="mb-3 flex flex-col items-center gap-1.5 pt-1">
         {editing ? (
           <form
             className="flex w-full items-center justify-center gap-2 px-2"
@@ -126,15 +116,15 @@ export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
         </span>
       </div>
 
+      <Section title={t('addPeople')} defaultOpen={false}>
+        <GroupAddPeople key={group.id} group={group} />
+      </Section>
+
       <Section title={t('membersHeading')}>
         <GroupMembersList group={group} />
       </Section>
 
-      <Section title={t('addPeople')} defaultOpen={false} grow>
-        <GroupAddPeople key={group.id} group={group} />
-      </Section>
-
-      <div className="mt-auto shrink-0 border-kallo-border border-t pt-2">
+      <div className="border-kallo-border border-t pt-2">
         <GroupLeaveButton groupId={group.id} />
       </div>
     </div>
