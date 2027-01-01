@@ -29,11 +29,6 @@ vi.mock('@/components/groups/feed/feed-entry', () => ({
     <p>{entry.meal.shareId}</p>
   ),
 }));
-vi.mock('@/components/groups/info/group-info', () => ({
-  GroupInfo: ({ group }: { group?: { name: string } }) =>
-    group ? <p>info {group.name}</p> : null,
-}));
-
 const ID = '2eaefa61-9c00-4b47-9e9b-e70670a639e9';
 const GONE = 'This group is no longer available.';
 const COPY = { en, vi: viGroups };
@@ -111,7 +106,7 @@ describe('a group that is gone', () => {
       screen.getByRole('link', { name: 'Back to Circle' })
     ).toHaveAttribute('href', '/circle');
     expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    expect(screen.queryByText('info Lunch club')).not.toBeInTheDocument();
+    expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('says so on the first refusal instead of after the retries', async () => {
@@ -188,7 +183,7 @@ describe('a refused group reopened during an outage', () => {
       fetchFeed.mockResolvedValue(postPage);
       const client = renderFeed();
       await screen.findByText('post');
-      expect(screen.getByText('info Lunch club')).toBeVisible();
+      expect(client.getQueryData(chatGroupsKeys.detail(ID))).toEqual(detail);
 
       const denied = new ApiError('DENIED', status, false);
       const [fetch, queryKey] =
@@ -213,7 +208,7 @@ describe('a refused group reopened during an outage', () => {
         await settle();
         expect(screen.getByRole('button', { name: 'Try again' })).toBeVisible();
         expect(screen.queryByText('post')).not.toBeInTheDocument();
-        expect(screen.queryByText('info Lunch club')).not.toBeInTheDocument();
+        expect(screen.queryByRole('dialog')).not.toBeInTheDocument();
         expect(fetchFeed).toHaveBeenCalledTimes(1);
         expect(fetchDetail).toHaveBeenCalledTimes(1);
         leave();
@@ -256,7 +251,7 @@ describe('a refused group reopened during an outage', () => {
     );
 
     expect(await screen.findByText('post')).toBeVisible();
-    expect(screen.getByText('info Lunch club')).toBeVisible();
+    expect(client.getQueryData(chatGroupsKeys.detail(ID))).toEqual(detail);
     expect(fetchFeed).toHaveBeenCalledTimes(1);
     expect(fetchDetail).toHaveBeenCalledTimes(1);
   });

@@ -22,7 +22,7 @@ import 'tab_strip.dart';
 /// It replaced a row of filter chips plus a separate "name · N members · (i)"
 /// line under them (approved canvas, 2026-09-29). The open tab now carries
 /// who is in the view, and a second tap on it opens the group sheet (or, on
-/// "All", the circle manager). Long-press a group tab for its menu.
+/// "All", the circle manager).
 class ViewSwitcher extends ConsumerStatefulWidget {
   const ViewSwitcher({super.key, this.showLoadError = true});
 
@@ -109,7 +109,7 @@ class _ViewSwitcherState extends ConsumerState<ViewSwitcher>
                           selected == group.id
                               ? showGroupInfoSheet(context, group.id)
                               : select(group.id),
-                  loadMenu: () => groupTabMenu(context, group.id),
+                  onLongPress: () => showGroupInfoSheet(context, group.id),
                 ),
             ],
           ),
@@ -133,7 +133,12 @@ class _ViewSwitcherState extends ConsumerState<ViewSwitcher>
   TabPeople _openPeople(WidgetRef ref, String? selected) {
     if (selected != null) {
       final members =
-          ref.watch(chatGroupDetailProvider(selected)).valueOrNull?.members ??
+          ref
+              .watch(chatGroupDetailProvider(selected))
+              .whenOrNull(
+                skipLoadingOnRefresh: false,
+                data: (group) => group.members,
+              ) ??
           const [];
       return (faces: members, total: members.length);
     }

@@ -1661,8 +1661,7 @@
       "label": "Chế độ xem vòng kết nối",
       "loadError": "Không tải được nhóm.",
       "retry": "Thử lại",
-      "viewGroup": "Xem nhóm",
-      "openGroupHint": "Chạm lần nữa để xem nhóm",
+      "openGroupHint": "Chạm lần nữa để xem thành viên và cài đặt nhóm",
       "openCircleHint": "Chạm lần nữa để quản lý vòng kết nối"
     },
     "feed": {
@@ -1710,10 +1709,9 @@
     "info": {
       "title": "Thông tin nhóm",
       "membersHeading": "Thành viên",
-      "membersLabel": "Thành viên ({count})",
-      "addPeople": "Thêm người",
       "memberCount": "{count} thành viên",
       "owner": "Chủ nhóm",
+      "addPeople": "Thêm người",
       "addMembers": "Thêm thành viên",
       "addCount": "Thêm ({count})",
       "candidatesHeading": "Bạn bè chưa có trong nhóm",

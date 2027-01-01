@@ -187,7 +187,6 @@
   "info": {
     "title": "Group info",
     "membersHeading": "Members",
-    "membersLabel": "Members ({count})",
     "memberCount": "{count} members",
     "owner": "Owner",
     "addPeople": "Add people",
@@ -205,8 +204,8 @@
     "removeDescription": "They'll lose access to this group's meals and replies.",
     "removeConfirm": "Remove",
     "removeError": "Couldn't remove this member",
-    "expand": "Open group info",
-    "collapse": "Collapse group info"
+    "expand": "Open members and group settings",
+    "loadError": "Couldn’t load this group."
   },
   "moderation": {
     "report": "Report",

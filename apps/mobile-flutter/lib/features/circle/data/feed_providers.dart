@@ -142,7 +142,7 @@ class SharedMealFeedNotifier
     try {
       page = await _fetchPage(before: null);
     } catch (error) {
-      if (!disposed && isFeedAccessLost(error)) _withheld = true;
+      if (!disposed && isFeedAccessLost(error)) _withholdAccess();
       rethrow;
     }
     final result = SharedMealFeedState(
@@ -239,8 +239,14 @@ class SharedMealFeedNotifier
     }
   }
 
-  void _dropPosts(Object error, StackTrace stack) {
+  void _withholdAccess() {
     _withheld = true;
+    final id = arg;
+    if (id != null) ref.invalidate(chatGroupDetailProvider(id));
+  }
+
+  void _dropPosts(Object error, StackTrace stack) {
+    _withholdAccess();
     _releaseCache?.call();
     // AsyncNotifier errors inherit the previous value. Scrub protected
     // posts first, so other consumers cannot read them out of the error.

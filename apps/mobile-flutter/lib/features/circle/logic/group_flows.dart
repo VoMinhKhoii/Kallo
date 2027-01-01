@@ -1,19 +1,10 @@
-/// The Circle's group flows, as BuildContext actions: opening the group sheet
-/// (at its info, or straight on a second level), the long-press menu on a
-/// group tab, the circle manager behind "All", and removing a member.
-///
-/// Each one that can fail answers with a toast and never rethrows.
-library;
-
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../models/social/chat_group.dart';
 import '../../../services/billing/feature_lock.dart';
 import '../../../shared/widgets/dialog/kallo_confirm.dart';
-import '../../../shared/widgets/menu/morph/kallo_morph_menu.dart';
 import '../../../shared/widgets/sheet/kallo_sheet.dart';
 import '../../../shared/widgets/toast/top_toast.dart';
 import '../data/chat_group_providers.dart';
@@ -46,54 +37,6 @@ Future<void> openCircleManager(BuildContext context) => Navigator.of(
     builder: (_) => CircleManageScreen(parentTitle: tr('groups.page.title')),
   ),
 );
-
-Future<KalloMorphMenuPage?> groupTabMenu(
-  BuildContext context,
-  String groupId,
-) async {
-  final container = ProviderScope.containerOf(context, listen: false);
-  final provider = chatGroupDetailProvider(groupId);
-  final ChatGroupDetail group;
-  try {
-    group = await container.read(provider.future);
-  } catch (_) {
-    container.invalidate(provider);
-    if (context.mounted) {
-      showTopToast(
-        context,
-        tr('groups.manage.groupLoadError'),
-        variant: TopToastVariant.error,
-      );
-    }
-    return null;
-  }
-  void open(GroupSheetLevel level) => showGroupInfoSheet(
-    context,
-    groupId,
-    initial: level,
-    initialName: group.name ?? '',
-  );
-  return KalloMorphMenuPage(
-    rows: [
-      KalloMorphMenuRow(
-        label: tr('groups.switcher.viewGroup'),
-        icon: LucideIcons.users300,
-        onPick: () => open(GroupSheetLevel.info),
-      ),
-      KalloMorphMenuRow(
-        label: tr('groups.info.addMembers'),
-        icon: LucideIcons.userPlus300,
-        onPick: () => open(GroupSheetLevel.add),
-      ),
-      if (group.myRole == 'owner')
-        KalloMorphMenuRow(
-          label: tr('groups.info.renameLabel'),
-          icon: LucideIcons.pencil300,
-          onPick: () => open(GroupSheetLevel.rename),
-        ),
-    ],
-  );
-}
 
 /// Renames [groupId]; a failure is a toast. Returns whether it landed.
 Future<bool> renameGroupFlow(

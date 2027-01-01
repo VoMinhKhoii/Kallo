@@ -22,7 +22,6 @@ import '../widgets/invite/meal_invites.dart';
 import '../widgets/invite/requested_invite_scope.dart';
 import '../widgets/feed/thread_feed.dart';
 import '../widgets/switcher/view_switcher.dart';
-import '../widgets/switcher/group_member_actions.dart';
 
 class CircleScreen extends ConsumerWidget {
   const CircleScreen({super.key});
@@ -106,8 +105,6 @@ class CircleScreen extends ConsumerWidget {
               children: [
                 // Edge to edge; everything under it keeps the page's inset.
                 ViewSwitcher(showLoadError: !failed),
-                if (selected != null && !gone)
-                  GroupMemberActions(groupId: selected),
                 // MealInvitesSection collapses to nothing when there are no
                 // invites, so it owns the gap above itself rather than having
                 // one reserved here for a widget that usually is not there.

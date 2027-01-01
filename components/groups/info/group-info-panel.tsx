@@ -46,9 +46,6 @@ function Section({
   );
 }
 
-/** The group-info content, Messenger-anatomy: centered avatar + name up top,
- * collapsible Members / Add-people sections, and a leave icon-row at the
- * bottom. One shared body for the desktop rail and the mobile sheet. */
 export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
   const t = useTranslations('groups.info');
   const rename = useRenameGroup(group.id);
@@ -67,7 +64,7 @@ export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-1 overflow-y-auto p-4 [-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden">
+    <div className="flex flex-col gap-1 p-4">
       {/* Identity block — centered, like tapping a group's name in Messenger. */}
       <div className="mb-3 flex shrink-0 flex-col items-center gap-1.5 pt-1">
         {editing ? (

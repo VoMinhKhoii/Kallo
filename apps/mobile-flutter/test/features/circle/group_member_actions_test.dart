@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -24,14 +26,10 @@ void main() {
   Future<FakeApiClient> open(
     WidgetTester tester, {
     String kind = 'group',
-    bool gone = false,
     Locale locale = const Locale('en'),
   }) async {
     final api = FakeApiClient((request) {
       final path = Uri.parse(request.path).path;
-      if (gone && path == '/api/v1/chat-groups/lunch/feed') {
-        throw ApiError('FORBIDDEN', 403, false, 'refused');
-      }
       return switch (path) {
         '/api/v1/chat-groups' => {
           'groups': [
@@ -106,17 +104,22 @@ void main() {
     tester,
   ) async {
     await open(tester);
-    await tester.tap(find.text('Members (2)'));
+    expect(find.text('Members (2)'), findsNothing);
+    expect(find.text('Add people'), findsNothing);
+    await tester.tap(find.text('Lunch club'));
     await tester.pumpAndSettle();
     expect(find.byType(GroupInfoPage), findsOneWidget);
     expect(find.text('Pine'), findsOneWidget);
   });
 
   testWidgets(
-    'Add people goes straight to eligible friends without adding anyone',
+    'only the group sheet offers eligible friends and waits for confirmation',
     (tester) async {
       final api = await open(tester);
-      await tester.tap(find.text('Add people'));
+      await tester.longPress(find.text('Lunch club'));
+      await tester.pumpAndSettle();
+      expect(find.byType(GroupInfoPage), findsOneWidget);
+      await tester.tap(find.text('Add members'));
       await tester.pumpAndSettle();
       expect(find.byType(GroupAddPage), findsOneWidget);
       expect(find.text('Cedar'), findsOneWidget);
@@ -142,8 +145,9 @@ void main() {
     tester.platformDispatcher.textScaleFactorTestValue = 1.3;
     addTearDown(tester.platformDispatcher.clearTextScaleFactorTestValue);
     await open(tester, locale: const Locale('vi'));
-    expect(find.text('Thành viên (2)').hitTestable(), findsOneWidget);
-    await tester.tap(find.text('Thêm người'));
+    await tester.tap(find.text('Lunch club'));
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Thêm thành viên'));
     await tester.pumpAndSettle();
     expect(find.text('Cedar').hitTestable(), findsOneWidget);
     final title = tester.renderObject<RenderParagraph>(
@@ -156,160 +160,80 @@ void main() {
     expect(tester.takeException(), isNull);
   });
 
-  for (final status in [503, 403, 404]) {
+  testWidgets('a direct conversation has no named group control', (
+    tester,
+  ) async {
+    await open(tester, kind: 'direct');
+    expect(find.bySemanticsLabel('Lunch club'), findsNothing);
+    expect(find.text('Add people'), findsNothing);
+  });
+
+  for (final denied in ['details', 'feed']) {
     testWidgets(
-      'reloading known members with $status keeps actions only while access is intact',
+      'a refused $denied read takes the old roster out of the sheet',
       (tester) async {
         final api = await open(tester);
         final respond = api.handler;
         final container = ProviderScope.containerOf(
           tester.element(find.byType(CircleScreen)),
         );
-        final detail = chatGroupDetailProvider('lunch');
-        api.handler = (request) {
-          if (request.path == '/api/v1/chat-groups/lunch') {
-            throw ApiError('FAILURE', status, false, 'failed');
+        await tester.tap(find.text('Lunch club'));
+        await tester.pumpAndSettle();
+        expect(find.text('Pine'), findsOneWidget);
+        final pending = Completer<void>();
+        api.handler = (request) async {
+          final path = Uri.parse(request.path).path;
+          if (path == '/api/v1/chat-groups/lunch') {
+            if (denied == 'feed') await pending.future;
+            throw ApiError(
+              'FAILURE',
+              denied == 'feed' ? 503 : 403,
+              false,
+              'failed',
+            );
+          }
+          if (path == '/api/v1/chat-groups/lunch/feed') {
+            throw ApiError('FORBIDDEN', 403, false, 'failed');
           }
           return respond(request);
         };
-        container.invalidate(detail);
-        await tester.pumpAndSettle();
-        expect(container.read(detail).hasError, isTrue);
-        if (status != 503) {
-          expect(find.text('Members (2)'), findsNothing);
-          expect(find.text('Add people'), findsNothing);
-          return;
+        if (denied == 'feed') {
+          await expectLater(
+            container.read(sharedMealFeedProvider('lunch').notifier).refresh(),
+            throwsA(isA<ApiError>()),
+          );
+          await tester.pump();
+          await tester.pump(const Duration(milliseconds: 100));
+          expect(find.text('Pine'), findsNothing);
+          expect(find.text('Add members'), findsNothing);
+          pending.complete();
+        } else {
+          container.invalidate(chatGroupDetailProvider('lunch'));
         }
-        expect(find.text('Members (2)').hitTestable(), findsOneWidget);
-        await tester.tap(find.text('Add people'));
         await tester.pumpAndSettle();
+        expect(find.text('Pine'), findsNothing);
+        expect(find.text('Add members'), findsNothing);
+        expect(find.text('Retry'), findsOneWidget);
+        await tester.tap(find.bySemanticsLabel('Close').first);
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('All'));
+        await tester.pumpAndSettle();
+        final before =
+            api.requests.where((r) => r.path.contains('lunch/feed')).length;
+        await tester.longPress(find.text('Lunch club'));
+        await tester.pumpAndSettle();
+        expect(find.text('Pine'), findsNothing);
+        expect(find.text('Add members'), findsNothing);
         api.handler = respond;
-        await tester.tap(find.text('Retry'));
+        await tester.tap(find.text('Retry').first);
         await tester.pumpAndSettle();
-        expect(find.text('Cedar').hitTestable(), findsOneWidget);
-      },
-    );
-  }
-
-  for (final failFeed in [false, true]) {
-    testWidgets(
-      'revoked access survives a later outage with feed failure $failFeed',
-      (tester) async {
-        final api = await open(tester);
-        final respond = api.handler;
-        final container = ProviderScope.containerOf(
-          tester.element(find.byType(CircleScreen)),
+        expect(find.text('Pine'), findsOneWidget);
+        expect(find.text('Add members'), findsOneWidget);
+        expect(
+          api.requests.where((r) => r.path.contains('lunch/feed')),
+          hasLength(before),
         );
-        final detail = chatGroupDetailProvider('lunch');
-        final feed = sharedMealFeedProvider('lunch');
-        Future<void> reload(int status) async {
-          api.handler = (request) {
-            if (request.path == '/api/v1/chat-groups/lunch' ||
-                (failFeed &&
-                    request.path == '/api/v1/chat-groups/lunch/feed')) {
-              throw ApiError('FAILURE', status, false, 'failed');
-            }
-            return respond(request);
-          };
-          container.invalidate(detail);
-          if (failFeed) container.invalidate(feed);
-          await tester.pumpAndSettle();
-          expect(container.read(detail).hasError, isTrue);
-          expect(find.text('Members (2)'), findsNothing);
-          expect(find.text('Add people'), findsNothing);
-        }
-
-        await reload(403);
-        await reload(503);
-        api.handler = respond;
-        container.invalidate(detail);
-        container.invalidate(feed);
-        await tester.pumpAndSettle();
-        expect(find.text('Members (2)').hitTestable(), findsOneWidget);
       },
     );
-  }
-
-  testWidgets(
-    'returning to a refused feed does not revive actions from a cached roster',
-    (tester) async {
-      final api = await open(tester);
-      final respond = api.handler;
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(CircleScreen)),
-      );
-      final detail = chatGroupDetailProvider('lunch');
-      final feed = sharedMealFeedProvider('lunch');
-      final original = container.read(detail).requireValue;
-      int status = 403;
-      api.handler = (request) {
-        if (request.path == '/api/v1/chat-groups/lunch/feed') {
-          throw ApiError('FAILURE', status, false, 'failed');
-        }
-        return respond(request);
-      };
-      await expectLater(
-        container.read(feed.notifier).refresh(),
-        throwsA(isA<ApiError>()),
-      );
-      await tester.pumpAndSettle();
-      expect(find.text('Add people'), findsNothing);
-      await tester.tap(find.text('All'));
-      await tester.pumpAndSettle();
-      status = 503;
-      await tester.tap(find.text('Lunch club').first);
-      await tester.pumpAndSettle();
-      expect(container.read(detail).requireValue, same(original));
-      expect(container.read(feed).hasError, isTrue);
-      expect(find.text('Members (2)'), findsNothing);
-      expect(find.text('Add people'), findsNothing);
-      api.handler = respond;
-      container.invalidate(feed);
-      await tester.pumpAndSettle();
-      expect(find.text('Add people').hitTestable(), findsOneWidget);
-    },
-  );
-
-  testWidgets(
-    'a recovered feed keeps the count through a second detail outage',
-    (tester) async {
-      final api = await open(tester);
-      final respond = api.handler;
-      final container = ProviderScope.containerOf(
-        tester.element(find.byType(CircleScreen)),
-      );
-      final detail = chatGroupDetailProvider('lunch');
-      final feed = sharedMealFeedProvider('lunch');
-      var offline = true;
-      api.handler = (request) {
-        if (request.path == '/api/v1/chat-groups/lunch' ||
-            (offline && request.path == '/api/v1/chat-groups/lunch/feed')) {
-          throw ApiError('FAILURE', 503, false, 'failed');
-        }
-        return respond(request);
-      };
-      container.invalidate(detail);
-      container.invalidate(feed);
-      await tester.pumpAndSettle();
-      expect(container.read(feed).hasError, isTrue);
-      expect(find.text('Members (2)'), findsNothing);
-      offline = false;
-      await tester.tap(find.text('Try again'));
-      await tester.pumpAndSettle();
-      expect(container.read(feed).hasError, isFalse);
-      expect(container.read(detail).hasError, isTrue);
-      expect(find.text('Members (2)').hitTestable(), findsOneWidget);
-      expect(find.text('Add people').hitTestable(), findsOneWidget);
-    },
-  );
-
-  for (final (kind, gone) in [('group', true), ('direct', false)]) {
-    testWidgets('no member controls on $kind with lost access $gone', (
-      tester,
-    ) async {
-      await open(tester, kind: kind, gone: gone);
-      expect(find.text('Members (2)'), findsNothing);
-      expect(find.text('Add people'), findsNothing);
-    });
   }
 }
