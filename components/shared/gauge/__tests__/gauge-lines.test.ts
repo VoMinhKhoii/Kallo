@@ -18,7 +18,7 @@ const MACRO = { figure: '196g', target: '/161g' };
 
 describe('readoutSize', () => {
   it('lifts a short figure to 16px on a computer', () => {
-    expect(readoutSize(true, '196g')).toContain('var(--text-base)');
+    expect(readoutSize(true, '196g')).toContain('max(var(--line-size),16px)');
   });
 
   it('leaves a longer figure at the size the arc gives it', () => {
