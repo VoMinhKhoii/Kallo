@@ -2,6 +2,7 @@
 import { render, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { AppShellSkeleton } from '@/components/app/shell/app-shell-skeleton';
 import { MobileTabBar } from '../mobile-tab-bar';
 
 const mocks = vi.hoisted(() => ({
@@ -29,9 +30,6 @@ vi.mock('@/i18n/navigation', () => ({
 vi.mock('@/hooks/ui/use-nav-badges', () => ({
   useNavBadgeCounts: () => mocks.badges(),
 }));
-// The sheets' dialog form: vaul's drawer reads pointer transforms jsdom does
-// not compute. Their content — what these tests assert — is the same in both.
-vi.mock('@/hooks/ui/use-mobile', () => ({ useIsMobile: () => false }));
 vi.mock('@/components/dashboard/progress/quick-weight-sheet', () => ({
   QuickWeightSheet: ({ open }: { open: boolean }) =>
     open ? <div role="dialog" aria-label="weight-sheet" /> : null,
@@ -67,13 +65,47 @@ describe('MobileTabBar', () => {
     expect(screen.getByRole('button', { name: 'add' })).toBeInTheDocument();
   });
 
-  it('marks only the current route, including its sub-routes', () => {
-    mocks.pathname.mockReturnValue('/circle/friends');
-    render(<MobileTabBar />);
+  it.each(['/dashboard', '/nutrition', '/circle/friends'])(
+    'fills only the active destination on %s',
+    (path) => {
+      mocks.pathname.mockReturnValue(path);
+      const { container } = render(<MobileTabBar />);
+      expect(container.querySelectorAll('[data-tab-selection]')).toHaveLength(
+        1
+      );
+      const current = tabLinks().filter((a) => a.getAttribute('aria-current'));
+      expect(current).toHaveLength(1);
+      expect(current[0]).toHaveAttribute('href', '/' + path.split('/')[1]);
+      for (const link of tabLinks()) {
+        expect(link.textContent).toBe('');
+        expect(link.querySelector('svg')).toHaveAttribute(
+          'fill',
+          link === current[0] ? 'currentColor' : 'none'
+        );
+      }
+    }
+  );
 
-    const current = tabLinks().filter((a) => a.getAttribute('aria-current'));
-    expect(current).toHaveLength(1);
-    expect(current[0]).toHaveAttribute('href', '/circle');
+  it('moves the fill between tabs and restores it after Log', () => {
+    const { container, rerender } = render(<MobileTabBar />);
+    for (const path of ['/circle', '/dashboard', '/logging', '/dashboard']) {
+      mocks.pathname.mockReturnValue(path);
+      rerender(<MobileTabBar />);
+      const filled = container.querySelectorAll('a svg[fill="currentColor"]');
+      if (path === '/logging') {
+        expect(container).toBeEmptyDOMElement();
+        continue;
+      }
+      expect(filled).toHaveLength(1);
+      expect(filled[0].closest('a')).toHaveAttribute('href', path);
+    }
+  });
+
+  it('leaves every tab unselected outside the tab routes', () => {
+    mocks.pathname.mockReturnValue('/settings');
+    const { container } = render(<MobileTabBar />);
+    expect(container.querySelector('[data-tab-selection]')).toBeNull();
+    expect(tabLinks().some((a) => a.hasAttribute('aria-current'))).toBe(false);
   });
 
   it('hides on desktop and while a text field has focus', () => {
@@ -85,6 +117,24 @@ describe('MobileTabBar', () => {
     );
   });
 
+  it('reserves the same bar and raised button while the session loads', async () => {
+    render(await AppShellSkeleton());
+    const placeholder = screen.getByRole('status').lastElementChild!;
+    render(<MobileTabBar />);
+    const nav = screen.getByRole('navigation');
+    expect(placeholder).toHaveClass('pt-2', 'px-2', 'md:hidden');
+    expect(placeholder.firstElementChild?.getAttribute('style')).toEqual(
+      nav.firstElementChild?.getAttribute('style')
+    );
+    expect(placeholder.querySelector('path')?.getAttribute('d')).toEqual(
+      nav.querySelector('path')?.getAttribute('d')
+    );
+    expect(placeholder.querySelector('span')?.getAttribute('style')).toEqual(
+      within(nav).getByRole('button').closest('li')?.getAttribute('style')
+    );
+    expect(placeholder.querySelector('button, a')).toBeNull();
+  });
+
   it('dots the Circle tab while invites are pending', () => {
     mocks.badges.mockReturnValue({ groups: 2 });
     render(<MobileTabBar />);
@@ -93,22 +143,32 @@ describe('MobileTabBar', () => {
     expect(circle?.querySelector('.bg-kallo-accent')).not.toBeNull();
   });
 
-  it('opens the Add sheet; Log a meal goes to the logging feed', async () => {
+  it('opens Add in place and goes to the feed only after choosing meal', async () => {
     const user = userEvent.setup();
     render(<MobileTabBar />);
     await user.click(screen.getByRole('button', { name: 'add' }));
 
-    const sheet = await screen.findByRole('dialog');
-    await user.click(within(sheet).getByRole('button', { name: /logMeal/ }));
+    const menu = await screen.findByRole('menu');
+    expect(menu).toHaveClass('motion-reduce:animate-none!');
+    for (const [name, icon] of [
+      [/logMeal/, 'lucide-pencil-line'],
+      [/logWeight/, 'lucide-gauge'],
+    ] as const) {
+      const row = within(menu).getByRole('menuitem', { name });
+      expect(row.querySelector('svg')).toHaveClass(icon);
+      expect(row.querySelector('svg')).toHaveAttribute('fill', 'none');
+    }
+    expect(mocks.push).not.toHaveBeenCalled();
+    await user.click(within(menu).getByRole('menuitem', { name: /logMeal/ }));
     expect(mocks.push).toHaveBeenCalledWith('/logging');
   });
 
-  it('Log weight swaps the Add sheet for the weigh-in sheet', async () => {
+  it('Log weight swaps the Add menu for the weigh-in sheet', async () => {
     const user = userEvent.setup();
     render(<MobileTabBar />);
     await user.click(screen.getByRole('button', { name: 'add' }));
     await user.click(
-      within(await screen.findByRole('dialog')).getByRole('button', {
+      within(await screen.findByRole('menu')).getByRole('menuitem', {
         name: /logWeight/,
       })
     );
@@ -119,16 +179,18 @@ describe('MobileTabBar', () => {
     expect(mocks.push).not.toHaveBeenCalled();
   });
 
-  it('returns focus to the + button when the Add sheet closes', async () => {
+  it('returns focus to the + button when the Add menu closes', async () => {
     const user = userEvent.setup();
     render(<MobileTabBar />);
     const plus = screen.getByRole('button', { name: 'add' });
     await user.click(plus);
-    await screen.findByRole('dialog');
+    await screen.findByRole('menu');
 
     await user.keyboard('{Escape}');
 
     await waitFor(() => expect(plus).toHaveFocus());
+    expect(screen.queryByRole('menu')).not.toBeInTheDocument();
+    expect(mocks.push).not.toHaveBeenCalled();
   });
 
   it('steps aside on the full-screen logging feed', () => {

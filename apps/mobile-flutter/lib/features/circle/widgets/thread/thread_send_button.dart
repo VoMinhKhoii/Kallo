@@ -1,6 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
-import 'package:lucide_icons_flutter/lucide_icons.dart';
+import 'package:kallo_icons/kallo_icons.dart';
 
 import '../../../../shared/widgets/surface/kallo_pressable.dart';
 import '../../../../theme/kallo_colors.dart';
@@ -108,7 +108,7 @@ class ThreadSendButton extends StatelessWidget {
                       color: PrimaryFill.label,
                     )
                     : Icon(
-                      LucideIcons.arrowUp400,
+                      FilledIcons.arrowUp,
                       // `action`: a glyph acting ON something, one tier under
                       // the navigation 24 — at `primary` it filled too much of
                       // the disc and the button out-weighed the field it sends.

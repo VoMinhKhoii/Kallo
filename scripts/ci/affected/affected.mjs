@@ -13,7 +13,12 @@ import { appendFileSync, existsSync, readFileSync, statSync } from 'node:fs';
 import path from 'node:path';
 import { pathToFileURL } from 'node:url';
 
-const WEB_DEPENDENCIES = [/^package\.json$/, /^bun\.lock$/, /^patches\//];
+const WEB_DEPENDENCIES = [
+  /^(?:packages\/kallo-icons\/)?package\.json$/,
+  /^bun\.lock$/,
+  /^bunfig\.toml$/,
+  /^patches\//,
+];
 // A change to how CI runs can break any job.
 const RUNS_EVERYTHING = [
   /^\.github\/workflows\/ci\.yml$/,
@@ -88,6 +93,7 @@ const RULES = {
   deps: (file) => DEPS.some((rule) => rule.test(file)),
   flutter: (file, repo) =>
     FLUTTER.test(file) ||
+    file.startsWith('packages/kallo-icons/') ||
     file === '.github/workflows/flutter-ci.yml' ||
     repo.flutterInputs.some((input) => isAtOrUnder(file, input)),
 };

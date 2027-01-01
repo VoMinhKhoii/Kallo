@@ -4,6 +4,7 @@ import 'dart:io';
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kallo_icons/kallo_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:share_plus/share_plus.dart';
@@ -281,6 +282,7 @@ class _AccountSectionState extends ConsumerState<AccountSection> {
     rows.add(
       ListRow(
         icon: LucideIcons.trash2300,
+        activeIcon: FilledIcons.trash,
         selected: SettingsNavigator.selectedOf(context) == AccountDeleteScreen,
         label: tr('settings.account.delete'),
         danger: true,

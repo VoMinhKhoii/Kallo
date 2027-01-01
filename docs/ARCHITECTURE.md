@@ -310,6 +310,10 @@ SHA-256(`key:userId`), read unsigned big-endian modulo 100, select buckets below
 
 The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analytics`); Kallo has no in-app admin pages.
 
+## `packages/kallo-icons/` — shared icon package
+
+[Kallo Filled](FILLED_ICONS.md) provides the same 24-unit drawings to web and Flutter. Bun resolves `@kallo/icons` through the root workspace. Flutter resolves `package:kallo_icons/kallo_icons.dart` through the app's path dependency. The package owns the named React components in `react/`, Flutter constants in `lib/`, the font in `assets/` and the combined license. Author the art under `scripts/assets/filled-icons/`.
+
 ## `components/` — presentation
 
 | Folder | Concern | Status |
@@ -317,7 +321,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `ui/` | shadcn primitives — CLI-managed, never hand-edited | exempt |
 | `activity/` | the Activity page — the notification feed, its sections, rows and the mobile heart entry point | ok |
 | `brand/` | logo marks | ok |
-| `app/` | application chrome present on every page | split |
+| `app/` | application chrome present on every page. `navigation/mobile/` owns the floating five-position bar and its upward Add menu. `mobile-tab-rail.tsx` computes the icon spacing, selection and curved cutout together. | split |
 | `auth/` | auth dialog, forms, OAuth edge cases | split |
 | `auth/email-code/` | email sign-in, code-only: the email step (asks for a code), the code step (enter it, resend, change address) and the Turnstile slot both share | ok |
 | `auth/request-config/` | the auth dialog's request-time inputs (runtime Google client ID and Turnstile site key, `?auth=`/`?next=` intent) streamed into prerendered pages | ok |
@@ -401,10 +405,11 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `models/` | DTOs mirrored from the web contracts, grouped by domain: `nutrition/` `logging/` `social/` `profile/` | ok |
 | `services/` | infrastructure edges: `http/` (API client, uploads, cache policy) · `auth/` (Supabase client, session) · `billing/` · `analytics/` (PostHog + route-pattern screen tracking) · `monitoring/` (Sentry) · `push/` · `env/` | ok |
 | `shared/widgets/` | cross-feature widget primitives, one folder per primitive, no loose file at its root: `avatar/` `badges/` `brand/` `chrome/` `dialog/` `feedback/` (skeleton, empty, refresh, announced error note, inline retry, progress) `form/` `gauge/` `icons/` `list/` `mascot/` `menu/` `motion/` `nutrition/` `panes/` (the two-pane and bounded-column frames) `sheet/` `surface/` (the screen frame, the card/button, the scroll hairline) `toast/` `typography/` | ok |
+| `shared/widgets/icons/` | Tinted SVG widgets, including Bell and the brush check. [Kallo Filled](FILLED_ICONS.md) comes from `kallo_icons`. | ok |
 | `shared/regional/` | how a day, a range and a time are written, the twin of `lib/core/regional/`; `regions.dart` is generated | ok |
 | `shared/logic/` | shared calculations and formatting, plus `keyed_action_lock.dart` for mutually exclusive actions with individual progress | ok |
 | `shared/data/` | static tables more than one feature reads — `countries.dart` | ok |
-| `shell/` | app scaffold and navigation: `header/` (the in-flow app bar and its slots), `nav/` (the floating pill tab bar, its Add sheet, and `swipe_back/`, the app-wide full-width back gesture installed through the theme), `launch/` (the launch intro curtain over the whole app, which plays once per process and lifts when the router has settled), `window/` (what the window's size and insets ask of the layout: control column, two panes, the fold), plus the routed surfaces the shell itself owns (`tab_scaffold.dart`, `route_error_screen.dart`, `splash_screen.dart`) | ok |
+| `shell/` | app scaffold and navigation: `header/` (the in-flow app bar and its slots), `nav/` (the floating bottom bar with its Add menu, the side column with its Add sheet, and `swipe_back/`, the app-wide full-width back gesture installed through the theme), `launch/` (the launch intro curtain over the whole app, which plays once per process and lifts when the router has settled), `window/` (what the window's size and insets ask of the layout: control column, two panes, the fold), plus the routed surfaces the shell itself owns (`tab_scaffold.dart`, `route_error_screen.dart`, `splash_screen.dart`) | ok |
 | `features/circle/widgets/` | `invite/` `groups/` `feed/` `share/` `states/` | ok |
 | `features/circle/data/requested_invite/` | Matches the invite in a notification to the active account’s inbox and orders the visible offers. A fresh read is required to declare an invite unavailable. | ok |
 | `features/circle/widgets/invite/link/` | the invite link: copy with a selectable fallback when the clipboard refuses, the editable link ending, and Share link only for the saved link | ok |
@@ -459,6 +464,7 @@ re-export another folder's module, which is what `card_skeletons.dart` and
 |---|---|---|
 | `scripts/_lib/` | helpers shared by the scripts themselves | ok |
 | `scripts/assets/` | brand and PWA asset generation, and the Koboyo illustration generator | ok |
+| `scripts/assets/filled-icons/` | [Kallo Filled](FILLED_ICONS.md) drawings, Lucide inventory, export tools and offline comparison gallery. | ok |
 | `scripts/bench/` | cost, KPI and baseline SQL rollups | ok |
 | `scripts/ci/` | CI gates, including `check-structure/` (the structure gate: sizes, folders, test placement, barrels and folder layout), `check-comments/` (the comment ratchet) and `check-conventions/` (the convention ratchet: import, route config, migration and library rules) | ok |
 | `scripts/cloud-run/` | Cloud Run deploy and smoke checks | ok |

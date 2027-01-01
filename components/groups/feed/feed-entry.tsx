@@ -1,5 +1,6 @@
 'use client';
 
+import { HeartFilled } from '@kallo/icons';
 import { Copy, Heart, MessageCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
@@ -72,6 +73,7 @@ export function FeedEntry({ entry }: { entry: CircleFeedEntry }) {
       ? '— kcal'
       : `${isCheat ? '≈ ' : ''}${formatLocalizedNumber(meal.caloriesKcal, locale)} kcal`;
   const reactionCount = entry.reactions.count;
+  const ReactionIcon = entry.reactions.mine ? HeartFilled : Heart;
   const heartLabel = withCount(t('heart'), reactionCount);
   const replyLabel = withCount(t('reply'), entry.repliesTotal);
 
@@ -123,17 +125,10 @@ export function FeedEntry({ entry }: { entry: CircleFeedEntry }) {
               entry.reactions.mine && 'text-kallo-text'
             )}
           >
-            {/* A hearted post has to look hearted from across the row; at
-                ink it was the same near-black as the glyph beside it. The
-                request was "red filled", and each platform satisfies it out of
-                its OWN palette — mobile's `danger` (#D11A1A), web's
-                `--kallo-danger` (terracotta). Web bans pure red outright, so a
-                literal #D11A1A here was mobile's token smuggled onto the web
-                canvas, not a shared value. */}
-            <Heart
+            <ReactionIcon
               className={cn(
                 ACTION_GLYPH.heart,
-                entry.reactions.mine && 'fill-kallo-danger text-kallo-danger'
+                entry.reactions.mine && 'text-kallo-danger'
               )}
             />
             {/* Zero reads as a scoreboard on a post nobody has answered —

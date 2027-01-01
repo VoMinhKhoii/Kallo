@@ -1,0 +1,16 @@
+{
+  "name": "@kallo/icons",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Kallo’s filled companions to the open-source Lucide catalog",
+  "license": "SEE LICENSE IN LICENSE",
+  "type": "module",
+  "exports": {
+    ".": "./react/filled-icons.ts"
+  },
+  "files": ["react", "LICENSE"],
+  "sideEffects": false,
+  "peerDependencies": {
+    "react": "^19.0.0"
+  }
+}

@@ -74,7 +74,11 @@ Keep the tap target at 44 pt (`KalloIcons.hit`) for all three control sizes.
 Under saved meals, center the 18 pt glyph (`LoggingIcons.size`) in a 32 pt
 selected or pressed circle (`LoggingIcons.wash`). The entire target responds to taps.
 
-Use Lucide’s 1.5 stroke (`300`) by default. Circle post actions use
+Use Lucide’s 1.5 stroke (`300`) for outlines. Use `Icon(FilledIcons.house)`
+from [Kallo Filled](../../docs/FILLED_ICONS.md) for the matching active state.
+The apps share filled navigation, feedback selections, send and stop actions,
+selected reactions and macro glyphs. The Add menu and sheet keep the Log tab’s
+outline pencil for meals and the outline gauge for weight. Circle post actions use
 `KalloIcons.optical(icon)` to balance the heart, comment and copy glyphs
 within the secondary control size.
 
@@ -149,12 +153,16 @@ The reference implementation is
 / `dashBody` / `dashName` / `dashMeta` / `dashCaption` / `dashHeadline`, the
 native-pass header ramp
 `kPageTitle` / `kSectionHeader` / `kGroupLabel`, `kInk` / `kInkMuted`, the
-`kNav*` pill-nav tokens and the `kNavShowsLabels` switch; `dashEyebrow`
-survives only inside components — dial labels). Shared primitives: `shared/widgets/surface/kallo_primitives.dart`
+`kNav*` tokens for the icon-only bar). `dashEyebrow`
+survives only inside components such as dial labels. Shared primitives include `shared/widgets/surface/kallo_primitives.dart`
 (card, buttons), `shared/widgets/list/` (grouped card + rows),
 `shared/widgets/typography/section_header_row.dart`,
 `shared/widgets/form/kallo_text_field.dart`,
-`shared/widgets/nutrition/meal_block.dart`, `shell/nav/` (pill tab bar).
+`shared/widgets/nutrition/meal_block.dart`, `shell/nav/` (floating bar).
+The five glyph centres stay equally spaced. The active destination uses a
+filled Lucide glyph and a highlight with a 4pt inset along the rail and the
+curved cutout. Add opens its menu above the bar. See the geometry and paint
+checks in `test/shell/nav/`.
 
 It's a calmer, Threads / Apple-Health–tuned system, live on every tab and
 sheet; auth and onboarding stay light-touch. See `mobile.md` for the full spec

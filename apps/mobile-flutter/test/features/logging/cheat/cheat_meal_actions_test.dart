@@ -8,6 +8,7 @@ import 'package:kallo_mobile/features/logging/widgets/persisted/persisted_meal_c
 import 'package:kallo_mobile/features/logging/widgets/persisted/persisted_meal_card_content.dart';
 import 'package:kallo_mobile/features/logging/widgets/persisted/persisted_meal_share_to_circle_button.dart';
 import 'package:kallo_mobile/models/logging/cheat.dart';
+import 'package:kallo_icons/kallo_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../app_fonts.dart';
@@ -229,9 +230,9 @@ void main() {
           expect(tester.getCenter(find.text(label)).dy, closeTo(kcal.dy, 1));
         }
         for (final icon in [
-          LucideIcons.beef300,
-          LucideIcons.wheat300,
-          LucideIcons.droplet400,
+          FilledIcons.beef,
+          FilledIcons.wheat,
+          FilledIcons.droplet,
         ]) {
           expect(
             find.byIcon(icon),

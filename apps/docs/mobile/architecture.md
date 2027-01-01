@@ -8,6 +8,7 @@ the web app's mobile-responsive view, sharing the same backend and Supabase proj
 | Concern | Choice |
 |---|---|
 | UI | Flutter 3.47 (Material), `google_fonts`, `flutter_svg`, `fl_chart` |
+| Icons | `lucide_icons_flutter` for outlines and [`kallo_icons`](../../../packages/kallo-icons/README.md) for filled glyphs, from the same artwork as `@kallo/icons` on web |
 | State | `flutter_riverpod` ^2.6 |
 | Navigation | `go_router` ^15 |
 | Auth + data | `supabase_flutter` ^2.10, `http` ^1.3 |
@@ -299,9 +300,18 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   loads. Older servers without receipts keep the original list-refetch behavior.
 - **Navigation:** `go_router` with a `StatefulShellRoute` behind a **floating pill
   tab bar** (`shell/nav/pill_nav_bottom.dart`, or `pill_nav_column.dart` where the
-  window has a control column, both around `pill_nav_capsule.dart`; the web-parity drawer/hamburger retired in
-  the 2026-08-31 native pass). Branches: dashboard, nutrition, circle (+ off-bar
-  admin); the bar's center `+` opens the Add sheet (meal / weight). **Log pushes
+  window has a control column, both around `pill_nav_capsule.dart`). Dashboard,
+  nutrition and circle are visible branches. Admin stays off the bar. The
+  centre `+` opens a meal and weight menu above the button. The side column
+  retains the Add sheet. Both use the Log tab's outline pencil for Log a meal
+  and an outline gauge for Log weight. `shell/nav/bottom/bottom_rail.dart`
+  places all five glyphs at fixed intervals and derives the highlight and
+  curved cutout from the same 4pt inset. Add sits 10.38pt above the other
+  glyph centres. The selected destination switches to a filled Lucide glyph
+  without moving.
+  The bottom bar marks the pencil while Log covers it and restores the
+  previous selection on Back. The `test/shell/nav/bottom_bar_test.dart`
+  widget test checks the centres and the full curve on both sides. **Log pushes
   full-screen** over the shell as a root page (`LogPage`, a Material route; the
   composer owns its bottom edge; swipe-back returns to the previous tab), like
   `/settings`, which now pushes from the dashboard avatar. Beside a control column

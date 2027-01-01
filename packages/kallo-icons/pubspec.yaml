@@ -1,0 +1,17 @@
+name: kallo_icons
+description: Kallo’s filled companions to the open-source Lucide catalog.
+version: 0.1.0
+publish_to: none
+
+environment:
+  sdk: ^3.7.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+
+flutter:
+  fonts:
+    - family: KalloFilled
+      fonts:
+        - asset: assets/KalloFilled.ttf
