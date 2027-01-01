@@ -11,6 +11,7 @@ import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_screen.dart';
 import 'package:kallo_mobile/features/circle/widgets/groups/info/group_add_page.dart';
 import 'package:kallo_mobile/features/circle/widgets/groups/info/group_info_page.dart';
+import 'package:kallo_mobile/features/circle/widgets/switcher/tab_faces.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
 import 'package:kallo_mobile/services/billing/entitlements_provider.dart';
 
@@ -168,6 +169,39 @@ void main() {
     expect(find.text('Add people'), findsNothing);
   });
 
+  int groupFaces(WidgetTester tester) => tester
+      .widgetList<TabFaces>(find.byType(TabFaces, skipOffstage: false))
+      .fold<int>(0, (sum, tab) => sum + (tab.people?.faces.length ?? 0));
+
+  testWidgets('group faces survive an outage but stay hidden after denial', (
+    tester,
+  ) async {
+    final api = await open(tester);
+    final container = ProviderScope.containerOf(
+      tester.element(find.byType(CircleScreen)),
+    );
+    final respond = api.handler;
+    final detail = chatGroupDetailProvider('lunch');
+    var status = 503;
+    api.handler = (request) {
+      if (Uri.parse(request.path).path == '/api/v1/chat-groups/lunch') {
+        throw ApiError('FAILURE', status, false, 'failed');
+      }
+      return respond(request);
+    };
+    expect(groupFaces(tester), 2);
+    for (final (code, expected) in [(503, 2), (403, 0), (503, 0)]) {
+      status = code;
+      container.invalidate(detail);
+      await tester.pumpAndSettle();
+      expect(groupFaces(tester), expected);
+    }
+    api.handler = respond;
+    container.invalidate(detail);
+    await tester.pumpAndSettle();
+    expect(groupFaces(tester), 2);
+  });
+
   for (final denied in ['details', 'feed']) {
     testWidgets(
       'a refused $denied read takes the old roster out of the sheet',
@@ -204,6 +238,7 @@ void main() {
           );
           await tester.pump();
           await tester.pump(const Duration(milliseconds: 100));
+          expect(groupFaces(tester), 0);
           expect(find.text('Pine'), findsNothing);
           expect(find.text('Add members'), findsNothing);
           pending.complete();
@@ -214,6 +249,7 @@ void main() {
         expect(find.text('Pine'), findsNothing);
         expect(find.text('Add members'), findsNothing);
         expect(find.text('Retry'), findsOneWidget);
+        expect(groupFaces(tester), 0);
         await tester.tap(find.bySemanticsLabel('Close').first);
         await tester.pumpAndSettle();
         await tester.tap(find.text('All'));

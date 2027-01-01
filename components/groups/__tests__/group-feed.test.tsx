@@ -1,6 +1,13 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { act, render, screen } from '@testing-library/react';
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
 import { NextIntlClientProvider } from 'next-intl';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CircleFeedEntry } from '@/lib/actions/groups/types';
@@ -9,13 +16,25 @@ import { chatGroupsKeys } from '@/lib/domain/social/query-keys';
 import en from '@/messages/en/groups.json';
 import viGroups from '@/messages/vi/groups.json';
 import { GroupFeed } from '../group-feed';
+import { GroupLeaveButton } from '../info/group-leave-button';
 
 vi.unmock('next-intl');
 
-const { fetchFeed, fetchDetail, fetchList } = vi.hoisted(() => ({
-  fetchFeed: vi.fn(),
-  fetchDetail: vi.fn(),
-  fetchList: vi.fn(),
+const { fetchFeed, fetchDetail, fetchList, leaveGroup, navigation } =
+  vi.hoisted(() => ({
+    fetchFeed: vi.fn(),
+    fetchDetail: vi.fn(),
+    fetchList: vi.fn(),
+    leaveGroup: vi.fn(),
+    navigation: { pathname: '/circle', push: vi.fn() },
+  }));
+
+vi.mock('@/i18n/navigation', () => ({
+  usePathname: () => navigation.pathname,
+  useRouter: () => navigation,
+  Link: ({ href, children }: { href: string; children: React.ReactNode }) => (
+    <a href={href}>{children}</a>
+  ),
 }));
 
 vi.mock('@/lib/domain/social/chat/client', () => ({
@@ -23,6 +42,7 @@ vi.mock('@/lib/domain/social/chat/client', () => ({
     fetchFeed(groupId, before),
   fetchChatGroup: fetchDetail,
   fetchMyChatGroups: fetchList,
+  leaveGroup,
 }));
 vi.mock('@/components/groups/feed/feed-entry', () => ({
   FeedEntry: ({ entry }: { entry: CircleFeedEntry }) => (
@@ -95,6 +115,46 @@ beforeEach(() => {
 });
 
 afterEach(() => vi.unstubAllGlobals());
+
+describe('leaving from group settings', () => {
+  const other = '982321f5-7320-4647-8fa6-abc73d0ce52f';
+  it.each([ID, other, 'all'])(
+    'only exits the feed being left from %s',
+    async (selection) => {
+      const client = new QueryClient();
+      const list = chatGroupsKeys.list(0);
+      client.setQueryData(list, [{ id: ID }, { id: other }]);
+      navigation.pathname =
+        selection === 'all' ? '/circle' : `/circle/g/${selection}`;
+      navigation.push.mockClear();
+      leaveGroup.mockReset().mockResolvedValue(undefined);
+      render(
+        <NextIntlClientProvider
+          locale="en"
+          messages={{ groups: en }}
+          timeZone="UTC"
+        >
+          <QueryClientProvider client={client}>
+            <GroupLeaveButton groupId={ID} />
+          </QueryClientProvider>
+        </NextIntlClientProvider>
+      );
+      fireEvent.click(screen.getByRole('button', { name: 'Leave group' }));
+      expect(leaveGroup).not.toHaveBeenCalled();
+      fireEvent.click(
+        within(screen.getByRole('alertdialog')).getByRole('button', {
+          name: 'Leave group',
+        })
+      );
+      await waitFor(() => expect(leaveGroup).toHaveBeenCalledWith(ID));
+      await settle();
+      if (selection === ID)
+        expect(navigation.push).toHaveBeenCalledWith('/circle');
+      else expect(navigation.push).not.toHaveBeenCalled();
+      expect(client.getQueryData(list)).toEqual([{ id: other }]);
+    }
+  );
+});
 
 describe('a group that is gone', () => {
   it.each([403, 404])('offers only the way back on %s', async (status) => {

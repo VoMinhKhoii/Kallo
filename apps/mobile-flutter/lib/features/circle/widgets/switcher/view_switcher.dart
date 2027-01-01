@@ -132,10 +132,13 @@ class _ViewSwitcherState extends ConsumerState<ViewSwitcher>
   /// without faces rather than waiting on them.
   TabPeople _openPeople(WidgetRef ref, String? selected) {
     if (selected != null) {
+      final detail = ref.watch(chatGroupDetailProvider(selected));
+      final confirmed = ref.watch(groupAccessConfirmedProvider(selected));
       final members =
-          ref
-              .watch(chatGroupDetailProvider(selected))
-              .whenOrNull(data: (group) => group.members) ??
+          detail.whenOrNull(
+            skipError: confirmed,
+            data: (group) => group.members,
+          ) ??
           const [];
       return (faces: members, total: members.length);
     }

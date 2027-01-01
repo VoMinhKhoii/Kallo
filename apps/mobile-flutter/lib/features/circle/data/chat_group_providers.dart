@@ -10,6 +10,7 @@ import '../../../services/http/query_cache.dart';
 import '../../../models/social/chat_group.dart';
 import '../../dashboard/data/dashboard_providers.dart'
     show localTimezoneOffsetMinutes;
+import 'feed_access/feed_access_loss.dart';
 import 'local_blocks.dart';
 import 'feed_providers.dart' show sharedMealFeedProvider;
 import 'read_state/group_read_state.dart';
@@ -43,14 +44,16 @@ final chatGroupsProvider = FutureProvider.autoDispose<List<ChatGroupIdentity>>((
   return groups;
 });
 
-final groupAccessVersionProvider = Provider.autoDispose.family<Object, String>(
-  (ref, groupId) => Object(),
-);
+final groupAccessConfirmedProvider = StateProvider.autoDispose
+    .family<bool, String>((ref, _) {
+      ref.watch(signedInUserIdProvider);
+      return false;
+    });
 
 final chatGroupDetailProvider = FutureProvider.autoDispose
     .family<ChatGroupDetail, String>((ref, groupId) async {
       requireSignedIn(ref);
-      ref.watch(groupAccessVersionProvider(groupId));
+      final access = ref.watch(groupAccessConfirmedProvider(groupId).notifier);
       var disposed = false;
       ref.onDispose(() => disposed = true);
       final api = ref.watch(apiClientProvider);
@@ -61,8 +64,12 @@ final chatGroupDetailProvider = FutureProvider.autoDispose
             .get<Map<String, dynamic>>('/api/v1/chat-groups/$id')
             .timeout(_groupRequestTimeout);
         return ChatGroupDetail.fromJson(json['group'] as Map<String, dynamic>);
-      }).whenComplete(pending.close);
+      }).whenComplete(pending.close).onError((Object error, StackTrace stack) {
+        if (!disposed && isFeedAccessLost(error)) access.state = false;
+        Error.throwWithStackTrace(error, stack);
+      });
       if (disposed) return group;
+      access.state = true;
       retainQuery(ref, const Duration(minutes: 5));
       final loadedAt = ref.read(queryNowProvider)();
       ref.onResume(() {
