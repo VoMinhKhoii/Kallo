@@ -44,6 +44,7 @@ vi.mock('@/hooks/social/circle/use-chat-groups', () => ({
 vi.mock('@/hooks/profile/use-profile', () => ({
   useMyProfile: () => ({ data: { handle: 'minh' } }),
   useSaveProfile: () => ({}),
+  useRenameProfile: () => ({}),
 }));
 
 function renderWithFriends(ui: React.ReactElement) {

@@ -96,9 +96,9 @@ export function saveMyProfile(input: {
   ).then((r) => r.profile);
 }
 
-/** Rename the user ("what should we call you"). The invite handle is
- * re-derived from the name server-side, so the link changes too. */
-export function renameMyProfile(displayName: string): Promise<PublicProfile> {
+export function renameMyProfile(
+  displayName: string | null
+): Promise<PublicProfile> {
   return postJson<{ profile: PublicProfile }>('/api/v1/groups/profile/name', {
     displayName,
   }).then((r) => r.profile);

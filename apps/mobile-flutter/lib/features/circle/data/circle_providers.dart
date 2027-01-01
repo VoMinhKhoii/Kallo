@@ -140,58 +140,31 @@ final invitePreviewProvider = FutureProvider.autoDispose.family<
 // Mutations
 // ---------------------------------------------------------------------------
 
-/// Sentinel default for [saveCircleProfile]'s `displayName` — "don't touch it".
-const Object _keepDisplayName = Object();
-
-/// Save the viewer's editable link end (slug) and/or display name
-/// (`POST /api/v1/groups/profile`). `displayName` is tri-state, matching the
-/// server contract: leave it at the default to KEEP the stored name (slug-only
-/// saves must not wipe it), pass `null` to CLEAR it, or a string to set it.
-/// Invalidates the profile, friends, and feed (labels change) so every surface
-/// reflects the new name. Returns the updated profile. Throws [ApiError]
-/// (CONFLICT when the handle is taken).
 Future<CircleProfile> saveCircleProfile(
-  WidgetRef ref, {
+  ProviderContainer container, {
   required String handle,
-  Object? displayName = _keepDisplayName,
-}) async {
-  final api = ref.read(apiClientProvider);
-  final body = <String, dynamic>{'handle': handle};
-  if (!identical(displayName, _keepDisplayName)) {
-    body['displayName'] = displayName as String?;
-  }
-  final json = await api.post<Map<String, dynamic>>(
-    '/api/v1/groups/profile',
-    body,
-  );
-  final profile = CircleProfile.fromJson(
-    json['profile'] as Map<String, dynamic>,
-  );
-  ref.invalidate(myCircleProfileProvider);
-  ref.invalidate(circleFriendsProvider);
-  ref.invalidate(circleFeedProvider);
-  return profile;
-}
+}) => _writeIdentity(container, '/api/v1/groups/profile', {'handle': handle});
 
-/// Rename the viewer ("what should we call you") via
-/// `POST /api/v1/groups/profile/name`. The invite handle is re-derived from
-/// the name server-side, so outstanding invite links change. Invalidates the
-/// same surfaces as [saveCircleProfile]. Returns the updated profile.
 Future<CircleProfile> renameCircleProfile(
-  WidgetRef ref,
-  String displayName,
+  ProviderContainer container,
+  String? displayName,
+) => _writeIdentity(container, '/api/v1/groups/profile/name', {
+  'displayName': displayName,
+});
+
+Future<CircleProfile> _writeIdentity(
+  ProviderContainer container,
+  String path,
+  Map<String, dynamic> body,
 ) async {
-  final api = ref.read(apiClientProvider);
-  final json = await api.post<Map<String, dynamic>>(
-    '/api/v1/groups/profile/name',
-    {'displayName': displayName},
-  );
+  final api = container.read(apiClientProvider);
+  final json = await api.post<Map<String, dynamic>>(path, body);
   final profile = CircleProfile.fromJson(
     json['profile'] as Map<String, dynamic>,
   );
-  ref.invalidate(myCircleProfileProvider);
-  ref.invalidate(circleFriendsProvider);
-  ref.invalidate(circleFeedProvider);
+  container.invalidate(myCircleProfileProvider);
+  container.invalidate(circleFriendsProvider);
+  container.invalidate(circleFeedProvider);
   return profile;
 }
 

@@ -53,7 +53,9 @@ class _Backend {
     if (request.method == 'GET' && request.path == _friendsPath) {
       return _friends(friends);
     }
-    if (request.method == 'POST' && request.path == _profilePath) {
+    if (request.method == 'POST' &&
+        (request.path == _profilePath ||
+            request.path == '$_profilePath/name')) {
       final save = Completer<Map<String, dynamic>>();
       saves.add(save);
       return save.future;
@@ -525,9 +527,7 @@ void main() {
       await _drain(tester);
     });
 
-    testWidgets('a name saved during a link save sends the new link', (
-      tester,
-    ) async {
+    testWidgets('a queued name edit never resubmits the link', (tester) async {
       final backend = _Backend();
       await _open(tester, backend);
       await _startEditing(tester);
@@ -547,12 +547,11 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 500));
 
-      final posts = backend.api.requests.where(
-        (r) => r.method == 'POST' && r.path == _profilePath,
-      );
+      final posts = backend.api.requests.where((r) => r.method == 'POST');
       expect(posts, hasLength(2));
       expect(_sent(posts.first), {'handle': 'minhanh'});
-      expect(_sent(posts.last), {'handle': 'minhanh', 'displayName': 'Alex T'});
+      expect(posts.last.path, '$_profilePath/name');
+      expect(_sent(posts.last), {'displayName': 'Alex T'});
 
       backend.saves.last.complete(_profile('minhanh'));
       await tester.pumpAndSettle();
