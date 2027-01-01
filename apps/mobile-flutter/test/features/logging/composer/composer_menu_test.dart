@@ -356,6 +356,43 @@ void main() {
     expect(ran, isEmpty);
   });
 
+  testWidgets('a locked microphone opens the paywall without recording', (
+    tester,
+  ) async {
+    usePhone(tester);
+    final ran = <String>[];
+    final router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder:
+              (_, _) => Material(
+                child: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: _input(
+                    testModes(
+                      onVoice: () => ran.add('record'),
+                      onLockedVoice: () => ran.add('locked'),
+                    ),
+                  ),
+                ),
+              ),
+        ),
+        GoRoute(
+          path: '/paywall',
+          builder: (_, _) => const Material(child: Text('paywall')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
+    await tester.pumpWidget(_routed(router));
+    await tester.pumpAndSettle();
+    await tester.tap(find.byIcon(LucideIcons.mic300));
+    await tester.pumpAndSettle();
+    expect(find.text('paywall'), findsOneWidget);
+    expect(ran, ['locked']);
+  });
+
   testWidgets('the mode opens the same menu as the +, out of itself', (
     tester,
   ) async {

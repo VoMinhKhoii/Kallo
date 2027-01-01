@@ -10,12 +10,19 @@ import {
  * from the same lists as the pricing page. Paid plans open with "Everything
  * in Free, plus:" and list what they add; Lifetime adds its own extras.
  */
-export function PlanFeatures({ plan }: { plan: PlanId }) {
+export function PlanFeatures({
+  plan,
+  complimentary = false,
+}: {
+  plan: PlanId;
+  complimentary?: boolean;
+}) {
   const t = useTranslations('landing.pricing');
-  const features =
+  const features = (
     plan === 'lifetime'
       ? [...PLAN_FEATURES.premium, ...PLAN_FEATURES.lifetime]
-      : PLAN_FEATURES[plan];
+      : PLAN_FEATURES[plan]
+  ).filter((id) => !complimentary || id !== 'voiceLogging');
 
   return (
     <div className="mt-6">

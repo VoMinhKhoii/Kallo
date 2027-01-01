@@ -56,17 +56,24 @@ CompareRow _row(
 /// (`lib/domain/billing/entitlement/features.ts`, and `docs/BILLING.md`).
 ///
 /// Eight rows, consolidated from the eleven gates: the ones that ship or
-/// withhold together say so on one line ("relog, cheat meal, split"). Two of
+/// withhold together say so on one line ("relog, cheat meal, split"). Voice
+/// needs a paid plan, so during free Premium days its cell says so. Two of
 /// them exist to be GENEROUS rather than to sell — manual entry, barcode and
 /// macro tracking are ticked in BOTH columns because they are ungated
 /// forever, and a table that showed Free as empty would be a claim the code
 /// does not support.
-List<CompareRow> compareRows() => [
+List<CompareRow> compareRows({required bool complimentary}) => [
   _row(tr('paywall.compareLogging'), free: const Included()),
   _row(tr('paywall.compareMacros'), free: const Included()),
   _row(tr('paywall.compareAi')),
+  _row(
+    tr('paywall.compareVoice'),
+    pro:
+        complimentary
+            ? Quantity(tr('paywall.compareVoicePaid'))
+            : const Included(),
+  ),
   _row(tr('paywall.compareLabel')),
-  _row(tr('paywall.compareVisual')),
   _row(tr('paywall.compareMicros')),
   _row(tr('paywall.compareModes')),
   _row(

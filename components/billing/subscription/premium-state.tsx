@@ -90,7 +90,10 @@ export function PremiumState({
           </p>
         )}
       </PlanSummary>
-      <PlanFeatures plan={data.isLifetime ? 'lifetime' : 'premium'} />
+      <PlanFeatures
+        plan={data.isLifetime ? 'lifetime' : 'premium'}
+        complimentary={data.complimentary}
+      />
       {manageUrl && !data.isLifetime && (
         <BillingSections
           manageUrl={manageUrl}

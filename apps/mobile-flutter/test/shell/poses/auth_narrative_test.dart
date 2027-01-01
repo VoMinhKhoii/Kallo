@@ -564,8 +564,7 @@ void main() {
       // to the labels: most of them stay on one line.
       for (final label in [
         'Macros tracking',
-        'Scan nutrition labels',
-        'Visual edit',
+        'Label scan, visual edit',
         'Micros (7 / 30 / 90d)',
         'Groups & friends',
       ]) {

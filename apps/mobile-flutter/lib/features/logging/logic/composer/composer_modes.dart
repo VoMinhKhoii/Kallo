@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../models/logging/cheat.dart';
+import '../../../../services/analytics/analytics.dart';
+import '../../../../services/analytics/analytics_events.dart';
 import '../../../../services/billing/entitlement_state.dart';
 import '../../../../services/billing/feature_lock.dart';
 import '../../data/logging_providers.dart';
@@ -16,6 +18,7 @@ class ComposerModes {
     required this.onManual,
     this.onScan,
     this.onVoice,
+    this.onLockedVoice,
     this.locked = const {},
   });
 
@@ -27,6 +30,7 @@ class ComposerModes {
   final VoidCallback onManual;
   final VoidCallback? onScan;
   final VoidCallback? onVoice;
+  final VoidCallback? onLockedVoice;
 
   bool get cheatOn => mode == MealLogMode.cheat;
 
@@ -57,4 +61,16 @@ ComposerModes watchComposerModes(
   onManual: onManual,
   onScan: isBarcodeLoggingSupported ? onScan : null,
   onVoice: onVoice,
+  onLockedVoice:
+      ref.watch(voicePaywallProvider) ? () => _trackLockedVoice(ref) : null,
 );
+
+void _trackLockedVoice(WidgetRef ref) {
+  final analytics = ref.read(analyticsProvider);
+  for (final properties in const [
+    {'stage': 'opened'},
+    {'stage': 'failed', 'reason': 'paid'},
+  ]) {
+    analytics.capture(AnalyticsEvents.voiceMeal, properties: properties);
+  }
+}
