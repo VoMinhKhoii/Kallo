@@ -142,7 +142,7 @@ export function DesktopSidebar({
             <span
               className={cn(
                 styles.label,
-                'font-medium font-sans-display text-[10px] text-kallo-text-muted uppercase tracking-[0.06em]'
+                'font-medium font-sans-display text-eyebrow desk:text-xs text-kallo-text-muted uppercase tracking-[0.06em]'
               )}
             >
               {t('sectionLabel')}

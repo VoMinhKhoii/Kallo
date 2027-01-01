@@ -50,8 +50,8 @@ export function TimelineDateButton({
       className={cn(
         'group/date relative touch-manipulation rounded-xl font-sans-display tracking-tight transition-[background-color,color,transform,box-shadow] duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent focus-visible:ring-offset-2 focus-visible:ring-offset-kallo-surface active:scale-[0.98]',
         variant === 'mobile'
-          ? 'flex min-h-11 min-w-[4.5rem] shrink-0 flex-col items-center justify-center gap-0.5 px-3 py-2 text-[11px]'
-          : 'ml-2 flex min-h-9 min-w-0 flex-1 items-center px-2.5 py-1.5 text-sm',
+          ? 'flex min-h-11 min-w-[4.5rem] shrink-0 flex-col items-center justify-center gap-0.5 px-3 py-2 text-label'
+          : 'ml-2 flex min-h-9 desk:min-h-10 min-w-0 flex-1 items-center px-2.5 py-1.5 text-sm',
         isActive
           ? 'bg-kallo-hover font-semibold text-kallo-text hover:bg-kallo-hover/70'
           : cn(restingTone, 'hover:bg-kallo-hover/50 hover:text-kallo-text')
@@ -60,7 +60,7 @@ export function TimelineDateButton({
       <span className="min-w-0 flex-1 truncate text-left">
         {label}
         {isToday && variant === 'desktop' && (
-          <span className="ml-1 font-normal text-[11px] text-kallo-text-muted/70">
+          <span className="ml-1 font-normal text-label text-kallo-text-muted/70">
             {' '}
             ({todayLabel})
           </span>
@@ -73,7 +73,7 @@ export function TimelineDateButton({
               accessible name instead, so the row reads as one thing. */}
           <span
             aria-hidden="true"
-            className="ml-2 shrink-0 font-normal text-[11px] text-kallo-text-muted tabular-nums"
+            className="ml-2 shrink-0 font-normal text-label desk:text-sm text-kallo-text-muted tabular-nums"
           >
             {total}
           </span>

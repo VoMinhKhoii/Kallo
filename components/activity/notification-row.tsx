@@ -48,13 +48,13 @@ export function NotificationRow({
       <div className="min-w-0 flex-1">
         <p
           className={cn(
-            'font-sans-display text-[15px] leading-[1.45]',
+            'font-sans-display text-body leading-[1.45]',
             item.readAt ? 'text-kallo-text-muted' : 'text-kallo-text'
           )}
         >
           <NotificationMessage item={item} fallbackLabel={t('someone')} />
         </p>
-        <span className="font-sans-display text-[13px] text-kallo-text-muted">
+        <span className="font-sans-display text-detail text-kallo-text-muted">
           {formatElapsed(item.createdAt, locale)}
         </span>
       </div>

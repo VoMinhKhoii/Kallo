@@ -11,7 +11,7 @@ export function CalendarLegend() {
   return (
     <div
       aria-hidden="true"
-      className="flex min-w-0 items-center gap-3.5 font-sans-display text-[12px] text-kallo-text-muted"
+      className="flex min-w-0 items-center gap-3.5 font-sans-display text-xs leading-normal text-kallo-text-muted"
     >
       <span className="flex items-center gap-1.5">
         <CalorieRing fraction={1} met size={14} strokeWidth={2} />

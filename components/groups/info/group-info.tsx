@@ -45,7 +45,7 @@ function AvatarStack({
         <span
           className={`flex ${size} items-center justify-center rounded-full bg-kallo-border ring-2 ring-card`}
         >
-          <span className="font-bold font-sans-display text-[10px] text-kallo-text">
+          <span className="font-bold font-sans-display text-eyebrow desk:text-xs text-kallo-text">
             +{overflow}
           </span>
         </span>
@@ -110,7 +110,7 @@ export function GroupInfo({ group }: { group: ChatGroupDetail | undefined }) {
               />
             ))}
             {group.members.length > STACK_LIMIT && (
-              <span className="font-sans-display text-[10px] text-kallo-text-muted">
+              <span className="font-sans-display text-eyebrow desk:text-xs text-kallo-text-muted">
                 +{group.members.length - STACK_LIMIT}
               </span>
             )}

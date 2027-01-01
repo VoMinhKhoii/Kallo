@@ -60,7 +60,7 @@ export function EmptyPrompt() {
         delay: EMPTY_ENTRANCE.prompt,
         ease: ENTRANCE_EASE,
       }}
-      className="relative z-10 mx-auto mb-5 max-w-3xl text-balance px-2 text-center font-serif text-[22px] text-kallo-text leading-snug sm:text-[26px]"
+      className="relative z-10 mx-auto mb-5 max-w-3xl text-balance px-2 text-center font-serif text-h4 text-kallo-text leading-snug sm:text-[26px]"
     >
       {isHydrated ? greeting : '\u00a0'}
     </motion.p>

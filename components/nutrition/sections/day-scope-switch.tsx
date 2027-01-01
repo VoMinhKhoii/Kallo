@@ -17,7 +17,7 @@ export function DayScopeSwitch({ scope, onScopeChange }: DayScopeSwitchProps) {
     <button
       type="button"
       onClick={() => onScopeChange(onComplete ? 'all' : 'complete')}
-      className="-mt-1 inline-flex shrink-0 items-center gap-1.5 font-medium text-[12px] text-kallo-text-muted underline-offset-4 transition-colors hover:text-kallo-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent"
+      className="-mt-1 inline-flex shrink-0 items-center gap-1.5 font-medium text-xs desk:text-sm leading-normal text-kallo-text-muted underline-offset-4 transition-colors hover:text-kallo-text hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent"
     >
       {onComplete ? null : (
         <ArrowLeft className="size-icon-small" aria-hidden="true" />

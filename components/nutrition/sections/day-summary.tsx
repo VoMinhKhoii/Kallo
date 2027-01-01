@@ -118,7 +118,7 @@ export function DaySummary({
           carry it ("kcal per complete day"); saying it once in the title keeps
           the figure clean without leaving the scope inferable only from a
           button that names the OTHER one. */}
-      <h2 className="font-medium text-[11px] text-kallo-text-muted uppercase tracking-[0.08em]">
+      <h2 className="font-medium text-label text-kallo-text-muted uppercase tracking-[0.08em]">
         {title}
       </h2>
       <div className="rounded-[1.375rem] bg-card p-5 shadow-[0_10px_32px_rgba(44,36,22,0.05)]">
@@ -162,7 +162,7 @@ export function DaySummary({
             return (
               <span
                 key={segment.key}
-                className="inline-flex items-center gap-1.5 text-[12px] text-kallo-text tabular-nums"
+                className="inline-flex items-center gap-1.5 text-xs desk:text-sm leading-normal text-kallo-text tabular-nums"
               >
                 <Icon
                   aria-hidden="true"
@@ -179,7 +179,7 @@ export function DaySummary({
             Only on that scope: on All nothing is being set aside, so the note
             would explain a rule the card is not applying. */}
         {scope === 'complete' && !(isSelected || isEmpty) ? (
-          <p className="mt-4 border-kallo-border/50 border-t pt-3 text-[12px] text-kallo-text-muted leading-snug">
+          <p className="mt-4 border-kallo-border/50 border-t pt-3 text-xs text-kallo-text-muted leading-snug">
             {t('rhythm.completeDaysHint', { allLabel: t('rhythm.loggedDays') })}
           </p>
         ) : null}

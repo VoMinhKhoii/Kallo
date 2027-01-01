@@ -43,7 +43,7 @@ export function PortionPin({
       style={{ flex }}
     >
       {kcal !== null && (
-        <span className="whitespace-nowrap font-sans-display text-[13px] text-kallo-text">
+        <span className="whitespace-nowrap font-sans-display text-detail text-kallo-text">
           {kcal}
         </span>
       )}
@@ -68,7 +68,7 @@ export function PortionPin({
             // not painted yet.
             className="size-8 rotate-45 bg-transparent"
             fallback={
-              <span className="font-sans-display text-[12px] text-white">
+              <span className="font-sans-display text-xs leading-normal text-white">
                 {initials}
               </span>
             }

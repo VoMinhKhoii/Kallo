@@ -51,7 +51,7 @@ export function SidebarNavLink({
         <span
           className={cn(
             styles.label,
-            'truncate font-sans-display text-[13px] tracking-tight',
+            'truncate font-sans-display text-detail tracking-tight',
             isActive ? 'font-semibold' : 'font-medium',
             showBadge && 'mr-(--sb-row)'
           )}

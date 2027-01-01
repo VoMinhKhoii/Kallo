@@ -22,7 +22,7 @@ export function MealEntryActions({
         onClick={onConfirm}
         disabled={disabled}
         className={cn(
-          'relative flex flex-1 items-center justify-center gap-1.5 overflow-hidden rounded-xl px-3 py-2.5 font-medium text-xs transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50',
+          'relative flex flex-1 items-center justify-center gap-1.5 overflow-hidden rounded-xl px-3 py-2.5 font-medium text-xs desk:text-sm transition-all duration-200 disabled:cursor-not-allowed disabled:opacity-50',
           'bg-kallo-btn text-kallo-btn-ink shadow-sm enabled:hover:bg-kallo-btn-hover enabled:hover:shadow-md',
           'font-sans-display'
         )}

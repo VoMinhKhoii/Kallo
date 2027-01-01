@@ -86,7 +86,7 @@ export function CustomSelect({ options, value, onChange }: CustomSelectProps) {
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
-        className={`flex h-9 w-full items-center justify-between rounded-lg border bg-card px-3 text-[14px] text-kallo-text transition-all focus:outline-none focus-visible:border-kallo-accent ${
+        className={`flex h-9 w-full items-center justify-between rounded-lg border bg-card px-3 text-sm text-kallo-text transition-all focus:outline-none focus-visible:border-kallo-accent ${
           isOpen
             ? 'border-kallo-accent'
             : 'border-kallo-border hover:border-kallo-accent/50'
@@ -119,7 +119,7 @@ export function CustomSelect({ options, value, onChange }: CustomSelectProps) {
                   onChange(opt.value);
                   setIsOpen(false);
                 }}
-                className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-[14px] text-kallo-text transition-colors hover:bg-kallo-track focus-visible:bg-kallo-track focus-visible:outline-none"
+                className="flex w-full items-center justify-between gap-3 px-3 py-2 text-left text-sm text-kallo-text transition-colors hover:bg-kallo-track focus-visible:bg-kallo-track focus-visible:outline-none"
               >
                 <span className="flex min-w-0 items-center gap-2.5">
                   {opt.icon}
@@ -130,7 +130,7 @@ export function CustomSelect({ options, value, onChange }: CustomSelectProps) {
                       {opt.label}
                     </span>
                     {opt.description && (
-                      <span className="block text-[13px] text-kallo-text-muted">
+                      <span className="block text-detail text-kallo-text-muted">
                         {opt.description}
                       </span>
                     )}

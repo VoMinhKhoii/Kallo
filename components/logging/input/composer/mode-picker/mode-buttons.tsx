@@ -92,7 +92,7 @@ export function ModeButtons({
           aria-hidden={!expanded}
           aria-label={spoken}
           className={cn(
-            'flex h-11 min-w-0 items-center rounded-full pl-8 text-base text-kallo-text outline-kallo-text @max-[174px]:text-sm @max-[160px]:text-[13px] motion-safe:transition-[opacity,translate,visibility]',
+            'flex h-11 min-w-0 items-center rounded-full pl-8 text-base text-kallo-text outline-kallo-text @max-[174px]:text-sm @max-[160px]:text-detail motion-safe:transition-[opacity,translate,visibility]',
             expanded
               ? 'pointer-events-auto delay-100 duration-300'
               : 'invisible -translate-x-2 opacity-0 duration-150'

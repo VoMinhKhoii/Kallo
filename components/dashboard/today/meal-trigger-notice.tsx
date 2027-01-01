@@ -22,14 +22,14 @@ export function MealTriggerNotice({
         <button
           type="button"
           onClick={streaming.onRetry}
-          className="shrink-0 font-medium text-kallo-text text-xs underline-offset-2 hover:underline"
+          className="shrink-0 font-medium text-kallo-text text-xs desk:text-sm underline-offset-2 hover:underline"
         >
           {streaming.estimateGone ? td('streaming.analyzeAgain') : td('retry')}
         </button>
         <button
           type="button"
           onClick={streaming.onDismiss}
-          className="shrink-0 text-kallo-text-muted text-xs underline-offset-2 hover:underline"
+          className="shrink-0 text-kallo-text-muted text-xs desk:text-sm underline-offset-2 hover:underline"
         >
           {td('streaming.dismiss')}
         </button>

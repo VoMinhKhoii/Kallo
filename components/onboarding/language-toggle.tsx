@@ -32,7 +32,7 @@ export function LanguageToggle({ value, onChange }: LanguageToggleProps) {
             )}
           >
             <Flag className="h-5 w-7 shrink-0 rounded-[3px]" />
-            <span className="min-w-0 truncate font-medium text-[14px] text-kallo-text">
+            <span className="min-w-0 truncate font-medium text-sm text-kallo-text">
               {label}
             </span>
             {selected && (

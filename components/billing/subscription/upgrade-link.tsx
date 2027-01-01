@@ -7,7 +7,7 @@ import { cn } from '@/lib/core/ui/cn';
 export function UpgradeLink({ href }: { href: string }) {
   const t = useTranslations('billing.settings');
   return (
-    <Link href={href} className={cn(PRIMARY_BUTTON, 'h-8 px-3 text-[13px]')}>
+    <Link href={href} className={cn(PRIMARY_BUTTON, 'h-8 px-3 text-detail')}>
       {t('upgradeCta')}
     </Link>
   );

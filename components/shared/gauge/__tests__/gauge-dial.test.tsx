@@ -55,7 +55,7 @@ describe('GaugeDial', () => {
     renderDial(0.37);
 
     const figure = screen.getByText('741');
-    expect(figure.style.fontSize).toBe(
+    expect(figure.style.getPropertyValue('--line-size')).toBe(
       `${gaugeFigureSize(RADIUS, 'calorie')}px`
     );
     // Half the radius must draw a visibly smaller figure — that is the whole

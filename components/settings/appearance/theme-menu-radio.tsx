@@ -21,7 +21,7 @@ export function ThemeMenuRadio() {
 
   return (
     <div className="px-2 pt-1.5 pb-2">
-      <span className="flex items-center gap-2.5 pb-2 text-[14px] text-kallo-text">
+      <span className="flex items-center gap-2.5 pb-2 text-sm text-kallo-text">
         <SunMoon className="size-icon-inline shrink-0 text-kallo-text-muted" />
         {t('label')}
       </span>

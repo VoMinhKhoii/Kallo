@@ -46,7 +46,7 @@ export function SaveBar({ isPending, onSave, onCancel }: SaveBarProps) {
               type="button"
               onClick={onCancel}
               disabled={isPending}
-              className={cn(GHOST_BUTTON, 'h-9 px-4 text-[14px]')}
+              className={cn(GHOST_BUTTON, 'h-9 px-4 text-sm')}
             >
               {tc('cancel')}
             </button>

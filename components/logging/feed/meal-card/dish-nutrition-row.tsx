@@ -28,12 +28,18 @@ export function DishNutritionRow({
           {capitalizeFirst(name)}
         </span>
         <span className="flex max-w-full shrink-0 flex-wrap items-center gap-x-1 gap-y-1 tabular-nums">
-          <span className="grid grid-cols-3 gap-2 text-kallo-text-muted text-xs">
-            <span className="min-w-[47px]">P:{formatMacroOrNA(protein)}</span>
-            <span className="min-w-[47px]">C:{formatMacroOrNA(carbs)}</span>
-            <span className="min-w-[47px]">F:{formatMacroOrNA(fat)}</span>
+          <span className="grid grid-cols-3 gap-2 text-kallo-text-muted text-xs desk:text-sm desk:gap-1 desk:@[30rem]:gap-2">
+            <span className="min-w-[47px] desk:min-w-11 desk:@[30rem]:min-w-14">
+              P:{formatMacroOrNA(protein)}
+            </span>
+            <span className="min-w-[47px] desk:min-w-11 desk:@[30rem]:min-w-14">
+              C:{formatMacroOrNA(carbs)}
+            </span>
+            <span className="min-w-[47px] desk:min-w-11 desk:@[30rem]:min-w-14">
+              F:{formatMacroOrNA(fat)}
+            </span>
           </span>
-          <span className="min-w-[74px] whitespace-nowrap text-right">
+          <span className="min-w-[74px] desk:@[30rem]:min-w-22 whitespace-nowrap text-right">
             {formatLocalizedCaloriesOrNA(calories, locale)}
           </span>
         </span>

@@ -37,18 +37,18 @@ export function ManualFoodHeader({
   return (
     <header className="pt-2.5">
       <div className="flex items-baseline justify-between gap-4">
-        <h2 className="line-clamp-2 min-w-0 font-semibold text-[28px] text-kallo-text leading-[1.15] tracking-[-0.6px]">
+        <h2 className="line-clamp-2 min-w-0 font-semibold text-h3 text-kallo-text leading-[1.15] tracking-[-0.6px]">
           {name}
         </h2>
         <p className="flex shrink-0 items-baseline gap-1 text-kallo-text">
           <span className="text-[40px] tabular-nums leading-none tracking-[-1px]">
             {kcal === null ? '—' : Math.round(kcal)}
           </span>
-          <span className="text-[14px]">kcal</span>
+          <span className="text-sm">kcal</span>
         </p>
       </div>
       {subtitle && (
-        <p className="mt-1 truncate text-[14px] text-kallo-text-muted">
+        <p className="mt-1 truncate text-sm text-kallo-text-muted">
           {subtitle}
         </p>
       )}
@@ -59,7 +59,7 @@ export function ManualFoodHeader({
           return (
             <li
               key={key}
-              className="flex items-center gap-[5px] text-[14px] text-kallo-text tabular-nums"
+              className="flex items-center gap-[5px] text-sm text-kallo-text tabular-nums"
             >
               <Icon
                 className="size-icon-small"

@@ -37,7 +37,7 @@ export function ShareMealTabs({
   // pre-frames the slider card the recipient is about to meet.
   if (!allowSplit) {
     return (
-      <p className="mt-3.5 rounded-xl bg-kallo-hover/40 px-3 py-2 font-sans-display text-[12px] text-kallo-text-muted leading-relaxed">
+      <p className="mt-3.5 rounded-xl bg-kallo-hover/40 px-3 py-2 font-sans-display text-xs text-kallo-text-muted leading-relaxed">
         {wholeOnlyLabel}
       </p>
     );

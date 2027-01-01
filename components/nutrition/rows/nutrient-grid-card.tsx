@@ -91,12 +91,12 @@ export function NutrientGridCard({
       )}
     >
       <div className="flex items-baseline gap-2">
-        <span className="min-w-0 flex-1 truncate text-[12px] text-kallo-text">
+        <span className="min-w-0 flex-1 truncate text-xs desk:text-sm leading-normal text-kallo-text">
           {label}
         </span>
         <span
           className={cn(
-            'shrink-0 text-[12px] tabular-nums',
+            'shrink-0 text-xs desk:text-sm leading-normal tabular-nums',
             showExceed
               ? 'text-kallo-danger'
               : isLimited || pct === null
@@ -119,7 +119,7 @@ export function NutrientGridCard({
           adequate={adequate}
         />
       </div>
-      <p className="mt-2 truncate text-[12px] text-kallo-text-muted tabular-nums">
+      <p className="mt-2 truncate text-xs leading-normal text-kallo-text-muted tabular-nums">
         {goalText}
       </p>
     </div>

@@ -44,18 +44,18 @@ export function FeedEntryIdentity({
 
   return (
     <div className="mb-[3px] flex flex-wrap items-baseline gap-2">
-      <b className="font-bold font-sans-display text-[15px] text-kallo-text">
+      <b className="font-bold font-sans-display text-body text-kallo-text">
         {label}
       </b>
       {/* A backfilled meal (logged for a past date) is shared "now", so its
           elapsed time would misleadingly read "just now" — hide it. */}
       {!meal.isBackfilled && (
-        <span className="font-sans-display text-[15px] text-kallo-text-muted">
+        <span className="font-sans-display text-body desk:text-sm text-kallo-text-muted">
           {formatElapsed(meal.sharedAt, locale)}
         </span>
       )}
       {meal.portionFactor < 1 && (
-        <span className="rounded-full bg-kallo-border/60 px-2 py-px font-medium font-sans-display text-[10px] text-kallo-text-muted">
+        <span className="rounded-full bg-kallo-border/60 px-2 py-px font-medium font-sans-display text-eyebrow desk:text-xs text-kallo-text-muted">
           {t('portion', { portion: fractionLabel(meal.portionFactor) })}
         </span>
       )}

@@ -34,7 +34,7 @@ export function InviteHandleEditor({
     <>
       <div className="flex items-stretch gap-1.5">
         <div className="relative min-w-0 flex-1">
-          <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-sans-display text-[13px] text-kallo-text-muted">
+          <span className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2 font-sans-display text-detail text-kallo-text-muted">
             …/invite/
           </span>
           <Input
@@ -55,7 +55,7 @@ export function InviteHandleEditor({
             autoCapitalize="none"
             spellCheck={false}
             maxLength={20}
-            className="h-11 border-kallo-border bg-card pl-[70px] font-sans-display text-[13px] text-kallo-text"
+            className="h-11 border-kallo-border bg-card pl-[70px] font-sans-display text-detail text-kallo-text"
           />
         </div>
         <Button

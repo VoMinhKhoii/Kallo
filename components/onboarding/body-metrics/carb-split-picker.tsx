@@ -21,7 +21,7 @@ export function CarbSplitPicker({
   return (
     <div>
       <div className="mb-3 flex items-baseline justify-between">
-        <label className="block font-bold text-[11px] text-kallo-stone uppercase tracking-widest">
+        <label className="block font-bold text-label text-kallo-stone uppercase tracking-widest">
           {t('bodyMetrics.macroSummary')}
         </label>
         <div className="font-normal font-serif text-2xl text-kallo-text">
@@ -59,9 +59,9 @@ export function CarbSplitPicker({
                           : 'bg-kallo-track text-kallo-text'
                       }`}
                     >
-                      <div className="font-medium text-[13px]">{opt.label}</div>
+                      <div className="font-medium text-detail">{opt.label}</div>
                       <div
-                        className={`mt-0.5 text-[10px] ${
+                        className={`mt-0.5 text-eyebrow desk:text-xs ${
                           field.value === opt.id
                             ? 'text-kallo-text'
                             : 'text-[#8B8682]'
@@ -71,7 +71,7 @@ export function CarbSplitPicker({
                       </div>
                     </div>
                     <div className="px-3.5 py-3">
-                      <div className="space-y-1.5 text-[11px]">
+                      <div className="space-y-1.5 text-label">
                         {[
                           {
                             label: t('bodyMetrics.protein'),
@@ -90,10 +90,10 @@ export function CarbSplitPicker({
                             key={macro.label}
                             className="flex items-center justify-between gap-3"
                           >
-                            <span className="text-[10px] text-kallo-text-muted uppercase tracking-wide">
+                            <span className="text-eyebrow desk:text-xs text-kallo-text-muted uppercase tracking-wide">
                               {macro.label}
                             </span>
-                            <span className="font-semibold text-[12px] text-kallo-text">
+                            <span className="font-semibold text-xs leading-normal text-kallo-text">
                               {macro.value}
                               {t('bodyMetrics.grams')}
                             </span>

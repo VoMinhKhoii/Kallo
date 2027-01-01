@@ -14,7 +14,7 @@ export function FieldSection({
 }) {
   return (
     <section>
-      <h3 className="mb-1 font-medium text-[15px] text-kallo-text">{title}</h3>
+      <h3 className="mb-1 font-medium text-body text-kallo-text">{title}</h3>
       <SettingsGroup>{children}</SettingsGroup>
     </section>
   );

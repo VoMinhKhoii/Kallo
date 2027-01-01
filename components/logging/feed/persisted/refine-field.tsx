@@ -54,7 +54,7 @@ export function RefineField({
     <>
       <label
         htmlFor={`refine-${meal.id}`}
-        className="px-1 font-medium font-sans-display text-[10px] text-kallo-text-muted uppercase tracking-[0.08em]"
+        className="px-1 font-medium font-sans-display text-eyebrow desk:text-xs text-kallo-text-muted uppercase tracking-[0.08em]"
       >
         {t('refineLabel')}
       </label>
@@ -74,19 +74,19 @@ export function RefineField({
           placeholder={t('refinePlaceholder')}
           autoComplete="off"
           maxLength={refineMaxLength}
-          className="min-w-0 flex-1 rounded-lg border border-kallo-border/60 bg-card px-3 py-2 font-sans-display text-[13px] text-kallo-text placeholder:text-kallo-text-muted/50 focus:border-kallo-accent/50 focus:outline-none"
+          className="min-w-0 flex-1 rounded-lg border border-kallo-border/60 bg-card px-3 py-2 font-sans-display text-detail text-kallo-text placeholder:text-kallo-text-muted/50 focus:border-kallo-accent/50 focus:outline-none"
         />
         <button
           type="button"
           onClick={submitRefine}
           disabled={correction.trim().length === 0}
-          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-kallo-hover px-3 font-medium font-sans-display text-[12px] text-kallo-text transition-colors hover:bg-kallo-hover/70 disabled:cursor-not-allowed disabled:opacity-50"
+          className="inline-flex shrink-0 items-center gap-1.5 rounded-lg bg-kallo-hover px-3 font-medium font-sans-display text-xs leading-normal text-kallo-text transition-colors hover:bg-kallo-hover/70 disabled:cursor-not-allowed disabled:opacity-50"
         >
           <Sparkles className="size-icon-small" />
           {t('refineSubmit')}
         </button>
       </div>
-      <p className="mt-1.5 px-1 font-sans-display text-[11px] text-kallo-text-muted/70">
+      <p className="mt-1.5 px-1 font-sans-display text-label text-kallo-text-muted/70">
         {refineTight ? t('refineTightHint') : t('refineHint')}
       </p>
     </>

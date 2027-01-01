@@ -52,7 +52,7 @@ export function PartialYesterdayPrompt({
             <p className="font-sans-display text-base text-kallo-danger italic">
               {t('title')}
             </p>
-            <p className="mt-1 font-sans-display text-[13px] text-kallo-text-muted">
+            <p className="mt-1 font-sans-display text-detail text-kallo-text-muted">
               {t('body', { calories, target: calorieTarget })}
             </p>
             <button

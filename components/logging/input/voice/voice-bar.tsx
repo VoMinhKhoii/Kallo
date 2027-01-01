@@ -16,7 +16,7 @@ type Session = ReturnType<typeof useVoiceSession>;
 function RecordingDetails({ voice }: { voice: Session }) {
   const t = useTranslations('logging.voice');
   return (
-    <div className="max-h-[min(42dvh,16rem)] space-y-3 overflow-y-auto overscroll-contain px-5 pt-4 pb-2 text-sm text-kallo-text-muted">
+    <div className="max-h-[min(42dvh,16rem)] space-y-3 overflow-y-auto overscroll-contain px-5 pt-4 pb-2 text-sm desk:text-base text-kallo-text-muted">
       <p>{t('disclosure')}</p>
       {voice.canShare && (
         <label className="flex cursor-pointer items-start gap-2.5">
@@ -117,7 +117,7 @@ export function VoiceBar({
       tabIndex={-1}
       role="group"
       aria-label={t('open')}
-      className="rounded-[inherit] text-kallo-text text-sm focus-visible:outline-2 focus-visible:outline-kallo-text"
+      className="rounded-[inherit] text-kallo-text text-sm desk:text-base focus-visible:outline-2 focus-visible:outline-kallo-text"
       onKeyDown={(e) => {
         if (e.key === 'Escape' && !isComposingKey(e.nativeEvent)) {
           e.stopPropagation();

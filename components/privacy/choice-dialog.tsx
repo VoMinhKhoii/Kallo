@@ -57,7 +57,7 @@ export function ChoiceDialog({
             {title}
           </AlertDialogTitle>
           <AlertDialogDescription asChild>
-            <div className="space-y-2 font-sans-display text-[14px] text-kallo-text leading-relaxed">
+            <div className="space-y-2 font-sans-display text-sm text-kallo-text leading-relaxed">
               <p>{body}</p>
               <p className="text-kallo-text-muted">{note}</p>
             </div>

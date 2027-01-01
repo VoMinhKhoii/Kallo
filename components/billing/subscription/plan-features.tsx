@@ -27,7 +27,7 @@ export function PlanFeatures({
   return (
     <div className="mt-6">
       {plan !== 'free' && (
-        <p className="mb-3 text-[13px] text-kallo-text-muted">
+        <p className="mb-3 text-detail text-kallo-text-muted">
           {t('plans.premium.inherits')}
         </p>
       )}

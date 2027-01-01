@@ -14,7 +14,7 @@ describe('PremiumChip', () => {
     expect(chip.className).toContain('h-[18px]');
     expect(chip.className).toContain('px-[7px]');
     expect(chip.className).toContain('rounded-full');
-    expect(chip.className).toContain('text-[11px]');
+    expect(chip.className).toContain('text-label');
     expect(chip.className).toContain('font-semibold');
     expect(chip.className).toContain('bg-kallo-premium-fill');
     expect(chip.className).toContain('border-kallo-premium-edge');
