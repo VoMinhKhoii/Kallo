@@ -4,7 +4,6 @@ import { Search } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { labelFor } from '@/components/groups/invite/profile-identity';
 import { GroupMemberRow } from '@/components/groups/member-picker/group-member-row';
 import { PickRejectionLine } from '@/components/groups/member-picker/pick-rejection-line';
@@ -23,7 +22,6 @@ export function GroupAddPeople({ group }: { group: ChatGroupDetail }) {
   const tGroups = useTranslations('groups');
   const roster = useFriendRoster();
   const addMembers = useAddGroupMembers(group.id);
-  const { requirePremium } = usePremiumGuard();
   const [query, setQuery] = useState('');
 
   const memberIds = new Set(group.members.map((member) => member.userId));
@@ -44,7 +42,6 @@ export function GroupAddPeople({ group }: { group: ChatGroupDetail }) {
     ) {
       return;
     }
-    if (!requirePremium('unlimited_circle')) return;
     const submitted = picker.picks;
     picker.clearRejection();
     addMembers.mutate(submitted, {

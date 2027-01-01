@@ -2,12 +2,6 @@
  * Free-tier circle quotas: how many groups you may belong to, how many
  * friends you may accept.
  *
- * The `unlimited_circle` feature covers three actor-side actions (creating a
- * group, sending a GROUP chat message, adding members) plus two per-user caps
- * — `FREE_GROUP_LIMIT` group memberships and `FREE_FRIEND_LIMIT` accepted
- * friends. Reads, reactions and replies are never gated, and 1:1 direct chats
- * stay free.
- *
  * GRANDFATHERING: every check guards a NEW insertion only. A user who is
  * already over a cap keeps everything they have; they simply cannot be added
  * to another group / gain another friend while free.
@@ -140,10 +134,6 @@ async function loadProfiles(
   );
 }
 
-/**
- * The actor must hold `unlimited_circle` at all: free users cannot create
- * groups, add members, or send group chat messages.
- */
 export async function assertUnlimitedCircleActor(
   db: CircleQuotaDb,
   actorId: string
