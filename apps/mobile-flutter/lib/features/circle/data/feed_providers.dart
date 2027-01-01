@@ -149,11 +149,7 @@ class SharedMealFeedNotifier
       entries: page.entries,
       nextCursor: page.nextCursor,
     );
-    if (disposed) return result;
-    _withheld = false;
-
-    _retain();
-    _acceptReadReceipt(page, snapshot);
+    if (!disposed) _acceptHead(page, snapshot);
     return result;
   }
 
@@ -166,10 +162,9 @@ class SharedMealFeedNotifier
               ?.where((group) => group.id == arg)
               .firstOrNull;
 
-  void _acceptReadReceipt(
-    SharedMealFeedPage page,
-    ChatGroupIdentity? snapshot,
-  ) {
+  void _acceptHead(SharedMealFeedPage page, ChatGroupIdentity? snapshot) {
+    _withheld = false;
+    _retain();
     if (arg == null) {
       ref.invalidate(friendsReadMarkerProvider);
     } else if (!page.hasReadReceipt) {
@@ -224,9 +219,7 @@ class SharedMealFeedNotifier
           nextCursor: merged.nextCursor,
         ),
       );
-      _withheld = false;
-      _retain();
-      _acceptReadReceipt(page, snapshot);
+      _acceptHead(page, snapshot);
     } catch (error, stack) {
       if (generation != _generation) return;
       if (isFeedAccessLost(error)) {

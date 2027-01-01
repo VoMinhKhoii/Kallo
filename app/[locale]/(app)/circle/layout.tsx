@@ -34,7 +34,7 @@ export default async function GroupsLayout({
   const t = await getTranslations('groups.page');
 
   return (
-    <main className="flex h-full w-full flex-1 justify-end overflow-hidden">
+    <main className="flex h-full w-full flex-1 overflow-hidden">
       <div className="wide:fixed wide:inset-y-0 wide:left-1/2 mx-auto wide:mx-0 flex h-full min-h-0 w-full max-w-2xl wide:-translate-x-1/2 flex-col px-4 pt-4 pb-4 has-[[data-circle-outage]]:overflow-y-auto sm:px-5">
         <CircleOutageProvider>
           <header className="mb-3 flex shrink-0 items-center justify-between gap-3">

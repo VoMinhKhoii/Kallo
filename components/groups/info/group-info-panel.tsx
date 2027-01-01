@@ -66,7 +66,7 @@ export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
   return (
     <div className="flex flex-col gap-1 p-4">
       {/* Identity block — centered, like tapping a group's name in Messenger. */}
-      <div className="mb-3 flex shrink-0 flex-col items-center gap-1.5 pt-1">
+      <div className="mb-3 flex flex-col items-center gap-1.5 pt-1">
         {editing ? (
           <form
             className="flex w-full items-center justify-center gap-2 px-2"
@@ -124,7 +124,7 @@ export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
         <GroupMembersList group={group} />
       </Section>
 
-      <div className="mt-auto shrink-0 border-kallo-border border-t pt-2">
+      <div className="border-kallo-border border-t pt-2">
         <GroupLeaveButton groupId={group.id} />
       </div>
     </div>

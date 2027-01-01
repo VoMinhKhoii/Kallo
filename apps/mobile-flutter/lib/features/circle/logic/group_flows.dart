@@ -12,21 +12,11 @@ import 'groups/group_picks.dart';
 import '../screens/circle_manage_screen.dart';
 import '../widgets/groups/info/group_info_sheet.dart';
 
-/// Opens the group sheet for [groupId], at [initial].
-Future<void> showGroupInfoSheet(
-  BuildContext context,
-  String groupId, {
-  GroupSheetLevel initial = GroupSheetLevel.info,
-  String initialName = '',
-}) => showNhamSheet<void>(
-  context,
-  builder:
-      (_) => GroupInfoSheet(
-        groupId: groupId,
-        initial: initial,
-        initialName: initialName,
-      ),
-);
+Future<void> showGroupInfoSheet(BuildContext context, String groupId) =>
+    showNhamSheet<void>(
+      context,
+      builder: (_) => GroupInfoSheet(groupId: groupId),
+    );
 
 /// "All" has no group sheet; its second tap opens the circle manager —
 /// friends, groups, blocked people — the page Settings also pushes.
