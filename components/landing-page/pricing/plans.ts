@@ -19,10 +19,10 @@
  * enforces. The catalog in `lib/domain/billing/entitlement/features.ts` gates
  * seven features — `ai_analysis`, `label_scan`, `micronutrients`, `relog`,
  * `cheat_meal`, `copy_split` and `unlimited_circle` — which is what the Premium
- * list below is drawn from. Voice and "Visual edit" have no key. Voice needs a
- * paid plan (`docs/BILLING.md`). The portion picker is only reachable from the
- * AI-analysis and relog flows, so gating either one already puts it behind the
- * paywall, and its own gate would be a second lock on the same door.
+ * list below is drawn from. Voice and "Visual edit" have no key. Voice shares
+ * `ai_analysis`. The portion picker is only reachable from the AI-analysis and
+ * relog flows, so gating either one already puts it behind the paywall, and its
+ * own gate would be a second lock on the same door.
  */
 export type PlanId = 'free' | 'premium' | 'lifetime';
 

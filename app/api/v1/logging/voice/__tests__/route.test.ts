@@ -3,7 +3,7 @@ import { VOICE_BODY_BYTES, VOICE_CONSENT } from '@/lib/api/contracts/meals';
 import { Errors } from '@/lib/core/errors/catalog';
 
 const requireAuthAndProfile = vi.fn();
-const getEntitlementState = vi.fn();
+const assertFeatureAccess = vi.fn();
 const reserve = vi.fn();
 const settle = vi.fn();
 const run = vi.fn((work: () => Promise<Response>) => work());
@@ -14,7 +14,7 @@ const verifyVoiceConsent = vi.fn();
 const completeVoiceReview = vi.fn();
 const deleteVoiceReview = vi.fn();
 vi.mock('@/lib/infra/auth/session', () => ({ requireAuthAndProfile }));
-vi.mock('@/lib/domain/billing/billing', () => ({ getEntitlementState }));
+vi.mock('@/lib/domain/billing/feature-gate', () => ({ assertFeatureAccess }));
 vi.mock('@/lib/ai/cost/ai-spend', () => ({ createAiSpend }));
 vi.mock('@/lib/ai/transcription/transcription', async () => ({
   ...(await import('@/lib/ai/transcription/audio')),
@@ -62,27 +62,19 @@ function request(body: unknown = clip, method = 'POST') {
 beforeEach(() => {
   vi.clearAllMocks();
   auth(21);
-  getEntitlementState.mockResolvedValue({
-    tier: 'premium',
-    complimentary: false,
-  });
   transcribeMeal.mockResolvedValue('phở bò');
   beginVoiceReview.mockResolvedValue('pending');
   completeVoiceReview.mockResolvedValue(true);
 });
 
 describe('Premium meal dictation', () => {
-  it('checks paid access both before recording and again on submission', async () => {
-    getEntitlementState.mockResolvedValueOnce({
-      tier: 'premium',
-      complimentary: true,
-    });
+  it('checks Premium both before recording and again on submission', async () => {
+    const refusal = Errors.featureLocked('ai_analysis', 'not_entitled');
+    assertFeatureAccess.mockRejectedValueOnce(refusal);
     expect((await GET()).status).toBe(402);
-    getEntitlementState.mockResolvedValueOnce({
-      tier: 'premium',
-      complimentary: true,
-    });
+    assertFeatureAccess.mockRejectedValueOnce(refusal);
     expect((await POST(request())).status).toBe(402);
+    expect(assertFeatureAccess).toHaveBeenCalledWith({ userId }, 'ai_analysis');
     expect(reserve).not.toHaveBeenCalled();
     auth(16);
     expect(await (await GET()).json()).toEqual({
@@ -98,9 +90,11 @@ describe('Premium meal dictation', () => {
     });
   });
 
-  it('requires the session, real entitlement and AI consent before reading or spending', async () => {
+  it('requires the session, Premium and AI consent before reading or spending', async () => {
     requireAuthAndProfile.mockRejectedValueOnce(Errors.notAuthenticated());
-    getEntitlementState.mockResolvedValueOnce({ tier: 'free' });
+    assertFeatureAccess.mockRejectedValueOnce(
+      Errors.featureLocked('ai_analysis', 'not_entitled')
+    );
     auth(25, false);
     for (const status of [401, 402, 403]) {
       const req = request();
@@ -217,7 +211,7 @@ describe('Premium meal dictation', () => {
       401
     );
     expect((await DELETE(request({ userId }, 'DELETE'))).status).toBe(200);
-    expect(getEntitlementState).not.toHaveBeenCalled();
+    expect(assertFeatureAccess).not.toHaveBeenCalled();
     expect(deleteVoiceReview).toHaveBeenCalledOnce();
     expect(deleteVoiceReview).toHaveBeenCalledWith(userId);
   });

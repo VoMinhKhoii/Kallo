@@ -25,12 +25,11 @@ choices. Logging keeps its normal review step before saving.
 
 ## Access and data flow
 
-1. `GET /api/v1/logging/voice` checks paid Premium on the server, including when
-   standard enforcement is disabled. A complimentary grant is insufficient. The
-   client checks account identity before showing the shared AI consent dialog
+1. `GET /api/v1/logging/voice` checks Premium on the server with the same gate
+   as typed meal analysis, so free Premium days count. The client checks account identity before showing the shared AI consent dialog
    if needed. Only then request microphone permission. There is no voice sheet.
-   When the client already knows the account has no paid plan, the tap opens
-   the paywall and skips this request. See [Billing](BILLING.md).
+   When the client already knows the account is Free, the tap opens the
+   paywall and skips this request. See [Billing](BILLING.md).
    The iOS prompt explains in English and Vietnamese that recording starts
    when the user grants access and the checkmark sends audio to Gemini.
    Returning users with both permissions go straight to the waveform.
@@ -72,7 +71,7 @@ choices. Logging keeps its normal review step before saving.
    Corrections, negations, number words, brand names and accents stay intact.
    Normalize Unicode and whitespace and only explicit unit spellings adjacent
    to digits. An empty or incomplete response cannot enter the draft.
-5. The account owner can use `DELETE` without paid access or AI consent. Both
+5. The account owner can use `DELETE` without Premium or AI consent. Both
    clients send the `userId` from the confirmation in the JSON body. The server
    rejects an empty body or an account mismatch so a stale tab cannot delete
    another account's recording after a sign-in change.
@@ -107,7 +106,7 @@ for training, or put them into fixtures, logs, support tickets or PRs.
 Before release, check the hourly reaper in `cron.job_run_details`, the service
 identity's Vertex access, US processing disclosures and the store declarations
 for [iOS](../apps/docs/mobile/releasing.md) and
-[Android](../apps/docs/mobile/releasing-android.md). Make a synthetic paid smoke
+[Android](../apps/docs/mobile/releasing-android.md). Make a synthetic Premium smoke
 request with sharing off, then with adult opt-in. Verify the export contains just
 the latter and that removing it returns an empty `voiceSamples` array. Exercise a
 free account, permission denial, consent withdrawal and account change.

@@ -11,7 +11,7 @@ import {
 import { handleRouteError } from '@/lib/api/respond';
 import { isAppError } from '@/lib/core/errors/app-error';
 import { Errors } from '@/lib/core/errors/catalog';
-import { getEntitlementState } from '@/lib/domain/billing/billing';
+import { assertFeatureAccess } from '@/lib/domain/billing/feature-gate';
 import { assertAiConsent } from '@/lib/domain/privacy/ai-consent';
 import {
   beginVoiceReview,
@@ -71,17 +71,10 @@ async function transcribe(
   return json({ text, shared });
 }
 
-async function requirePaidVoice(userId: string) {
-  const access = await getEntitlementState({ userId });
-  if (access.tier !== 'premium' || access.complimentary) {
-    throw Errors.featureLocked('ai_analysis', 'not_entitled');
-  }
-}
-
 export async function GET() {
   try {
     const { user, profile } = await requireAuthAndProfile();
-    await requirePaidVoice(user.id);
+    await assertFeatureAccess({ userId: user.id }, 'ai_analysis');
     return json({
       userId: user.id,
       canShare: (profile.age ?? 0) >= 18,
@@ -95,7 +88,7 @@ export async function GET() {
 export async function POST(request: Request) {
   try {
     const { user, profile } = await requireAuthAndProfile();
-    await requirePaidVoice(user.id);
+    await assertFeatureAccess({ userId: user.id }, 'ai_analysis');
     assertAiConsent(profile);
     const spend = createAiSpend('voice', {
       userId: user.id,

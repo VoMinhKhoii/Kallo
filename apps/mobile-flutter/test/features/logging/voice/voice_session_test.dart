@@ -42,6 +42,15 @@ void main() {
     expect(mic.requests, 0);
   });
 
+  test('a refusal after the day or draft changed stays a change', () async {
+    api.paid = false;
+    final waiting = session.start(allow);
+    current = false;
+    await waiting;
+    expect(session.problem, VoiceProblem.changed);
+    expect(session.refused, isFalse);
+  });
+
   test('declining consent never activates a microphone', () async {
     await session.start(() async => false);
     expect(session.step, VoiceStep.declined);

@@ -32,7 +32,7 @@
       "noSpeech": "We couldn’t hear any words. Try again closer to the microphone.",
       "limit": "You’ve reached the voice limit. Try later or type your meal.",
       "network": "Voice input isn’t available right now. Try again or type your meal.",
-      "paid": "Voice input requires paid Premium.",
+      "paid": "Voice input requires Premium.",
       "consent": "Allow AI processing in Privacy settings to use voice input."
     },
     "sampleTitle": "Voice sample",

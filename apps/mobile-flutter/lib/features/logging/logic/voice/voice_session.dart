@@ -40,6 +40,7 @@ class VoiceSession extends ChangeNotifier {
   bool _started = false;
   VoiceProblem? problem;
   VoiceAccess? _access;
+  bool get refused => problem == VoiceProblem.paid && _access == null;
   bool get canShare => _access?.canShare ?? false;
   bool share = false;
   VoiceDraft? draft;
@@ -77,7 +78,7 @@ class VoiceSession extends ChangeNotifier {
       _access = await api.access(userId);
       if (!checkCurrent()) return;
     } catch (error) {
-      _fail(VoiceProblem.from(error));
+      if (checkCurrent()) _fail(VoiceProblem.from(error));
       return;
     }
     _set(VoiceStep.asking);
