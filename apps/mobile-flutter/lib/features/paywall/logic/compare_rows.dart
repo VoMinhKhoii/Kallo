@@ -56,8 +56,7 @@ CompareRow _row(
 /// (`lib/domain/billing/entitlement/features.ts`, and `docs/BILLING.md`).
 ///
 /// Eight rows, consolidated from the eleven gates: the ones that ship or
-/// withhold together say so on one line ("relog, cheat meal, split"). Voice
-/// needs a paid plan, so during free Premium days its cell says so. Two of
+/// withhold together say so on one line ("relog, cheat meal, split"). Two of
 /// them exist to be GENEROUS rather than to sell — manual entry, barcode and
 /// macro tracking are ticked in BOTH columns because they are ungated
 /// forever, and a table that showed Free as empty would be a claim the code
