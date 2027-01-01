@@ -180,7 +180,6 @@ class _GroupInfoSheetState extends ConsumerState<GroupInfoSheet> {
       child: ref
           .watch(_detail)
           .when(
-            skipLoadingOnRefresh: false,
             loading: () => const GroupDetailSkeleton(),
             error:
                 (_, __) =>

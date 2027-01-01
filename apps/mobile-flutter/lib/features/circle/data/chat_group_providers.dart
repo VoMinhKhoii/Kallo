@@ -43,9 +43,14 @@ final chatGroupsProvider = FutureProvider.autoDispose<List<ChatGroupIdentity>>((
   return groups;
 });
 
+final groupAccessVersionProvider = Provider.autoDispose.family<Object, String>(
+  (ref, groupId) => Object(),
+);
+
 final chatGroupDetailProvider = FutureProvider.autoDispose
     .family<ChatGroupDetail, String>((ref, groupId) async {
       requireSignedIn(ref);
+      ref.watch(groupAccessVersionProvider(groupId));
       var disposed = false;
       ref.onDispose(() => disposed = true);
       final api = ref.watch(apiClientProvider);

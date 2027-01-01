@@ -135,10 +135,7 @@ class _ViewSwitcherState extends ConsumerState<ViewSwitcher>
       final members =
           ref
               .watch(chatGroupDetailProvider(selected))
-              .whenOrNull(
-                skipLoadingOnRefresh: false,
-                data: (group) => group.members,
-              ) ??
+              .whenOrNull(data: (group) => group.members) ??
           const [];
       return (faces: members, total: members.length);
     }

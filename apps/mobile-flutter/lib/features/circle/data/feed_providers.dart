@@ -242,7 +242,7 @@ class SharedMealFeedNotifier
   void _withholdAccess() {
     _withheld = true;
     final id = arg;
-    if (id != null) ref.invalidate(chatGroupDetailProvider(id));
+    if (id != null) ref.invalidate(groupAccessVersionProvider(id));
   }
 
   void _dropPosts(Object error, StackTrace stack) {
