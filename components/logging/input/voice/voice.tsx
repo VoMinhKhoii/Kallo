@@ -40,7 +40,8 @@ export function useVoice({
   onInsert,
 }: VoiceProps) {
   const t = useTranslations('logging.voice');
-  const { locked, voiceLocked, openPaywall } = usePremiumGuard();
+  const { locked, openPaywall } = usePremiumGuard();
+  const sells = locked(MODE_FEATURE.normal);
   const [source, setSource] = useState<Origin | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const focus = useRef<'field' | 'button' | null>(null);
@@ -50,9 +51,10 @@ export function useVoice({
   }, []);
   useResetOnReveal(() => setSource(null));
   const allowed = !!userId && mode !== 'manual';
-  const shown = allowed || (voiceLocked && locked(MODE_FEATURE.normal));
   const active =
-    source && allowed && source.userId === userId && source.mode === mode;
+    source &&
+    source.userId === userId &&
+    (sells || (allowed && source.mode === mode));
   if (source && !active) setSource(null);
 
   useLayoutEffect(() => {
@@ -69,13 +71,13 @@ export function useVoice({
   }, [source, textareaRef]);
 
   return {
-    mic: shown && !disabled && (
+    mic: (allowed || sells) && !disabled && (
       <ComposerRoundButton
         ref={button}
         quiet
         onClick={() => {
           track('voice_meal', { stage: 'opened' });
-          if (voiceLocked) {
+          if (sells) {
             track('voice_meal', { stage: 'failed', reason: 'paid' });
             return openPaywall();
           }

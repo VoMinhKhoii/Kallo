@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 
 import 'package:kallo_mobile/features/logging/logic/voice/voice_recorder.dart';
 import 'package:kallo_mobile/features/logging/widgets/sheets/quick_log_sheet.dart';
@@ -52,6 +53,7 @@ void main() {
   late FakeMic mic;
   late _AccountApi account;
   late TextEditingController composer;
+  late GoRouter router;
 
   setUpAll(() async {
     TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger
@@ -83,6 +85,25 @@ void main() {
     tester.view.devicePixelRatio = 1;
     tester.view.physicalSize = size;
     addTearDown(tester.view.reset);
+    router = GoRouter(
+      routes: [
+        GoRoute(
+          path: '/',
+          builder:
+              (_, _) => const Scaffold(
+                body: Align(
+                  alignment: Alignment.bottomCenter,
+                  child: QuickLogSheet(),
+                ),
+              ),
+        ),
+        GoRoute(
+          path: '/paywall',
+          builder: (_, _) => const Material(child: Text('paywall')),
+        ),
+      ],
+    );
+    addTearDown(router.dispose);
     await tester.pumpWidget(
       ProviderScope(
         overrides: [
@@ -112,16 +133,11 @@ void main() {
           assetLoader: const FsL10nLoader(),
           child: Builder(
             builder:
-                (context) => MaterialApp(
+                (context) => MaterialApp.router(
                   localizationsDelegates: context.localizationDelegates,
                   supportedLocales: context.supportedLocales,
                   locale: context.locale,
-                  home: const Scaffold(
-                    body: Align(
-                      alignment: Alignment.bottomCenter,
-                      child: QuickLogSheet(),
-                    ),
-                  ),
+                  routerConfig: router,
                 ),
           ),
         ),
@@ -135,7 +151,7 @@ void main() {
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 400));
     if (!pending) await tester.pumpAndSettle();
-    if (!ask) {
+    if (!ask && paid) {
       expect(
         find.descendant(
           of: find.byType(ComposerCardSurface),
@@ -520,26 +536,20 @@ void main() {
     expect(find.byType(VoiceBar), findsNothing);
   });
 
-  for (final enabled in [false, true]) {
-    testWidgets('offers plans on voice denial only with purchases $enabled', (
-      tester,
-    ) async {
-      await launch(tester, paid: false);
-      final plans = find.text('logging.voice.plans'.tr());
-      expect(find.text('logging.voice.error.paid'.tr()), findsOneWidget);
-      expect(plans, findsNothing);
-      account.snapshot.complete({
-        'tier': 'premium',
-        'complimentary': true,
-        'purchasesEnabled': enabled,
-      });
-      await tester.pumpAndSettle();
-      expect(plans, enabled ? findsOneWidget : findsNothing);
-      expect(mic.requests, 0);
-      await press(tester, 'cancel');
-      expect(api.calls, isEmpty);
-    });
-  }
+  testWidgets('a refusal before recording opens the paywall over the draft', (
+    tester,
+  ) async {
+    await launch(tester, paid: false);
+    expect(find.text('paywall'), findsOneWidget);
+    router.pop();
+    await tester.pumpAndSettle();
+    expect(find.byType(VoiceBar), findsNothing);
+    expect(composer.text, 'Coffee');
+    expect(mic.requests, 0);
+    expect(api.calls, isEmpty);
+    account.snapshot.complete({'tier': 'free'});
+    await tester.pumpAndSettle();
+  });
 
   testWidgets('a downgrade during upload respects disabled purchases', (
     tester,

@@ -11,6 +11,7 @@ import {
   useState,
 } from 'react';
 import { toast } from 'sonner';
+import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { useAiConsent } from '@/components/privacy/ai-consent-provider';
 import { useRouter } from '@/i18n/navigation';
 import { pricingHref } from '@/lib/domain/billing/pricing/pricing-href';
@@ -50,6 +51,7 @@ export function useVoiceSession(
 ) {
   const t = useTranslations('logging.voice');
   const { gate } = useAiConsent();
+  const { openPaywall } = usePremiumGuard();
   const router = useRouter();
   const access = useQuery({
     queryKey: ['voice-access', userId],
@@ -125,6 +127,11 @@ export function useVoiceSession(
     if (reason === 'consent') {
       close();
       void gate.onRequired();
+      return;
+    }
+    if (reason === 'paid' && !access.data) {
+      close();
+      openPaywall();
       return;
     }
     if (reason !== 'paid') console.error('[voice]', reason);

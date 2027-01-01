@@ -203,7 +203,7 @@
       "payOnce": "One payment instead of a subscription",
       "futureUpdates": "Every future update included"
     },
-    "offerNote": "New accounts get their first 7 days of Premium on us, except voice.",
+    "offerNote": "New accounts get their first 7 days of Premium on us.",
     "period": {
       "monthly": "Monthly",
       "yearly": "Yearly"

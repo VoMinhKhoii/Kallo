@@ -70,7 +70,6 @@ void main() {
         ProviderScope(
           overrides: [
             analyticsProvider.overrideWithValue(events),
-            voicePaywallProvider.overrideWithValue(locked),
             premiumLockProvider.overrideWith((_, _) => locked),
           ],
           child: EasyLocalization(

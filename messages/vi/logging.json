@@ -32,7 +32,7 @@
       "noSpeech": "Chưa nghe rõ lời nói. Hãy thử nói gần micrô hơn.",
       "limit": "Bạn đã đạt giới hạn ghi âm. Hãy thử lại sau hoặc gõ mô tả bữa ăn.",
       "network": "Tạm thời chưa thể dùng giọng nói. Hãy thử lại hoặc gõ mô tả bữa ăn.",
-      "paid": "Cần gói Premium trả phí để dùng giọng nói.",
+      "paid": "Cần gói Premium để dùng giọng nói.",
       "consent": "Hãy cho phép AI xử lý dữ liệu trong phần Quyền riêng tư để dùng giọng nói."
     },
     "sampleTitle": "Mẫu ghi âm",

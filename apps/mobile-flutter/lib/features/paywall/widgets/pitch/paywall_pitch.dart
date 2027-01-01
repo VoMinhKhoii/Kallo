@@ -23,7 +23,6 @@ import 'plan_comparison.dart';
 class PaywallPitch extends StatelessWidget {
   const PaywallPitch({
     required this.controller,
-    required this.complimentary,
     this.header,
     this.guideLine,
     this.toggle,
@@ -31,7 +30,6 @@ class PaywallPitch extends StatelessWidget {
   });
 
   final ScrollController controller;
-  final bool complimentary;
 
   /// The close glyph and the wordmark, in a window too short to pin them.
   final Widget? header;
@@ -60,7 +58,6 @@ class PaywallPitch extends StatelessWidget {
       final width = bounds.maxWidth - insets.horizontal;
       final side = PaywallGutter.of(context);
       final table = PlanComparison(
-        complimentary: complimentary,
         availableWidth: math.min(420, width - 2 * side),
         dense: tight,
       );

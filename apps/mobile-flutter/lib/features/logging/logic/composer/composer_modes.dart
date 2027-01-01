@@ -58,7 +58,10 @@ ComposerModes watchComposerModes(
   },
   onManual: onManual,
   onScan: isBarcodeLoggingSupported ? onScan : null,
-  onVoice: ref.watch(voicePaywallProvider) ? () => _sellVoice(ref) : onVoice,
+  onVoice:
+      premiumGate(ref, PremiumFeature.aiAnalysis).locked
+          ? () => _sellVoice(ref)
+          : onVoice,
 );
 
 void _sellVoice(WidgetRef ref) {

@@ -123,7 +123,7 @@ Premium, written as an ordinary `entitlement_grants` row (`source = 'promo'`,
   purchase never deletes it; the furthest-out active grant wins.
 - **complimentary is not paid.** When every active Premium grant is a promo
   and there is no active subscription, the entitlements response carries
-  `complimentary: true`. Features other than voice input stay unlocked, but every purchase and
+  `complimentary: true`. Features stay unlocked, but every purchase and
   activation decision keys on *paid* Premium (`hasPaidPremium` on web and
   mobile), so a welcome user can still check out on `/pricing` or the mobile
   paywall, settings shows an Upgrade action, and a purchase counts as landed
@@ -188,18 +188,14 @@ flag is on. Standard gates read the flag **first**, before any entitlement or
 profile query, so a flag-off deployment costs nothing at the chokepoints and
 cannot lock anyone out through a database failure.
 
-Voice input requires paid Premium even when the standard gate is off.
-`GET` and `POST /api/v1/logging/voice` resolve the server entitlement and reject
-free and complimentary-only accounts with 402 before audio capture or processing.
-The microphone shows for everyone. While purchases are open, a tap from an
-account without a paid plan goes straight to the paywall, before any permission
-prompt (`voiceLocked` in `usePremiumGuard()`, `voicePaywallProvider` in Flutter).
-On the web, a Free account starts in Manual mode, so the microphone shows there too.
-If the plan hasn't loaded or ends mid-recording, or the web runs with enforcement
-off, the 402 keeps the user in the composer with their draft and a **View plans**
-button.
-The paywalls list voice. During free Premium days the app's table says "Paid
-plans" in the Premium column, and Settings on the web leaves voice off the plan.
+Voice input shares the `ai_analysis` gate, so any Premium opens it, free days
+included. `GET` and `POST /api/v1/logging/voice` refuse a Free account with 402
+before any audio is captured or processed.
+The microphone shows for everyone. A tap from a Free account opens the paywall
+before any permission prompt, also when the server is the one to refuse because
+the plan hadn't loaded. On the web, a Free account starts in Manual mode, so the
+microphone shows there too. If Premium ends mid-recording, the user stays in the
+composer with their draft and a **View plans** button.
 `DELETE` remains available after downgrade or AI consent withdrawal. See
 [Meal dictation](VOICE.md).
 
@@ -243,7 +239,7 @@ entitled" from "nothing is being enforced yet" without guessing from env.
 | Feature key | What it gates | Server chokepoints |
 |---|---|---|
 | `ai_analysis` | Text meal analysis, including fresh cheat-meal estimates and natural-language refinement | `POST /api/analyze-meal` |
-| `ai_analysis` (paid only) | Dictating a meal | `GET` and `POST /api/v1/logging/voice` |
+| `ai_analysis` | Dictating a meal | `GET` and `POST /api/v1/logging/voice` |
 | `label_scan` | Nutrition-label OCR scan and the log that follows it | `scanNutritionLabelAction`, `stageOcrMealAction` (`lib/actions/logging/nutrition-ocr.ts`); `POST /api/v1/nutrition-label/scan`, `POST /api/v1/nutrition-label/log` |
 | `micronutrients` | Viewing any nutrient beyond calories/protein/carbohydrate/fat, including fiber and sodium; computation and storage remain complete for every user | `getNutritionOverview` (`stripMicronutrients`, flagged `micronutrientsLocked`); `POST /api/v1/nutrition/candidates`; barcode search (`searchBarcodeProductForViewer`); persisted-meal readers and mutations via `scopeMealResponseForViewer` in `lib/actions/meals/viewer-scope/viewer-scope.ts` (inventory below) |
 | `relog` | Duplicate / log-again, and relog from the slash picker | `duplicateMealAction`, `stageRelogAnalysisAction`, `relogMealItemsAction` (reading the relog candidates stays open; a scan-only submit through `stageRelogAnalysisAction` is NOT gated — barcode carries no key) |

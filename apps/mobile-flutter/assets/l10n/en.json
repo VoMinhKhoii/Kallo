@@ -1157,7 +1157,7 @@
         "noSpeech": "We couldn’t hear any words. Try again closer to the microphone.",
         "limit": "You’ve reached the voice limit. Try later or type your meal.",
         "network": "Voice input isn’t available right now. Try again or type your meal.",
-        "paid": "Voice input requires paid Premium.",
+        "paid": "Voice input requires Premium.",
         "consent": "Allow AI processing in Preferences to use voice input."
       },
       "sampleTitle": "Voice sample",
@@ -2243,7 +2243,6 @@
     "compareMacros": "Macros tracking",
     "compareAi": "Describe a meal in words",
     "compareVoice": "Describe a meal by voice",
-    "compareVoicePaid": "Paid plans",
     "compareLabel": "Label scan, visual edit",
     "compareMicros": "Micros (7 / 30 / 90d)",
     "compareModes": "Relog, cheat meal, split",
