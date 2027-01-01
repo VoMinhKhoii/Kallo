@@ -152,10 +152,13 @@ request without a network call.
 ## Replaying the selection test
 
 The prompts, recorded transcripts and scoring test stay out of this public repo.
-They are in the restricted "AI evals" folder on the team's Google Drive. Copy its
-`scripts/eval/voice` folder to the same path in the repo root, which Git ignores.
-Then run `bun run test ./scripts/eval/voice/kfold.test.ts`. It replays the saved
-transcripts offline.
+They are in the restricted "AI evals" folder on the team's Google Drive, under
+scripts/eval/voice. Copy that folder to the same path in the repo root, which Git
+ignores. Then replay the saved transcripts offline:
+
+```bash
+bun run test ./scripts/eval/voice/kfold.test.ts
+```
 
 Codex, Opus and Fable each contributed 18 distinct meal challenges, six per
 language group. Each fold selects the lower word edit count on the other two
