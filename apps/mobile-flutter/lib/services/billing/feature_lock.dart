@@ -48,6 +48,12 @@ final premiumLockProvider = Provider.autoDispose.family<bool, String>((
   return snapshot?.showsLockFor(feature) ?? false;
 });
 
+final voicePaywallProvider = Provider.autoDispose<bool>((ref) {
+  final userId = ref.watch(entitlementsUserIdProvider);
+  final plan = ref.watch(entitlementsProvider(userId)).valueOrNull;
+  return plan != null && plan.purchasesEnabled && !plan.hasPaidPremium;
+});
+
 /// One Premium feature's lock, read once at the top of a `build`: whether it is
 /// locked, and what a tap on its affordance does.
 @immutable

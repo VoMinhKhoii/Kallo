@@ -6,7 +6,10 @@ import { toast } from 'sonner';
 import { useEntitlements } from '@/hooks/billing/use-entitlements';
 import { useRouter } from '@/i18n/navigation';
 import type { FeatureKey } from '@/lib/domain/billing/entitlement/features';
-import { featureLocked } from '@/lib/domain/billing/entitlements-client';
+import {
+  featureLocked,
+  hasPaidPremium,
+} from '@/lib/domain/billing/entitlements-client';
 import { pricingHref } from '@/lib/domain/billing/pricing/pricing-href';
 
 interface PremiumGuardContextValue {
@@ -17,6 +20,7 @@ interface PremiumGuardContextValue {
    * must not — in which case the visitor has already been sent to /pricing.
    */
   requirePremium: (feature: FeatureKey) => boolean;
+  voiceLocked: boolean;
   /** Go to /pricing, with a back link to the current page. */
   openPaywall: () => void;
 }
@@ -90,9 +94,12 @@ export function PremiumGuardProvider({
     [locked, openPaywall]
   );
 
+  const voiceLocked =
+    enforcementEnabled && !!data?.purchasesEnabled && !hasPaidPremium(data);
+
   const value = useMemo(
-    () => ({ locked, requirePremium, openPaywall }),
-    [locked, requirePremium, openPaywall]
+    () => ({ locked, requirePremium, voiceLocked, openPaywall }),
+    [locked, requirePremium, voiceLocked, openPaywall]
   );
 
   return (

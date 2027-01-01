@@ -9,10 +9,11 @@ import {
   useRef,
   useState,
 } from 'react';
+import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { ComposerRoundButton } from '@/components/logging/input/composer/composer-round-button';
 import { useResetOnReveal } from '@/hooks/ui/use-reset-on-reveal';
 import { autoResize } from '@/lib/domain/logging/meal-input-draft';
-import type { InputMode } from '@/lib/domain/logging/types';
+import { type InputMode, MODE_FEATURE } from '@/lib/domain/logging/types';
 import { track } from '@/lib/infra/telemetry/analytics/track';
 import { VoiceBar } from './voice-bar';
 
@@ -39,6 +40,7 @@ export function useVoice({
   onInsert,
 }: VoiceProps) {
   const t = useTranslations('logging.voice');
+  const { locked, voiceLocked, openPaywall } = usePremiumGuard();
   const [source, setSource] = useState<Origin | null>(null);
   const button = useRef<HTMLButtonElement>(null);
   const focus = useRef<'field' | 'button' | null>(null);
@@ -48,6 +50,7 @@ export function useVoice({
   }, []);
   useResetOnReveal(() => setSource(null));
   const allowed = !!userId && mode !== 'manual';
+  const shown = allowed || (voiceLocked && locked(MODE_FEATURE.normal));
   const active =
     source && allowed && source.userId === userId && source.mode === mode;
   if (source && !active) setSource(null);
@@ -66,12 +69,16 @@ export function useVoice({
   }, [source, textareaRef]);
 
   return {
-    mic: allowed && !disabled && (
+    mic: shown && !disabled && (
       <ComposerRoundButton
         ref={button}
         quiet
         onClick={() => {
           track('voice_meal', { stage: 'opened' });
+          if (voiceLocked) {
+            track('voice_meal', { stage: 'failed', reason: 'paid' });
+            return openPaywall();
+          }
           setSource({ userId, mode, selectedDate, currentText });
         }}
         aria-label={t('open')}

@@ -22,6 +22,8 @@ const calls = vi.hoisted(() => ({
   push: vi.fn(),
   send: vi.fn(),
   entitlements: vi.fn(),
+  guard: vi.fn(),
+  paywall: vi.fn(),
 }));
 vi.mock('@/i18n/navigation', () => ({
   useRouter: () => ({ push: calls.push }),
@@ -36,7 +38,7 @@ vi.mock('@/components/privacy/ai-consent-provider', () => ({
 }));
 
 vi.mock('@/components/billing/premium-guard-provider', () => ({
-  usePremiumGuard: () => ({ locked: () => false, requirePremium: () => true }),
+  usePremiumGuard: calls.guard,
 }));
 vi.mock('@/lib/infra/telemetry/analytics/track', () => ({
   track: calls.track,
@@ -100,6 +102,10 @@ async function reachLimit() {
 beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
+  calls.guard.mockReturnValue({
+    locked: () => false,
+    requirePremium: () => true,
+  });
   vi.stubGlobal('fetch', calls.send);
   calls.entitlements.mockResolvedValue(
     Response.json({ userId, purchasesEnabled: true, enforcementEnabled: false })
@@ -137,6 +143,50 @@ it('dictates into a quick bar without analyzing or changing the saved Log draft'
   expect(calls.submit).toHaveBeenCalledOnce();
   expect(localStorage.getItem(key)).toBe('Breakfast');
   expect(localStorage.length).toBe(1);
+});
+
+function locked(mode: 'normal' | 'manual', free: boolean, sells = true) {
+  calls.guard.mockReturnValue({
+    locked: () => free,
+    voiceLocked: sells,
+    openPaywall: calls.paywall,
+  });
+  render(
+    <QueryClientProvider client={new QueryClient()}>
+      <MealInput userId={userId} mode={mode} onSubmit={calls.submit} />
+    </QueryClientProvider>
+  );
+}
+
+it.each([
+  ['free', 'normal'],
+  ['free', 'manual'],
+  ['complimentary', 'normal'],
+] as const)(
+  'opens the paywall from the microphone for a %s account in %s mode',
+  async (account, mode) => {
+    locked(mode, account === 'free');
+    await press('open');
+    expect(calls.paywall).toHaveBeenCalledOnce();
+    expect(calls.track.mock.calls).toEqual([
+      ['voice_meal', { stage: 'opened' }],
+      ['voice_meal', { stage: 'failed', reason: 'paid' }],
+    ]);
+    expect(calls.send).not.toHaveBeenCalledWith(
+      '/api/v1/logging/voice',
+      expect.anything()
+    );
+    expect(calls.start).not.toHaveBeenCalled();
+    expect(calls.consent).not.toHaveBeenCalled();
+  }
+);
+
+it.each([
+  ['complimentary Premium', false, true],
+  ['purchases off', true, false],
+])('hides the microphone in manual mode with %s', (_, free, sells) => {
+  locked('manual', free, sells);
+  expect(screen.queryByRole('button', { name: 'open' })).toBeNull();
 });
 
 it('offers pricing without asking a free or complimentary user to record', async () => {

@@ -29,6 +29,8 @@ choices. Logging keeps its normal review step before saving.
    standard enforcement is disabled. A complimentary grant is insufficient. The
    client checks account identity before showing the shared AI consent dialog
    if needed. Only then request microphone permission. There is no voice sheet.
+   When the client already knows the account has no paid plan, the tap opens
+   the paywall and skips this request. See [Billing](BILLING.md).
    The iOS prompt explains in English and Vietnamese that recording starts
    when the user grants access and the checkmark sends audio to Gemini.
    Returning users with both permissions go straight to the waveform.

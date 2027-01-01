@@ -16,7 +16,14 @@ import 'plan_comparison_row.dart';
 /// verticals however long a label runs, and the label column takes whatever
 /// is left rather than the columns flexing under it.
 class PlanComparison extends StatelessWidget {
-  const PlanComparison({this.availableWidth, this.dense = false, super.key});
+  const PlanComparison({
+    required this.complimentary,
+    this.availableWidth,
+    this.dense = false,
+    super.key,
+  });
+
+  final bool complimentary;
 
   /// The pitch host supplies its constrained table width because its sliver
   /// queries intrinsic height, which LayoutBuilder cannot answer.
@@ -37,7 +44,7 @@ class PlanComparison extends StatelessWidget {
           );
 
   Widget _table(BuildContext context, double width) {
-    final rows = compareRows();
+    final rows = compareRows(complimentary: complimentary);
     final roomy = width >= ComparisonColumns.roomyWidth;
     // Too narrow for every label on one line: the label column gets what
     // the two narrow columns do not need, and the card's sides close up.

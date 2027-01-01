@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../models/logging/cheat.dart';
+import '../../../../services/analytics/analytics.dart';
+import '../../../../services/analytics/analytics_events.dart';
 import '../../../../services/billing/entitlement_state.dart';
 import '../../../../services/billing/feature_lock.dart';
 import '../../data/logging_providers.dart';
@@ -56,5 +58,15 @@ ComposerModes watchComposerModes(
   },
   onManual: onManual,
   onScan: isBarcodeLoggingSupported ? onScan : null,
-  onVoice: onVoice,
+  onVoice: ref.watch(voicePaywallProvider) ? () => _sellVoice(ref) : onVoice,
 );
+
+void _sellVoice(WidgetRef ref) {
+  ref.read(analyticsProvider)
+    ..capture(AnalyticsEvents.voiceMeal, properties: {'stage': 'opened'})
+    ..capture(
+      AnalyticsEvents.voiceMeal,
+      properties: {'stage': 'failed', 'reason': 'paid'},
+    );
+  openPaywall(ref.context);
+}

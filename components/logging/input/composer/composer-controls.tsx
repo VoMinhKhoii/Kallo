@@ -62,7 +62,10 @@ export function ComposerControls({
         />
       )}
       {sheet ? (
-        <div className="pointer-events-auto flex min-w-0 flex-1">{sheet}</div>
+        <div className="pointer-events-auto flex min-w-0 flex-1 items-center">
+          {sheet}
+          {voice}
+        </div>
       ) : (
         <>
           <div

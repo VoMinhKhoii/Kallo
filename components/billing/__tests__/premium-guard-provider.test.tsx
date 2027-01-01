@@ -59,10 +59,12 @@ function entitlements(
 }
 
 function Consumer() {
-  const { locked, requirePremium, openPaywall } = usePremiumGuard();
+  const { locked, requirePremium, voiceLocked, openPaywall } =
+    usePremiumGuard();
   return (
     <div>
       <span data-testid="locked">{String(locked('ai_analysis'))}</span>
+      <span data-testid="voice">{String(voiceLocked)}</span>
       <button
         type="button"
         data-testid="require"
@@ -116,6 +118,17 @@ describe('PremiumGuardProvider', () => {
       expect(mocks.push).not.toHaveBeenCalled();
       expect(mocks.toastInfo).not.toHaveBeenCalled();
     });
+  });
+
+  it.each([
+    ['free', { tier: 'free' }, true],
+    ['complimentary', { tier: 'premium', complimentary: true }, true],
+    ['paid', { tier: 'premium', complimentary: false }, false],
+    ['free with purchases off', { purchasesEnabled: false }, false],
+  ] as const)('locks voice for a %s account: %s', (_, plan, locked) => {
+    mocks.useEntitlements.mockReturnValue({ data: entitlements(plan) });
+    renderProvider(true);
+    expect(screen.getByTestId('voice')).toHaveTextContent(String(locked));
   });
 
   describe('with enforcement on', () => {
