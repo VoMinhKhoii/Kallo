@@ -144,9 +144,19 @@ can produce several insertions and one edit. Device locale does not identify
 the spoken language. Inspect only separately consented clips to assess dropped
 ingredients, quantities and negations.
 
+## Testing the formatter
+
+`bun run test lib/ai/transcription` checks the formatter and the transcription
+request without a network call.
+
 ## Replaying the selection test
 
-`bun test --isolate lib/ai/transcription` replays synthetic fixtures offline.
+The prompts, recorded transcripts and scoring test stay out of this public repo.
+They are in the restricted "AI evals" folder on the team's Google Drive. Copy its
+`scripts/eval/voice` folder to the same path in the repo root, which Git ignores.
+Then run `bun run test ./scripts/eval/voice/kfold.test.ts`. It replays the saved
+transcripts offline.
+
 Codex, Opus and Fable each contributed 18 distinct meal challenges, six per
 language group. Each fold selects the lower word edit count on the other two
 authors' 36 prompts and tests it on the unseen 18. Variants of a prompt never
