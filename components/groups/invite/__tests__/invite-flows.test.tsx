@@ -1,6 +1,11 @@
 // @vitest-environment jsdom
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import {
+  onlineManager,
+  QueryClient,
+  QueryClientProvider,
+} from '@tanstack/react-query';
+import {
+  act,
   fireEvent,
   render,
   screen,
@@ -9,16 +14,18 @@ import {
 } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
+import { CircleAddMenu } from '@/components/groups/circle-add-menu';
 import { friendsKeys } from '@/lib/domain/social/query-keys';
 import { CircleList } from '../circle-list';
 import { CreateGroupForm } from '../create-group-form';
 import { InviteLinkSection } from '../invite-link-section';
 
-const { remove, block, create, postJson } = vi.hoisted(() => ({
+const { remove, block, create, postJson, fetchFriends } = vi.hoisted(() => ({
   remove: vi.fn(),
   block: vi.fn(),
   create: vi.fn(),
   postJson: vi.fn(),
+  fetchFriends: vi.fn(),
 }));
 const friends = ['Mai', 'Linh', 'An'].map((name, i) => ({
   friendshipId: name,
@@ -29,12 +36,15 @@ const friends = ['Mai', 'Linh', 'An'].map((name, i) => ({
     displayName: name,
   },
 }));
+vi.mock('@/components/billing/premium-guard-provider', () => ({
+  usePremiumGuard: () => ({ locked: () => false, requirePremium: () => true }),
+}));
 vi.mock('@/lib/api/client-fetch', () => ({ postJson }));
 vi.mock('@/lib/domain/social/circle-client', async (importOriginal) => ({
   ...(await importOriginal<
     typeof import('@/lib/domain/social/circle-client')
   >()),
-  fetchFriends: async () => friends,
+  fetchFriends,
   removeFriend: remove,
   blockFriend: block,
 }));
@@ -46,15 +56,18 @@ vi.mock('@/hooks/profile/use-profile', () => ({
   useSaveProfile: () => ({}),
 }));
 
-function renderWithFriends(ui: React.ReactElement) {
-  const client = new QueryClient();
-  client.setQueryData(friendsKeys.all, friends);
-  return render(
-    <QueryClientProvider client={client}>{ui}</QueryClientProvider>
-  );
+function renderWithFriends(ui: React.ReactElement, roster = friends) {
+  fetchFriends.mockResolvedValue(roster);
+  const client = new QueryClient({
+    defaultOptions: { queries: { staleTime: Infinity, retry: false } },
+  });
+  client.setQueryData(friendsKeys.all, roster);
+  render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>);
+  return client;
 }
 
 afterEach(() => {
+  onlineManager.setOnline(true);
   vi.unstubAllGlobals();
   vi.clearAllMocks();
 });
@@ -178,3 +191,78 @@ it('keeps only selected friends across searches and submits once', async () => {
     expect.any(Object)
   );
 });
+
+it.each([
+  ['addFriend', 'yourLink', 'nameLabel'],
+  ['createGroup', 'nameLabel', 'yourLink'],
+])('opens only the chosen %s flow', async (action, visible, absent) => {
+  const user = userEvent.setup();
+  renderWithFriends(<CircleAddMenu />);
+  await user.click(screen.getByRole('button', { name: 'addFriend' }));
+  await user.click(await screen.findByRole('menuitem', { name: action }));
+  const dialog = within(await screen.findByRole('dialog'));
+  expect(await dialog.findByLabelText(visible)).toBeVisible();
+  expect(dialog.queryByRole('tablist')).toBeNull();
+  expect(dialog.queryByLabelText(absent)).toBeNull();
+});
+
+it('offers a personal invitation when there are no friends to add', async () => {
+  const user = userEvent.setup();
+  renderWithFriends(<CircleAddMenu />, []);
+  await user.click(screen.getByRole('button', { name: 'addFriend' }));
+  await user.click(
+    await screen.findByRole('menuitem', { name: 'createGroup' })
+  );
+  await user.click(await screen.findByRole('button', { name: 'addFriendCta' }));
+  expect(await screen.findByLabelText('yourLink')).toBeVisible();
+  expect(screen.queryByRole('button', { name: 'addFriendCta' })).toBeNull();
+});
+
+it('retries a stale empty list before asking the inviter to share another link', async () => {
+  const user = userEvent.setup();
+  const client = renderWithFriends(<CircleAddMenu />, []);
+  const refresh = Promise.withResolvers<typeof friends>();
+  fetchFriends.mockReturnValueOnce(refresh.promise).mockResolvedValue(friends);
+  await client.invalidateQueries({ queryKey: friendsKeys.all });
+  await user.click(screen.getByRole('button', { name: 'addFriend' }));
+  await user.click(
+    await screen.findByRole('menuitem', { name: 'createGroup' })
+  );
+  const dialog = within(await screen.findByRole('dialog'));
+  expect(dialog.getByRole('status')).toHaveAttribute('aria-busy', 'true');
+  expect(dialog.queryByText('emptyTitle')).toBeNull();
+  refresh.reject(new TypeError('offline'));
+  expect(await dialog.findByText('friendsLoadError')).toBeVisible();
+  expect(dialog.queryByText('addFriendCta')).toBeNull();
+  await user.click(dialog.getByRole('button', { name: 'retry' }));
+  expect(await dialog.findByRole('button', { name: 'Mai' })).toBeVisible();
+  expect(dialog.queryByText('friendsLoadError')).toBeNull();
+  expect(create).not.toHaveBeenCalled();
+});
+
+it.each(['empty', 'missing'])(
+  'recovers on reconnect when the cached roster is %s',
+  async (cached) => {
+    const user = userEvent.setup();
+    const client = renderWithFriends(<CircleAddMenu />, []);
+    if (cached === 'missing')
+      client.removeQueries({ queryKey: friendsKeys.all });
+    await client.invalidateQueries({ queryKey: friendsKeys.all });
+    fetchFriends.mockResolvedValue(friends);
+    act(() => onlineManager.setOnline(false));
+    await user.click(screen.getByRole('button', { name: 'addFriend' }));
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'createGroup' })
+    );
+    const dialog = within(await screen.findByRole('dialog'));
+    expect(client.getQueryState(friendsKeys.all)?.fetchStatus).toBe('paused');
+    expect(dialog.queryByText('emptyTitle')).toBeNull();
+    expect(dialog.getByText('friendsLoadError')).toBeVisible();
+    expect(dialog.getByRole('button', { name: 'retry' })).toBeEnabled();
+    expect(fetchFriends).not.toHaveBeenCalled();
+    act(() => onlineManager.setOnline(true));
+    expect(await dialog.findByRole('button', { name: 'Mai' })).toBeVisible();
+    expect(dialog.queryByText('friendsLoadError')).toBeNull();
+    expect(create).not.toHaveBeenCalled();
+  }
+);

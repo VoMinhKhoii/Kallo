@@ -6,14 +6,15 @@ import { keptQueryData } from '@/lib/core/errors/kept-query-data';
 export function useFriendRoster() {
   const query = useFriends();
   const kept = keptQueryData(query);
-  const refreshFailed = kept.data !== undefined && query.isError;
+  const unavailable = query.isPaused || query.isError;
+  const refreshFailed = kept.data !== undefined && unavailable;
 
   return {
     data: kept.data,
-    failed: kept.failed,
+    failed: kept.failed || (kept.data === undefined && unavailable),
     refreshFailed,
     retrying: refreshFailed ? query.isFetching : kept.retrying,
-    settled: !query.isFetching && !query.isError,
+    settled: !query.isFetching && !unavailable,
     retry: () => void query.refetch(),
   };
 }

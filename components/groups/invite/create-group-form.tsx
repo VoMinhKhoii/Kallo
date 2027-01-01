@@ -67,6 +67,15 @@ export function CreateGroupForm({
   };
 
   if (roster.data && friends.length === 0) {
+    if (!roster.settled)
+      return (
+        <RosterStatus
+          failed={roster.refreshFailed}
+          retrying={roster.retrying}
+          onRetry={roster.retry}
+        />
+      );
+
     return (
       <SurfaceState
         action={

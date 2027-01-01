@@ -23,35 +23,33 @@ vi.mock('../invite/create-group-form', () => ({
   CreateGroupForm: () => <p>group form</p>,
 }));
 
-import { AddFriendDialog } from '../add-friend-dialog';
+import { CircleAddMenu } from '../circle-add-menu';
 
-describe('AddFriendDialog — the Create group tab', () => {
+describe('the Create group menu action', () => {
   beforeEach(() => vi.clearAllMocks());
 
-  it('sends a locked account to the paywall once and closes', async () => {
-    requirePremium.mockReturnValue(false);
-    const onOpenChange = vi.fn();
-    render(<AddFriendDialog open onOpenChange={onOpenChange} />);
-
-    await userEvent.click(screen.getByRole('tab', { name: 'tabCreateGroup' }));
-
-    expect(requirePremium.mock.calls).toEqual([['unlimited_circle']]);
-    expect(onOpenChange.mock.calls).toEqual([[false]]);
-    expect(screen.getByRole('tab', { name: 'tabAddFriend' })).toHaveAttribute(
-      'aria-selected',
-      'true'
+  async function choose() {
+    const user = userEvent.setup();
+    render(<CircleAddMenu />);
+    await user.click(screen.getByRole('button', { name: 'addFriend' }));
+    expect(screen.queryByText('premium.chip')).not.toBeInTheDocument();
+    await user.click(
+      await screen.findByRole('menuitem', { name: 'createGroup' })
     );
+  }
+
+  it('sends a locked account to the paywall once without opening the form', async () => {
+    requirePremium.mockReturnValue(false);
+    await choose();
+    expect(requirePremium.mock.calls).toEqual([['unlimited_circle']]);
+    expect(screen.queryByRole('dialog')).toBeNull();
   });
 
-  it('opens for an account that has it', async () => {
+  it('opens the group form directly for an account that has it', async () => {
     requirePremium.mockReturnValue(true);
-    render(<AddFriendDialog open onOpenChange={vi.fn()} />);
-
-    await userEvent.click(screen.getByRole('tab', { name: 'tabCreateGroup' }));
-
-    expect(screen.getByRole('tab', { name: 'tabCreateGroup' })).toHaveAttribute(
-      'aria-selected',
-      'true'
-    );
+    await choose();
+    expect(requirePremium.mock.calls).toEqual([['unlimited_circle']]);
+    expect(screen.getByText('group form')).toBeVisible();
+    expect(screen.queryByRole('tablist')).toBeNull();
   });
 });
