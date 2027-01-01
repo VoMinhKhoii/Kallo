@@ -34,3 +34,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/dev/rerun-passes/rerun-passes.mjs
+
+  review-answers:
+    name: Reviewers turned down more often than acted on
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      - name: Sort the last 14 days of bot review threads by how they were answered
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/dev/review-answers/review-answers.mjs
