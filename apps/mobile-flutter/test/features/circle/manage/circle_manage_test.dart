@@ -488,7 +488,7 @@ void main() {
   });
 
   group('Circle tab', () {
-    testWidgets('lists named groups (not direct chats) with Go to circle', (
+    testWidgets('lists named groups (not direct chats) with Open group', (
       tester,
     ) async {
       await _pump(
@@ -503,7 +503,7 @@ void main() {
       );
 
       expect(find.text('Team lunch'), findsOneWidget);
-      expect(find.text('Go to circle'), findsOneWidget);
+      expect(find.text('Open group'), findsOneWidget);
       expect(_more('Linh'), findsNothing);
     });
 
@@ -642,7 +642,7 @@ void main() {
       expect(_writes(api).single.method, 'DELETE');
       expect(_moreOn(tester, 'Team lunch'), isFalse);
       final goTo = tester.widget<KalloSmallButton>(
-        find.widgetWithText(KalloSmallButton, 'Go to circle'),
+        find.widgetWithText(KalloSmallButton, 'Open group'),
       );
       expect(goTo.onPressed, isNull);
     });
@@ -689,7 +689,7 @@ void main() {
       expect(find.text('PAYWALL'), findsOneWidget);
     });
 
-    testWidgets('Go to circle opens the Circle tab on that group', (
+    testWidgets('Open group opens the Circle tab on that group', (
       tester,
     ) async {
       final api = _api(groups: [_group('g1', 'Team lunch')]);
@@ -712,7 +712,7 @@ void main() {
       final container = ProviderScope.containerOf(
         tester.element(find.byType(CircleManageScreen)),
       );
-      await tester.tap(find.text('Go to circle'));
+      await tester.tap(find.text('Open group'));
       await tester.pumpAndSettle();
 
       expect(find.text('CIRCLE'), findsOneWidget);
@@ -720,7 +720,7 @@ void main() {
     });
   });
 
-  testWidgets('the tabs are Friends and Circle, underline style', (
+  testWidgets('the tabs are Friends and Groups, underline style', (
     tester,
   ) async {
     await _pump(tester, _api());

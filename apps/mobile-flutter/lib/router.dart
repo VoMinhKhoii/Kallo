@@ -10,6 +10,7 @@ import 'features/auth/screens/email_auth_screen.dart';
 import 'features/auth/screens/sign_in_screen.dart';
 import 'features/auth/screens/sign_up_screen.dart';
 import 'features/circle/data/circle_providers.dart';
+import 'features/circle/screens/circle_manage_screen.dart';
 import 'features/circle/screens/circle_screen.dart';
 import 'features/circle/screens/circle_thread_screen.dart';
 import 'features/circle/widgets/thread/thread_capsule_shadow.dart';
@@ -240,6 +241,7 @@ final routerProvider = Provider<GoRouter>((ref) {
                 path: '/circle',
                 builder: (context, state) => const CircleScreen(),
                 routes: [
+                  circleManageRoute(_rootKey),
                   GoRoute(
                     path: ':shareId',
                     parentNavigatorKey: _rootKey,

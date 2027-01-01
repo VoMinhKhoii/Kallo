@@ -16,10 +16,12 @@ class ManageRow extends StatelessWidget {
     required this.leading,
     required this.title,
     this.trailing = const [],
+    this.titleLines = 1,
   });
 
   final Widget leading;
   final String title;
+  final int titleLines;
 
   /// Left to right. The `⋯` is always last, so it lines up down the list.
   final List<Widget> trailing;
@@ -38,7 +40,7 @@ class ManageRow extends StatelessWidget {
           Expanded(
             child: Text(
               title,
-              maxLines: 1,
+              maxLines: titleLines,
               overflow: TextOverflow.ellipsis,
               style: dashBody(),
             ),

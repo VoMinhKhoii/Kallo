@@ -3,8 +3,14 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { act, render, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it, vi } from 'vitest';
+import { GroupListButton } from '@/components/groups/navigation/group-list-button';
 import { ViewSwitcher } from '@/components/groups/navigation/view-switcher';
 
+vi.mock('@/hooks/ui/use-mobile', () => ({ useIsMobile: () => false }));
+vi.mock('next-intl', () => ({
+  useTranslations: () => (key: string, args?: { count: number }) =>
+    args ? key + ' ' + args.count : key,
+}));
 const mocks = vi.hoisted(() => ({ read: vi.fn() }));
 vi.mock('@/lib/domain/social/chat/client', async (original) => ({
   ...(await original<object>()),
@@ -69,4 +75,50 @@ it('keeps loaded groups when a refresh fails', async () => {
 
   expect(await screen.findByText('loadError')).toBeInTheDocument();
   expect(screen.getByRole('link', { name: 'Lunch club' })).toBeInTheDocument();
+});
+
+function renderList() {
+  return render(
+    <QueryClientProvider client={client}>
+      <GroupListButton />
+    </QueryClientProvider>
+  );
+}
+
+it('counts named groups and reuses the list without fetching details', async () => {
+  const user = userEvent.setup();
+  mocks.read.mockResolvedValue([
+    ...GROUPS,
+    { id: 'dm', kind: 'direct', title: 'Private' },
+    { id: 'g2', kind: 'group', title: 'Hiking', unread: true },
+  ]);
+  renderList();
+  await user.click(
+    await screen.findByRole('button', { name: 'groupsCount 2' })
+  );
+  expect(screen.queryByText('Private')).toBeNull();
+  expect(screen.getAllByRole('link')).toHaveLength(2);
+  expect(screen.getByText('unread')).toBeInTheDocument();
+  const lunch = screen.getByRole('link', { name: 'Lunch club' });
+  expect(lunch).toHaveAttribute('href', '/circle/g/g1');
+  lunch.addEventListener('click', (event) => event.preventDefault());
+  await user.click(lunch);
+  await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
+  expect(mocks.read).toHaveBeenCalledTimes(1);
+});
+
+it('shows zero for a loaded empty list but never guesses zero on a failed read', async () => {
+  const user = userEvent.setup();
+  mocks.read.mockRejectedValueOnce(new Error('offline')).mockResolvedValue([]);
+  renderList();
+  await waitFor(() =>
+    expect(client.getQueryCache().getAll()[0]?.state.status).toBe('error')
+  );
+  expect(screen.queryByRole('button')).toBeNull();
+  await act(() => client.invalidateQueries());
+  await user.click(
+    await screen.findByRole('button', { name: 'groupsCount 0' })
+  );
+  expect(screen.getByText('noGroups')).toBeInTheDocument();
+  expect(screen.queryByRole('link')).toBeNull();
 });

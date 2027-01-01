@@ -1,6 +1,7 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
 
 import '../../../shared/widgets/chrome/sub_page_header.dart';
 import '../../../shared/widgets/chrome/underline_tab_bar.dart';
@@ -13,6 +14,19 @@ import 'blocked_people_screen.dart';
 
 /// The tabs of "Edit circle", in order.
 enum CircleManageTab { friends, circle }
+
+GoRoute circleManageRoute(GlobalKey<NavigatorState> root) => GoRoute(
+  path: 'manage',
+  parentNavigatorKey: root,
+  builder:
+      (context, state) => CircleManageScreen(
+        parentTitle: tr('groups.page.title'),
+        initialTab:
+            state.uri.queryParameters['tab'] == 'groups'
+                ? CircleManageTab.circle
+                : CircleManageTab.friends,
+      ),
+);
 
 /// "Edit circle" — the viewer's friends and their groups on two underline
 /// tabs, pushed from the Settings header ("Sửa vòng kết nối", or the friend

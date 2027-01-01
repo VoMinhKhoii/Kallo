@@ -1706,7 +1706,8 @@
       "retry": "Thử lại",
       "viewGroup": "Xem nhóm",
       "openGroupHint": "Chạm lần nữa để xem nhóm",
-      "openCircleHint": "Chạm lần nữa để quản lý vòng kết nối"
+      "openCircleHint": "Chạm lần nữa để quản lý vòng kết nối",
+      "groupsCount": "Nhóm ({count})"
     },
     "feed": {
       "heart": "Thả tim",

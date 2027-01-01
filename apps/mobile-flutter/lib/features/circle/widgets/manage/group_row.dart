@@ -139,6 +139,7 @@ class _GroupRowState extends ConsumerState<GroupRow> {
   Widget build(BuildContext context) {
     return ManageRow(
       leading: const _GroupDisc(),
+      titleLines: 3,
       title: group.title,
       trailing: [
         const SizedBox(width: KalloSpacing.sp2),
