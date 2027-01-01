@@ -152,25 +152,6 @@ describe('SubscriptionSettings', () => {
     }
   );
 
-  it.each([
-    [true, 0],
-    [false, 1],
-  ])(
-    'lists voice only for paid Premium, complimentary %s',
-    (complimentary, count) => {
-      mocks.useEntitlements.mockReturnValue({
-        data: entitlements({ tier: 'premium', complimentary }),
-        isPending: false,
-        isError: false,
-      });
-      render(<SubscriptionSettings userId="user-1" />);
-      expect(screen.getByText('features.textLogging')).toBeInTheDocument();
-      expect(screen.queryAllByText('features.voiceLogging')).toHaveLength(
-        count
-      );
-    }
-  );
-
   it('offers Upgrade beside complimentary Premium while purchases are open', () => {
     mocks.useEntitlements.mockReturnValue({
       data: entitlements({

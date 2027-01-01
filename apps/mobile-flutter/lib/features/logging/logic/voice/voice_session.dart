@@ -40,6 +40,7 @@ class VoiceSession extends ChangeNotifier {
   bool _started = false;
   VoiceProblem? problem;
   VoiceAccess? _access;
+  bool get refused => problem == VoiceProblem.paid && _access == null;
   bool get canShare => _access?.canShare ?? false;
   bool share = false;
   VoiceDraft? draft;

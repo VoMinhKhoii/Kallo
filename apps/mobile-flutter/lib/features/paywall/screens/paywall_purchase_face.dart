@@ -131,7 +131,6 @@ class _PaywallPurchaseFaceState extends ConsumerState<PaywallPurchaseFace> {
     final pitch = PaywallPitch(
       key: _pitchKey,
       controller: _pitchController,
-      complimentary: widget.entitlement.complimentary,
       header: layout.compactHeight && !split ? widget.header : null,
       guideLine: split ? null : offer.guideLine,
       toggle: split ? null : toggle,

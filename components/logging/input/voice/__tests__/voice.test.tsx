@@ -102,10 +102,7 @@ async function reachLimit() {
 beforeEach(() => {
   localStorage.clear();
   vi.clearAllMocks();
-  calls.guard.mockReturnValue({
-    locked: () => false,
-    requirePremium: () => true,
-  });
+  guard(false);
   vi.stubGlobal('fetch', calls.send);
   calls.entitlements.mockResolvedValue(
     Response.json({ userId, purchasesEnabled: true, enforcementEnabled: false })
@@ -145,12 +142,16 @@ it('dictates into a quick bar without analyzing or changing the saved Log draft'
   expect(localStorage.length).toBe(1);
 });
 
-function locked(mode: 'normal' | 'manual', free: boolean, sells = true) {
+function guard(free: boolean) {
   calls.guard.mockReturnValue({
     locked: () => free,
-    voiceLocked: sells,
+    requirePremium: () => !free,
     openPaywall: calls.paywall,
   });
+}
+
+function composer(mode: 'normal' | 'manual', free: boolean) {
+  guard(free);
   render(
     <QueryClientProvider client={new QueryClient()}>
       <MealInput userId={userId} mode={mode} onSubmit={calls.submit} />
@@ -158,14 +159,10 @@ function locked(mode: 'normal' | 'manual', free: boolean, sells = true) {
   );
 }
 
-it.each([
-  ['free', 'normal'],
-  ['free', 'manual'],
-  ['complimentary', 'normal'],
-] as const)(
-  'opens the paywall from the microphone for a %s account in %s mode',
-  async (account, mode) => {
-    locked(mode, account === 'free');
+it.each(['normal', 'manual'] as const)(
+  'opens the paywall from the microphone for a free account in %s mode',
+  async (mode) => {
+    composer(mode, true);
     await press('open');
     expect(calls.paywall).toHaveBeenCalledOnce();
     expect(calls.track.mock.calls).toEqual([
@@ -181,51 +178,24 @@ it.each([
   }
 );
 
-it.each([
-  ['complimentary Premium', false, true],
-  ['purchases off', true, false],
-])('hides the microphone in manual mode with %s', (_, free, sells) => {
-  locked('manual', free, sells);
+it('hides the microphone in manual mode with Premium', () => {
+  composer('manual', false);
   expect(screen.queryByRole('button', { name: 'open' })).toBeNull();
 });
 
-it('offers pricing without asking a free or complimentary user to record', async () => {
+it('opens the paywall when the server refuses before recording', async () => {
   calls.send.mockResolvedValueOnce(new Response(null, { status: 402 }));
   mount();
-  expect(await screen.findByText('error.paid')).toBeVisible();
+  await waitFor(() => expect(calls.paywall).toHaveBeenCalledOnce());
   expect(calls.track).toHaveBeenCalledWith('voice_meal', {
     stage: 'failed',
     reason: 'paid',
   });
-  await press('plans');
-  expect(calls.push).toHaveBeenCalledWith(
-    expect.stringContaining('/pricing?from=')
-  );
+  expect(screen.queryByText('error.paid')).toBeNull();
+  expect(await screen.findByRole('textbox')).toHaveValue('coffee');
   expect(calls.start).not.toHaveBeenCalled();
   expect(calls.consent).not.toHaveBeenCalled();
 });
-
-it.each([false, true])(
-  'hides plans while purchases are unknown or off, complimentary %s',
-  async (complimentary) => {
-    const billing = Promise.withResolvers<Response>();
-    calls.entitlements.mockReturnValue(billing.promise);
-    calls.send.mockResolvedValueOnce(new Response(null, { status: 402 }));
-    mount();
-    expect(await screen.findByText('error.paid')).toBeVisible();
-    expect(screen.queryByRole('button', { name: 'plans' })).toBeNull();
-    await act(async () => {
-      billing.resolve(
-        Response.json({ userId, complimentary, purchasesEnabled: false })
-      );
-    });
-    expect(screen.queryByRole('button', { name: 'plans' })).toBeNull();
-    expect(calls.consent).not.toHaveBeenCalled();
-    expect(calls.start).not.toHaveBeenCalled();
-    await press('cancel');
-    expect(calls.push).not.toHaveBeenCalled();
-  }
-);
 
 it.each([false, true])(
   'keeps an expired subscription in the composer after upload, purchases %s',

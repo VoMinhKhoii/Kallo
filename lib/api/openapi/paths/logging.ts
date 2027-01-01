@@ -38,9 +38,9 @@ export const LOGGING_PATHS: Record<string, PathItem> = {
     get: authed({
       operationId: 'getVoiceAccess',
       summary:
-        'Check paid voice access before asking for microphone permission',
+        'Check Premium voice access before asking for microphone permission',
       description:
-        'Returns the current account, whether to offer an optional recording review, and the reviewEpoch to echo unchanged when submitting this clip. Free and complimentary-only accounts receive 402.',
+        'Returns the current account, whether to offer an optional recording review, and the reviewEpoch to echo unchanged when submitting this clip. Free accounts receive 402.',
       tags: TAGS,
       ok: fromZod(voiceAccess),
     }),

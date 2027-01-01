@@ -82,6 +82,7 @@ class _VoiceBarState extends ConsumerState<VoiceBar>
   void _update() {
     if (!mounted || closed) return;
     if (session.step == VoiceStep.declined) return _close();
+    if (session.refused) return _upgrade();
     if (session.step == VoiceStep.review) {
       final result = session.draft!;
       if (session.share) {
@@ -119,6 +120,12 @@ class _VoiceBarState extends ConsumerState<VoiceBar>
     closed = true;
     session.close(accepted: text);
     widget.onFinish(merged, unedited ? () => track({'stage': 'edited'}) : null);
+  }
+
+  void _upgrade() {
+    final routerContext = Navigator.of(context).context;
+    _close();
+    openPaywall(routerContext);
   }
 
   bool get _cancelOnHide =>
@@ -176,11 +183,7 @@ class _VoiceBarState extends ConsumerState<VoiceBar>
         onInfo: () => setState(() => details = !details),
         onUse: () => _close(editor.text.trim()),
         onClose: _close,
-        onUpgrade: () {
-          final routerContext = Navigator.of(context).context;
-          _close();
-          openPaywall(routerContext);
-        },
+        onUpgrade: _upgrade,
       ),
     );
   }

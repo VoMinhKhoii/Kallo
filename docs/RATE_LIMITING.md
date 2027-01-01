@@ -542,7 +542,7 @@ work ends, `rate_limit_release` swaps the estimate for the metered cost.
 | Kind | Path | Reserved | Settled by |
 |---|---|---|---|
 | `meal` | `POST /api/analyze-meal` (typed meals, cheat mode; dish rescue and chunked Call 2 run inside it) | $0.03 | the stream's guard release (close or client abort) |
-| `voice` | `POST /api/v1/logging/voice` after paid and AI consent checks | $0.005 | route `finally`, using Vertex usage or the estimate for an unpriced attempt |
+| `voice` | `POST /api/v1/logging/voice` after Premium and AI consent checks | $0.005 | route `finally`, using Vertex usage or the estimate for an unpriced attempt |
 | `labelOcr` | `withOcrGuard` (REST scan + web action), reserved inside `chargeGlobal` right before the provider call | $0.02 | `withOcrGuard`'s `finally` |
 
 Rules that keep the count honest:
