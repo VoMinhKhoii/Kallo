@@ -3,7 +3,6 @@
 import { HeartFilled } from '@kallo/icons';
 import { Copy, Heart, MessageCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { PremiumChip } from '@/components/billing/premium-chip';
 import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { FeedEntryIdentity } from '@/components/groups/feed/feed-entry-identity';
 import { labelFor } from '@/components/groups/invite/profile-identity';
@@ -48,11 +47,8 @@ export function FeedEntry({ entry }: { entry: CircleFeedEntry }) {
   const locale = useLocale();
   const toggleReaction = useToggleReaction();
   const logSharedMeal = useLogSharedMeal();
-  const { requirePremium, locked } = usePremiumGuard();
+  const { requirePremium } = usePremiumGuard();
   const { friend, meal } = entry;
-  // Pulling a copy off someone else's post is an INITIATED copy — the billable
-  // side of copy/split. Responding to a directed invite stays free.
-  const copyLocked = locked('copy_split');
 
   const label = entry.isSelf ? tWall('you') : labelFor(friend);
   // Spelled once: the bar and the figures under it read the same record.
@@ -86,7 +82,7 @@ export function FeedEntry({ entry }: { entry: CircleFeedEntry }) {
       <ProfileAvatar avatarUrl={friend.avatarUrl} label={label} />
       <div className="min-w-0 flex-1">
         <FeedEntryIdentity label={label} meal={meal} />
-        <p className="font-medium font-sans-display text-[15px] text-kallo-text leading-[1.45]">
+        <p className="font-medium font-sans-display text-body text-kallo-text leading-[1.45]">
           {capitalizeFirst(meal.rawInput)}
         </p>
         {hasNutrition && (
@@ -110,14 +106,14 @@ export function FeedEntry({ entry }: { entry: CircleFeedEntry }) {
               // three one-decimal figures broke "716 kcal" onto two lines.
               grams={wholeGrams(grams)}
               leading={
-                <span className="whitespace-nowrap font-medium font-sans-display text-[15px] text-kallo-text tabular-nums">
+                <span className="whitespace-nowrap font-medium font-sans-display text-body text-kallo-text tabular-nums">
                   {kcalLabel}
                 </span>
               }
             />
           </div>
         )}
-        <div className="mt-2.5 flex items-center gap-6 font-sans-display text-[14px] text-kallo-text-muted tabular-nums">
+        <div className="mt-2.5 flex items-center gap-6 font-sans-display text-sm text-kallo-text-muted tabular-nums leading-normal">
           <button
             type="button"
             aria-label={heartLabel}
@@ -158,23 +154,18 @@ export function FeedEntry({ entry }: { entry: CircleFeedEntry }) {
               error. A cheat meal travels as a directed invite instead, where
               the recipient can set their own amounts. */}
           {!(entry.isSelf || meal.entryMode === 'cheat') && (
-            // One group so the chip stays beside its button: the row's
-            // 24px gap separates actions, not an action from its own chip.
-            <span className="inline-flex items-center gap-2">
-              <button
-                type="button"
-                disabled={logSharedMeal.isPending}
-                onClick={() => {
-                  if (!requirePremium('copy_split')) return;
-                  logSharedMeal.mutate({ shareId: meal.shareId, factor: 1 });
-                }}
-                className="inline-flex items-center gap-1 transition-colors hover:text-kallo-text disabled:opacity-50"
-              >
-                <Copy className={ACTION_GLYPH.copy} />
-                <span>{t('logCopy')}</span>
-              </button>
-              {copyLocked && <PremiumChip />}
-            </span>
+            <button
+              type="button"
+              disabled={logSharedMeal.isPending}
+              onClick={() => {
+                if (!requirePremium('copy_split')) return;
+                logSharedMeal.mutate({ shareId: meal.shareId, factor: 1 });
+              }}
+              className="inline-flex items-center gap-1 transition-colors hover:text-kallo-text disabled:opacity-50"
+            >
+              <Copy className={ACTION_GLYPH.copy} />
+              <span>{t('logCopy')}</span>
+            </button>
           )}
         </div>
       </div>

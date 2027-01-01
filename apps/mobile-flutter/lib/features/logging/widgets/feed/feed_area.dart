@@ -9,7 +9,6 @@ import '../../data/logging_models.dart';
 import '../../data/logging_providers.dart';
 import '../../data/logging_ui_state.dart';
 import '../../data/stream_analysis_controller.dart';
-import '../../logic/composer/composer_modes.dart';
 import '../../logic/composer/feed_sheets.dart';
 import '../../logic/feed/analysis/analysis_actions.dart';
 import '../../logic/feed/analysis/analysis_attempt.dart';
@@ -282,12 +281,7 @@ class _FeedAreaState extends ConsumerState<FeedArea> {
         calorieTarget: profile.calorieTarget,
         errorText: _errorText,
         consentNote: _consentNote(ref.watch(consentKeptNoteProvider)),
-        modes: watchComposerModes(
-          ref,
-          onManual: sheets.openManual,
-          onScan: sheets.openBarcode,
-          onCamera: sheets.openBarcodeFromComposer,
-        ),
+        modes: sheets.watchModes(ref, _inputController, () => widget.date),
         userId: profile.userId,
         stagingRepeat: _stagingRepeat,
         onRepeatCheat: cheatActions.repeat,

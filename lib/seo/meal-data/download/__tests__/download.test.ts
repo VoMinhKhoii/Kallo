@@ -7,6 +7,18 @@ import { csvField } from '../csv';
 import { mealDataCsv, mealDataDownload, mealDataRows } from '../download';
 
 describe('downloadable meal observations', () => {
+  it('keeps the original dates of the two unchanged soups', () => {
+    const soups = mealDataRows().filter(
+      (row) => row.dish_slug === 'chicken-noodle-soup'
+    );
+    expect(soups).toHaveLength(4);
+    for (const row of soups) {
+      expect(row.captured_at.slice(0, 10)).toBe(
+        ['canned', 'deli'].includes(row.meal_key) ? '2026-12-29' : '2026-11-01'
+      );
+    }
+  });
+
   it.each(FOOD_PAGE_LOCALES)(
     'matches every capture and page count in %s',
     (locale) => {
@@ -20,7 +32,7 @@ describe('downloadable meal observations', () => {
           expect(row).toMatchObject({
             dish_name: page.name,
             description: variant.text,
-            captured_at: page.capture.capturedAt,
+            captured_at: variant.capturedAt ?? page.capture.capturedAt,
             model_profile: page.capture.modelProfile,
             ingredients: variant.ingredients,
             dishes: variant.dishes,

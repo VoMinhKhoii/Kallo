@@ -15,11 +15,11 @@ concurrency:
 
 jobs:
   retry-provider-erasure:
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
-    environment: production
     timeout-minutes: 10
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
         with:
           bun-version-file: .bun-version

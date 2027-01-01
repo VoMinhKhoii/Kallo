@@ -44,7 +44,6 @@ void main() {
         const Color(0xFFA9C1F0),
       ),
       'premiumChipText': (KalloColors.premiumChipText, const Color(0xFF2F5FD0)),
-      'premiumDot': (KalloColors.premiumDot, const Color(0xFF3B6FE0)),
       'border': (KalloColors.border, const Color(0xFFE2DFD4)),
       'borderSoft': (KalloColors.borderSoft, const Color(0x99E2DFD4)),
       'borderHalf': (KalloColors.borderHalf, const Color(0x80E2DFD4)),
@@ -155,7 +154,7 @@ void main() {
       'btnDarkHover': (KalloColors.btnDarkHover, const Color(0xFF1C1917)),
       'btnDarkHover2': (KalloColors.btnDarkHover2, const Color(0xFF3D3425)),
     };
-    expect(pinned, hasLength(115));
+    expect(pinned, hasLength(114));
     for (final MapEntry(key: name, value: (actual, expected))
         in pinned.entries) {
       expect(actual, expected, reason: name);

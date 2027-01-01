@@ -8,6 +8,28 @@
  * one PostHog funnel covers both clients.
  */
 export interface AnalyticsEvents {
+  voice_meal: {
+    stage:
+      | 'opened'
+      | 'recording'
+      | 'captured'
+      | 'submitted'
+      | 'received'
+      | 'used'
+      | 'edited'
+      | 'cancelled'
+      | 'failed';
+    elapsed_ms?: number;
+    reason?:
+      | 'permission'
+      | 'unsupported'
+      | 'recording'
+      | 'noSpeech'
+      | 'limit'
+      | 'network'
+      | 'paid'
+      | 'consent';
+  };
   /** A meal was saved to the log. */
   meal_logged: { method: 'ai' | 'manual'; is_cheat?: boolean };
   /** The paywall was shown. */

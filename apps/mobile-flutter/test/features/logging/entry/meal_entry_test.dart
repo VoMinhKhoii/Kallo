@@ -389,7 +389,9 @@ void main() {
     expect(lefts.toSet(), hasLength(1), reason: 'P: drifted between rows');
   });
 
-  testWidgets('the card is white, including on the reveal', (tester) async {
+  testWidgets('the card keeps its neutral outline and fill through reveal', (
+    tester,
+  ) async {
     await tester.binding.setSurfaceSize(const Size(_phone390, 1400));
     addTearDown(() => tester.binding.setSurfaceSize(null));
 
@@ -407,26 +409,20 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // The reveal path painted `surface` — the CANVAS colour — "to match the
-      // streaming card's background". The streaming card is `elev`, white, so
-      // the two never matched: what it really did was give a meal awaiting
-      // confirmation the same fill as the page behind it, which reads as
-      // transparent. Both cards are white; that is what removes the seam.
-      final decoration =
-          tester
-                  .widgetList<Container>(find.byType(Container))
-                  .firstWhere(
-                    (c) =>
-                        (c.decoration as BoxDecoration?)?.borderRadius ==
-                        BorderRadius.circular(KalloRadii.card),
-                  )
-                  .decoration
-              as BoxDecoration;
-      expect(
-        decoration.color,
-        KalloColors.elev,
-        reason: 'revealing: $revealing',
+      final container = tester.widget<Container>(
+        find
+            .descendant(
+              of: find.byType(MealEntryCard),
+              matching: find.byType(Container),
+            )
+            .first,
       );
+      final fill = container.decoration! as BoxDecoration;
+      final outline = container.foregroundDecoration! as BoxDecoration;
+      expect(fill.color, KalloColors.elev);
+      expect(fill.borderRadius, BorderRadius.circular(KalloRadii.card));
+      expect(outline.borderRadius, fill.borderRadius);
+      expect(outline.border, Border.all(color: KalloColors.borderSoft));
     }
   });
 

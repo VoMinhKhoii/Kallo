@@ -56,10 +56,10 @@ export function StagedList({
             {t('total')}
           </span>
           <div className="flex items-baseline gap-3 font-sans-display tabular-nums">
-            <span className="font-medium text-kallo-text text-sm">
+            <span className="font-medium text-kallo-text text-sm desk:text-base">
               {t('totalKcal', { kcal: formatKcal(totals.caloriesKcal) })}
             </span>
-            <span className="text-kallo-text-muted text-xs">
+            <span className="text-kallo-text-muted text-xs desk:text-sm">
               {t('totalMacros', {
                 protein: formatMacro(totals.proteinG),
                 carbs: formatMacro(totals.carbohydrateG),

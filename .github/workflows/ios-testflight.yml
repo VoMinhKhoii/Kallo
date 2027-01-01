@@ -51,7 +51,7 @@ jobs:
       LANG: en_US.UTF-8
       LC_ALL: en_US.UTF-8
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
       - name: Verify the TestFlight destination
         run: ruby fastlane/testflight_target.rb

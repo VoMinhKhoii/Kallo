@@ -25,14 +25,14 @@
   "notFoundApi": "API specification",
   "notSignedIn": "Not signed in.",
   "aiConsent": {
-    "title": "Estimate calories with AI?",
-    "body": "Kallo sends your meal descriptions, label photos and food searches to Claude and Google Gemini.",
-    "shared": "Your name and email aren’t included.",
+    "title": "Use AI for meals?",
+    "body": "Claude and Google Gemini process meal descriptions, label photos and food searches. Only Google transcribes audio you send.",
+    "shared": "We leave out your name and email.",
     "privacyLink": "Learn more",
     "continue": "Allow",
     "notNow": "Not now",
     "error": "Couldn’t save your choice",
-    "updated": "We’ve updated this notice to include Claude.",
+    "updated": "Use AI for voice too?",
     "refusedNote": "Couldn’t confirm AI access. Your note is still here.",
     "review": "Review AI consent"
   },

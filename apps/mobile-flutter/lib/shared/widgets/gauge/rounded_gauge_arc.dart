@@ -46,15 +46,11 @@ class _RoundedGaugeArcState extends State<RoundedGaugeArc>
   // picker and the feed's scroll animate on.
   static const Curve _curve = Cubic(0.16, 1, 0.3, 1);
 
-  static const double _landed = 0.6;
-
   late final AnimationController _controller = AnimationController(
     vsync: this,
     duration: const Duration(milliseconds: 1000),
   );
   late Animation<double> _sweep = _build();
-  Animation<double>? _slide;
-  bool _placed = false;
 
   Animation<double> _build() => Tween<double>(
     begin: 0,
@@ -62,28 +58,9 @@ class _RoundedGaugeArcState extends State<RoundedGaugeArc>
   ).animate(CurvedAnimation(parent: _controller, curve: _curve));
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (_placed) return;
-    _placed = true;
-    final page = ModalRoute.of(context);
-    final slide = page?.animation;
-    if (slide == null || !page!.offstage && slide.value >= _landed) {
-      _controller.forward();
-    } else {
-      _slide = slide..addListener(_followSlide);
-    }
-  }
-
-  void _followSlide() {
-    if (_slide!.value < _landed) return;
-    _leaveSlide();
+  void initState() {
+    super.initState();
     _controller.forward();
-  }
-
-  void _leaveSlide() {
-    _slide?.removeListener(_followSlide);
-    _slide = null;
   }
 
   @override
@@ -91,14 +68,14 @@ class _RoundedGaugeArcState extends State<RoundedGaugeArc>
     super.didUpdateWidget(old);
     if (old.progress != widget.progress) {
       _sweep = _build();
-      _controller.reset();
-      if (_slide == null) _controller.forward();
+      _controller
+        ..reset()
+        ..forward();
     }
   }
 
   @override
   void dispose() {
-    _leaveSlide();
     _controller.dispose();
     super.dispose();
   }

@@ -15,8 +15,22 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Count fix PRs that repaired a PR merged in the 14 days before them
         env:
           GH_TOKEN: ${{ github.token }}
         run: node scripts/dev/regression-of/regression-of.mjs
+
+  rerun-passes:
+    name: Checks that passed only on a rerun
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: read
+    steps:
+      - uses: actions/checkout@v7
+      - name: Count the job steps that failed and then passed on a rerun in the last 14 days
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: node scripts/dev/rerun-passes/rerun-passes.mjs

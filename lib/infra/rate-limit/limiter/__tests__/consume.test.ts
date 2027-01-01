@@ -512,6 +512,7 @@ describe('policy registry', () => {
       'analyzeMealClarify',
       'labelOcr',
       'ocrGlobalDaily',
+      'voice',
     ]);
   });
 });

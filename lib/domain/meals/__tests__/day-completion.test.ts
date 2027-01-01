@@ -42,7 +42,7 @@ describe('closeDay', () => {
     onConflict.mockResolvedValue(undefined);
   });
 
-  it('closes today — the reminder\'s "That was everything" while the day is still running', async () => {
+  it('closes today — the reminder\'s "That was all" while the day is still running', async () => {
     await closeDay({ userId: USER, ...TODAY, now: NOW });
     expect(insertInto).toHaveBeenCalledWith(dayCompletionMarks);
     expect(insertValues).toHaveBeenCalledWith({

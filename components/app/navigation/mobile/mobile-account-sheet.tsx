@@ -78,11 +78,11 @@ export function MobileAccountSheet({
             className="size-11"
           />
           <div className="flex min-w-0 flex-1 flex-col">
-            <span className="truncate font-semibold text-[15px] text-kallo-text">
+            <span className="truncate font-semibold text-body text-kallo-text">
               {label}
             </span>
             {user.email ? (
-              <span className="truncate text-[13px] text-kallo-text-muted">
+              <span className="truncate text-detail text-kallo-text-muted">
                 {user.email}
               </span>
             ) : null}
@@ -109,7 +109,7 @@ export function MobileAccountSheet({
               className="size-icon-action text-kallo-text-muted"
               aria-hidden="true"
             />
-            <span className="flex-1 font-medium text-[15px] text-kallo-text">
+            <span className="flex-1 font-medium text-body text-kallo-text">
               {tAppearance('label')}
             </span>
             <ThemeSegments />
@@ -131,7 +131,7 @@ export function MobileAccountSheet({
             className={cn(ACCOUNT_ROW, 'text-kallo-danger disabled:opacity-60')}
           >
             <LogOut className="size-icon-action" aria-hidden="true" />
-            <span className="font-medium text-[15px]">{tMenu('signOut')}</span>
+            <span className="font-medium text-body">{tMenu('signOut')}</span>
           </button>
         </div>
       </div>

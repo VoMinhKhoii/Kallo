@@ -35,15 +35,15 @@ export function AwaitingDayTotal({ date }: { date: string }) {
       className="flex items-baseline gap-3 font-sans-display tabular-nums"
       data-testid="awaiting-day-total"
     >
-      <span className="font-medium text-[15px] text-kallo-text">
+      <span className="font-medium text-body text-kallo-text">
         {t('total')}
       </span>
-      <span className="ml-auto flex gap-3 text-kallo-text text-xs">
+      <span className="ml-auto flex gap-3 text-kallo-text text-xs desk:text-sm">
         <span>P: {sumGrams(meals, (m) => m.proteinG, locale)}</span>
         <span>C: {sumGrams(meals, (m) => m.carbsG, locale)}</span>
         <span>F: {sumGrams(meals, (m) => m.fatG, locale)}</span>
       </span>
-      <span className="font-medium text-[15px] text-kallo-text">
+      <span className="font-medium text-body text-kallo-text">
         {formatLocalizedNumber(calories, locale)} kcal
       </span>
     </div>

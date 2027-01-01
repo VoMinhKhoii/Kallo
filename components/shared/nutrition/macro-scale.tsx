@@ -94,7 +94,7 @@ export function MacroScale({
 
         return (
           <span
-            className="inline-flex items-center gap-1.5 whitespace-nowrap text-kallo-text text-xs tabular-nums"
+            className="inline-flex items-center gap-1.5 whitespace-nowrap text-kallo-text text-xs desk:text-sm tabular-nums"
             key={key}
           >
             <Icon

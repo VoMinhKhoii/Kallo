@@ -173,7 +173,7 @@ export function TimelineSidebar({
                 aria-controls={`month-${month.key}`}
                 className="group ml-3 flex w-[calc(100%-0.75rem)] min-w-0 items-center gap-2 text-kallo-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent focus-visible:ring-offset-2"
               >
-                <span className="min-w-0 flex-1 truncate text-left font-medium font-sans-display text-[10px] uppercase tracking-[0.04em] group-hover:font-bold">
+                <span className="min-w-0 flex-1 truncate text-left font-medium font-sans-display text-eyebrow desk:text-xs uppercase tracking-[0.04em] group-hover:font-bold">
                   {formatMonth(regional, new Date(month.year, month.month - 1))}
                 </span>
                 {isMonthExpanded ? (
@@ -215,13 +215,13 @@ export function TimelineSidebar({
                           onClick={() => toggleWeek(week.key)}
                           aria-expanded={isWeekExpanded}
                           aria-controls={`week-${week.key}`}
-                          className="group ml-3 flex w-[calc(100%-0.75rem)] min-w-0 items-center gap-2 rounded-md px-1 py-1.5 text-kallo-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent focus-visible:ring-offset-2"
+                          className="group ml-3 flex w-[calc(100%-0.75rem)] min-w-0 items-center gap-2 rounded-md px-1 py-1.5 text-kallo-text desk:min-h-9.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent focus-visible:ring-offset-2"
                         >
                           <span className="flex min-w-0 flex-1 items-baseline gap-2 text-left font-sans-display tracking-tight">
-                            <span className="shrink-0 font-semibold text-[13px] group-hover:font-bold">
+                            <span className="shrink-0 font-semibold text-detail group-hover:font-bold">
                               {t('week', { number: week.weekNumber })}
                             </span>
-                            <span className="min-w-0 truncate font-medium text-[11px] text-kallo-text-muted/75">
+                            <span className="min-w-0 truncate font-medium text-label desk:text-sm text-kallo-text-muted/75">
                               {weekRangeLabel}
                             </span>
                           </span>

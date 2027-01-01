@@ -50,7 +50,7 @@ export const ref = (name: string): JsonSchema => ({
   $ref: `#/components/schemas/${name}`,
 });
 
-const errorResponse = (description: string): JsonSchema => ({
+export const errorResponse = (description: string): JsonSchema => ({
   description,
   content: { 'application/json': { schema: ref('Error') } },
 });

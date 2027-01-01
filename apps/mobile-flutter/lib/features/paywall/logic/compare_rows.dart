@@ -61,12 +61,18 @@ CompareRow _row(
 /// macro tracking are ticked in BOTH columns because they are ungated
 /// forever, and a table that showed Free as empty would be a claim the code
 /// does not support.
-List<CompareRow> compareRows() => [
+List<CompareRow> compareRows({required bool complimentary}) => [
   _row(tr('paywall.compareLogging'), free: const Included()),
   _row(tr('paywall.compareMacros'), free: const Included()),
   _row(tr('paywall.compareAi')),
+  _row(
+    tr('paywall.compareVoice'),
+    pro:
+        complimentary
+            ? Quantity(tr('paywall.compareVoicePaid'))
+            : const Included(),
+  ),
   _row(tr('paywall.compareLabel')),
-  _row(tr('paywall.compareVisual')),
   _row(tr('paywall.compareMicros')),
   _row(tr('paywall.compareModes')),
   _row(

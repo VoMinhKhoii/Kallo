@@ -1,6 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:go_router/go_router.dart';
 import 'package:kallo_mobile/features/logging/screens/logging_screen.dart';
+import 'package:kallo_mobile/features/logging/widgets/feed/summary/macro_bar_rows.dart';
+import 'package:kallo_mobile/shell/nav/nav_actions.dart';
 
 import '../../../shell/poses/harness/pose_harness.dart';
 import '../../../shell/poses/harness/poses.dart';
@@ -61,6 +64,35 @@ void main() {
       await dispose();
     },
   );
+
+  testWidgets('the macro bars on a short window wait for the page too', (
+    tester,
+  ) async {
+    final dispose = await bootPose(
+      tester,
+      phoneLandscape,
+      '/dashboard',
+      apiOverride: slowApi(),
+    );
+    openLogging(GoRouter.of(tester.element(find.byType(Navigator).last)));
+    await tester.pump();
+    final fills = <(int, double)>[];
+    for (var at = 0; at < 1400; at += kFrame.inMilliseconds) {
+      final bars = find.descendant(
+        of: find.byType(MacroBarRows),
+        matching: find.byType(FractionallySizedBox),
+      );
+      if (bars.evaluate().isNotEmpty) {
+        final bar = tester.widget<FractionallySizedBox>(bars.first);
+        fills.add((at, bar.widthFactor!));
+      }
+      await tester.pump(kFrame);
+    }
+    expect(fills.firstWhere((f) => f.$2 > 0).$1, inInclusiveRange(280, 400));
+    expect(fills.last.$2, greaterThan(0.5));
+    await _closeLog(tester);
+    await dispose();
+  });
 
   testWidgets('an empty day opens still too', (tester) async {
     final dispose = await bootPose(

@@ -80,17 +80,20 @@ export function PremiumState({
         action={action}
       >
         {data.isLifetime && data.hasActiveSubscription && (
-          <p className="mt-3 text-[13px] text-kallo-danger">
+          <p className="mt-3 text-detail text-kallo-danger">
             {t('lifetimeSubscriptionWarning')}
           </p>
         )}
         {data.hasActiveSubscription && !manageUrl && (
-          <p className="mt-3 text-[13px] text-kallo-text-muted leading-relaxed">
+          <p className="mt-3 text-detail text-kallo-text-muted leading-relaxed">
             {t('manageUnavailable')}
           </p>
         )}
       </PlanSummary>
-      <PlanFeatures plan={data.isLifetime ? 'lifetime' : 'premium'} />
+      <PlanFeatures
+        plan={data.isLifetime ? 'lifetime' : 'premium'}
+        complimentary={data.complimentary}
+      />
       {manageUrl && !data.isLifetime && (
         <BillingSections
           manageUrl={manageUrl}

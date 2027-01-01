@@ -13,7 +13,7 @@ WeightLoad weightLoadFor(
   final drawable =
       history.archive != null ||
       history.olderWeights != null ||
-      history.recentCovers(span) &&
+      (span == DaySpan.monthOf(history.today) || history.recentCovers(span)) &&
           history.weightPage(view, span).points.isNotEmpty;
   if (drawable) return WeightLoad.settling;
   return olderFailed ? WeightLoad.failed : WeightLoad.loading;

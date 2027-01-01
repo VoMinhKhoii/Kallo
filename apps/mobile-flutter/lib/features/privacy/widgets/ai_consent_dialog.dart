@@ -46,11 +46,10 @@ class _AiConsentDialogState extends ConsumerState<AiConsentDialog> {
   Widget build(BuildContext context) => PopScope(
     canPop: !_saving,
     child: ChoiceDialog(
-      title: tr('logging.aiConsent.title'),
-      body: [
-        if (_outdated) tr('logging.aiConsent.updated'),
-        tr('logging.aiConsent.body'),
-      ].join(' '),
+      title: tr(
+        _outdated ? 'logging.aiConsent.updated' : 'logging.aiConsent.title',
+      ),
+      body: tr('logging.aiConsent.body'),
       note: tr('logging.aiConsent.shared'),
       linkLabel: tr('logging.aiConsent.privacyLink'),
       onLink:

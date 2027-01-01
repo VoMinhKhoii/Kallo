@@ -13,7 +13,7 @@ import { ManualAmountCard } from './manual-amount-card';
 import { ManualFoodHeader } from './manual-food-header';
 
 const PRIMARY =
-  'flex h-[52px] w-full items-center justify-center rounded-full bg-kallo-hover font-semibold text-[16px] text-kallo-text transition-colors hover:bg-kallo-border disabled:opacity-55 disabled:hover:bg-kallo-hover';
+  'flex h-[52px] w-full items-center justify-center rounded-full bg-kallo-hover font-semibold text-base text-kallo-text transition-colors hover:bg-kallo-border disabled:opacity-55 disabled:hover:bg-kallo-hover';
 
 /**
  * One food, weighed before it goes in (approved canvas, E4): the scan
@@ -79,7 +79,7 @@ export function ManualFoodPage({
       </div>
       <div className="shrink-0 px-4 pt-2 pb-[max(env(safe-area-inset-bottom),1rem)]">
         {blocked && (
-          <p className="mb-2 text-center text-[14px] text-kallo-text-muted">
+          <p className="mb-2 text-center text-sm text-kallo-text-muted">
             {t('mealFull', { count: MANUAL_MEAL_MAX_ITEMS })}
           </p>
         )}
@@ -95,7 +95,7 @@ export function ManualFoodPage({
           <button
             type="button"
             onClick={onRemove}
-            className="mt-1 flex h-11 w-full items-center justify-center rounded-full font-semibold text-[16px] text-kallo-danger transition-colors hover:bg-kallo-danger/10"
+            className="mt-1 flex h-11 w-full items-center justify-center rounded-full font-semibold text-base text-kallo-danger transition-colors hover:bg-kallo-danger/10"
           >
             {t('remove')}
           </button>

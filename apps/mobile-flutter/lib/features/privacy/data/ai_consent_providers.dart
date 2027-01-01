@@ -15,7 +15,7 @@ import '../../../services/http/api_client.dart';
 import '../../onboarding/data/profile_row.dart';
 import '../../onboarding/providers/onboarding_providers.dart';
 
-final DateTime kAiConsentTextDate = DateTime.utc(2026, 12, 8, 17);
+final DateTime kAiConsentTextDate = DateTime.utc(2026, 12, 28, 17);
 
 /// Whether consent is on record: the answer the server last accepted in this
 /// session wins over the profile row, which lags behind a write until its

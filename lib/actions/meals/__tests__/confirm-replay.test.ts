@@ -55,7 +55,10 @@ vi.mock(
   async () => (await import('./meal-doubles')).schema
 );
 
-import { confirmAndSaveMealAction } from '@/lib/actions/meals/confirm-and-save';
+import {
+  confirmAndSaveMealAction,
+  confirmPendingMealAction,
+} from '@/lib/actions/meals/confirm-and-save';
 import { db } from '@/lib/infra/db/client';
 import {
   LOGGED_AT,
@@ -142,6 +145,10 @@ describe('confirmAndSaveMealAction replayed after its response was lost', () => 
       mealId: UUID_MEAL,
     });
 
+    deleteReturns([]);
+    await expect(
+      confirmPendingMealAction({ analysisId: UUID_1, mealId: UUID_MEAL })
+    ).resolves.toEqual(replay);
     expect(replay.mealId).toBe(UUID_MEAL);
     expect(replay).toEqual({
       mealId: first.mealId,
@@ -248,6 +255,10 @@ describe('confirmAndSaveMealAction replayed after its response was lost', () => 
     await expect(
       confirmAndSaveMealAction({ analysisId: UUID_1, mealId })
     ).rejects.toThrow('Phân tích không tồn tại hoặc đã được lưu.');
+    deleteReturns([]);
+    await expect(
+      confirmPendingMealAction({ analysisId: UUID_1, mealId })
+    ).resolves.toEqual({ meal: null });
     expect(mockTxInsert).not.toHaveBeenCalled();
   });
 });

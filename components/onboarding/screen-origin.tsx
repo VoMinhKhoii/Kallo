@@ -135,11 +135,11 @@ function CountryPicker({
 
   return (
     <div ref={containerRef} className="relative min-w-0">
-      <label className="mb-2 flex items-center gap-2 font-bold text-[13px] text-kallo-text">
+      <label className="mb-2 flex items-center gap-2 font-bold text-detail text-kallo-text">
         {icon}
         {label}
       </label>
-      <p className="mb-3 text-[#8B8682] text-[12px] leading-relaxed">{hint}</p>
+      <p className="mb-3 text-[#8B8682] text-xs leading-relaxed">{hint}</p>
 
       {/* Selected display / trigger */}
       <button
@@ -163,8 +163,8 @@ function CountryPicker({
         <span
           className={
             value
-              ? 'min-w-0 truncate text-[14px] text-kallo-text'
-              : 'text-[#8B8682] text-[14px]'
+              ? 'min-w-0 truncate text-sm text-kallo-text'
+              : 'text-[#8B8682] text-sm'
           }
         >
           {value ? `${value} (${selectedCountry?.vi ?? ''})` : placeholder}
@@ -207,7 +207,7 @@ function CountryPicker({
                 onChange={(e) => setSearch(e.target.value)}
                 aria-label={`Search ${label.toLowerCase()}`}
                 placeholder={searchPlaceholder}
-                className="w-full rounded-lg bg-kallo-track px-3 py-2 text-[13px] text-kallo-text outline-none placeholder:text-[#8B8682] focus-visible:ring-2 focus-visible:ring-kallo-accent/30"
+                className="w-full rounded-lg bg-kallo-track px-3 py-2 text-detail text-kallo-text outline-none placeholder:text-[#8B8682] focus-visible:ring-2 focus-visible:ring-kallo-accent/30"
               />
             </div>
             <div
@@ -215,7 +215,7 @@ function CountryPicker({
               style={{ maxHeight: `${menuPosition.maxHeight}px` }}
             >
               {filtered.length === 0 ? (
-                <div className="px-3 py-2 text-center text-[#8B8682] text-[13px]">
+                <div className="px-3 py-2 text-center text-[#8B8682] text-detail">
                   {noResults}
                 </div>
               ) : (
@@ -228,14 +228,14 @@ function CountryPicker({
                       setIsOpen(false);
                       setSearch('');
                     }}
-                    className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-[13px] transition-colors ${
+                    className={`flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left text-detail transition-colors ${
                       value === country.value
                         ? 'bg-kallo-hover font-semibold text-kallo-text'
                         : 'text-kallo-text hover:bg-kallo-track'
                     }`}
                   >
                     <span className="truncate">{country.value}</span>
-                    <span className="shrink-0 text-[#8B8682] text-[11px]">
+                    <span className="shrink-0 text-[#8B8682] text-label">
                       {country.vi}
                     </span>
                   </button>
@@ -286,14 +286,14 @@ export function ScreenOrigin({ defaultValues, onChange }: ScreenOriginProps) {
         <h2 className="mb-2 font-normal font-serif text-2xl text-kallo-text tracking-tight">
           {t('origin.title')}
         </h2>
-        <p className="font-sans-display text-[#8B8682] text-[15px] leading-relaxed">
+        <p className="font-sans-display text-[#8B8682] text-body desk:text-sm leading-relaxed">
           {t('origin.subtitle')}
         </p>
       </div>
 
       {/* Language preference */}
       <div className="rounded-[24px] border border-kallo-border bg-card p-5 sm:p-6">
-        <label className="mb-3 flex items-center gap-2 font-bold text-[13px] text-kallo-text">
+        <label className="mb-3 flex items-center gap-2 font-bold text-detail text-kallo-text">
           <Languages className="size-icon-inline text-kallo-text-muted" />
           {t('origin.preferredLanguage')}
         </label>
@@ -348,7 +348,7 @@ export function ScreenOrigin({ defaultValues, onChange }: ScreenOriginProps) {
           />
         </div>
 
-        <p className="mt-5 text-[#8B8682] text-[13px] leading-relaxed">
+        <p className="mt-5 text-[#8B8682] text-detail leading-relaxed">
           {t('origin.fallbackNote')}
         </p>
       </div>

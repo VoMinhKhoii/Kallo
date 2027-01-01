@@ -1,63 +1,55 @@
 'use client';
 
-import {
-  Beer,
-  Droplet,
-  Drumstick,
-  type LucideIcon,
-  PartyPopper,
-  Wheat,
-} from 'lucide-react';
+import { PartyPopper } from 'lucide-react';
 import { motion } from 'motion/react';
 import { useTranslations } from 'next-intl';
 import { useMemo, useState } from 'react';
 import { TurnHeader } from '@/components/logging/feed/turn/turn-header';
 import { Badge } from '@/components/ui/badge';
-import { Slider } from '@/components/ui/slider';
 import { useRegional } from '@/hooks/regional/use-regional';
 import { formatTime } from '@/lib/core/regional/regional';
 import type {
-  CheatSlider,
   CheatSliderLevels,
   CheatSliderSpec,
 } from '@/lib/core/types/cheat';
 import { cn } from '@/lib/core/ui/cn';
 import {
-  CHEAT_SLIDER_COLORS,
   defaultLevels,
   resolveSliderNutrition,
 } from '@/lib/domain/cheat/slider-nutrition';
 
-// One food-domain icon per macro axis — encodes the slider's identity (and
-// shares its accent color), replacing the decorative status dot.
-const CHEAT_SLIDER_ICONS: Record<CheatSlider['key'], LucideIcon> = {
-  protein: Drumstick,
-  carbs: Wheat,
-  fat: Droplet,
-  drinks: Beer,
-};
+import { CheatSliderRow } from './cheat-slider-row';
 
-interface CheatSliderCardProps {
+interface CheatSliderFormProps {
   spec: CheatSliderSpec;
-  userInput?: string;
-  timestamp: Date;
   confirmation: 'idle' | 'saving' | 'locked';
-  /** Confirm with the chosen slider levels. */
   onConfirm?: (levels: CheatSliderLevels) => void;
-  /** Answer a clarifying question (rare vague-input fallback). */
   onClarify?: (answer: string) => void;
 }
 
 export function CheatSliderCard({
-  spec,
   userInput,
   timestamp,
+  ...props
+}: CheatSliderFormProps & { userInput?: string; timestamp: Date }) {
+  const regional = useRegional();
+  return (
+    <CheatSliderForm
+      {...props}
+      turn={{ timeLabel: formatTime(regional, timestamp), message: userInput }}
+    />
+  );
+}
+
+export function CheatSliderForm({
+  spec,
+  turn,
   confirmation,
   onConfirm,
   onClarify,
-}: CheatSliderCardProps) {
+}: CheatSliderFormProps & { turn?: { timeLabel: string; message?: string } }) {
   const t = useTranslations('logging.cheatSliders');
-  const regional = useRegional();
+  const userInput = turn?.message;
   const [levels, setLevels] = useState<CheatSliderLevels>(() =>
     defaultLevels(spec)
   );
@@ -67,7 +59,7 @@ export function CheatSliderCard({
     [spec, levels]
   );
 
-  const timeLabel = formatTime(regional, timestamp);
+  const header = turn && <TurnHeader {...turn} />;
 
   // Vague-input fallback: a single clarifying question instead of sliders.
   if (spec.clarifyingQuestion) {
@@ -78,14 +70,14 @@ export function CheatSliderCard({
         animate={{ opacity: 1 }}
         className="relative"
       >
-        <TurnHeader timeLabel={timeLabel} message={userInput} />
+        {header}
         <div className="rounded-[22px] bg-card px-4 py-3 [overflow-wrap:anywhere]">
           {userInput && (
             <p className="mb-3 font-sans-display text-base text-kallo-text leading-[1.45]">
               {userInput}
             </p>
           )}
-          <p className="mb-3 font-sans-display text-kallo-text text-sm">
+          <p className="mb-3 font-sans-display text-kallo-text text-sm desk:text-base">
             {q.prompt}
           </p>
           {q.options && q.options.length > 0 && (
@@ -112,24 +104,28 @@ export function CheatSliderCard({
     <motion.article
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      className="relative"
+      className={cn('relative', !turn && 'flex min-h-0 flex-col')}
     >
-      <TurnHeader timeLabel={timeLabel} message={userInput} />
-
-      <div className="rounded-[22px] bg-card px-4 py-3 [overflow-wrap:anywhere]">
-        <div className="mb-3 flex items-start justify-between gap-3">
-          {userInput && (
-            <p className="font-sans-display text-base text-kallo-text leading-[1.45]">
-              {userInput}
-            </p>
-          )}
-          <Badge className="shrink-0 gap-1 border-transparent bg-kallo-accent/15 font-sans-display text-kallo-text">
-            <PartyPopper className="size-icon-micro" />
-            {t('badge')}
-          </Badge>
-        </div>
-
-        {/* Live calorie + macro readout */}
+      {header}
+      <div
+        className={cn(
+          'rounded-[22px] bg-card px-4 py-3 [overflow-wrap:anywhere]',
+          !turn && 'min-h-0 overflow-y-auto overscroll-contain'
+        )}
+      >
+        {header && (
+          <div className="mb-3 flex items-start justify-between gap-3">
+            {userInput && (
+              <p className="font-sans-display text-base text-kallo-text leading-[1.45]">
+                {userInput}
+              </p>
+            )}
+            <Badge className="shrink-0 gap-1 border-transparent bg-kallo-accent/15 font-sans-display text-kallo-text">
+              <PartyPopper className="size-icon-micro" />
+              {t('badge')}
+            </Badge>
+          </div>
+        )}
         <div className="mb-4 flex flex-wrap items-baseline gap-x-4 gap-y-1 font-sans-display">
           <span className="font-medium text-base text-kallo-text">
             ≈ {resolved.caloriesKcal} {t('kcal')}
@@ -159,125 +155,18 @@ export function CheatSliderCard({
         </div>
       </div>
 
-      {/* Save action sits below the card body, like a primary action under the
-          meal rather than inside the card. */}
       <button
         type="button"
         disabled={confirmation !== 'idle'}
         aria-busy={confirmation === 'saving'}
         onClick={() => onConfirm?.(levels)}
-        className="mt-2 w-full rounded-xl bg-kallo-btn py-2.5 font-medium font-sans-display text-kallo-btn-ink text-sm transition-colors hover:bg-kallo-btn-hover disabled:opacity-50"
+        className={cn(
+          'mt-2 w-full rounded-xl bg-kallo-btn py-2.5 font-medium font-sans-display text-kallo-btn-ink text-sm transition-colors hover:bg-kallo-btn-hover disabled:opacity-50',
+          !turn && 'shrink-0 rounded-full'
+        )}
       >
         {t('confirm')}
       </button>
     </motion.article>
-  );
-}
-
-function CheatSliderRow({
-  slider,
-  level,
-  onChange,
-}: {
-  slider: CheatSlider;
-  level: number;
-  onChange: (level: number) => void;
-}) {
-  const t = useTranslations('logging.cheatSliders');
-  const color = CHEAT_SLIDER_COLORS[slider.key];
-  const Icon = CHEAT_SLIDER_ICONS[slider.key];
-  const stops = [...slider.anchors].sort((a, b) => a.level - b.level);
-
-  // Even levels sit on a labeled stop; odd levels (1/3/5/7/9) are the "between
-  // two stops" positions, so we highlight the two bracketing stops instead.
-  const onStop = level % 2 === 0;
-  const betweenLow = onStop ? -1 : level - 1;
-  const betweenHigh = onStop ? -1 : level + 1;
-
-  const valueText = onStop
-    ? (stops.find((s) => s.level === level)?.label ?? slider.label)
-    : t('between', {
-        low: stops.find((s) => s.level === betweenLow)?.label ?? '',
-        high: stops.find((s) => s.level === betweenHigh)?.label ?? '',
-      });
-
-  // Stops alternate above / below the track (three each) so six labels fit
-  // without crowding, each positioned at its point on the 0–10 scale.
-  const renderStop = (
-    anchor: (typeof stops)[number],
-    side: 'top' | 'bottom'
-  ) => {
-    const isExact = onStop && anchor.level === level;
-    const isBetween =
-      anchor.level === betweenLow || anchor.level === betweenHigh;
-    const isLeftEdge = anchor.level === 0;
-    const isRightEdge = anchor.level === 10;
-
-    return (
-      <button
-        key={anchor.level}
-        type="button"
-        aria-pressed={isExact}
-        onClick={() => onChange(anchor.level)}
-        className={cn(
-          // Explicit width (not max-width): a label pinned at left:100% with
-          // only max-width shrinks to the ~0 space left of the container edge
-          // and collapses to one word per line. A fixed width wraps it at a real
-          // 4–5-word column and shows the whole label.
-          'absolute w-[5rem] cursor-pointer text-[11px] leading-tight transition-colors sm:w-[7.5rem]',
-          side === 'top' ? 'bottom-0 pb-3' : 'top-0 pt-3',
-          isLeftEdge ? 'text-left' : isRightEdge ? 'text-right' : 'text-center',
-          isExact
-            ? 'font-semibold text-kallo-text'
-            : isBetween
-              ? 'text-kallo-text'
-              : 'text-kallo-text-muted hover:text-kallo-text'
-        )}
-        style={{
-          left: `${anchor.level * 10}%`,
-          transform: isLeftEdge
-            ? 'translateX(0)'
-            : isRightEdge
-              ? 'translateX(-100%)'
-              : 'translateX(-50%)',
-        }}
-      >
-        {anchor.label}
-      </button>
-    );
-  };
-
-  return (
-    <div className="font-sans-display">
-      <div className="mb-1 flex items-center gap-1.5 [&>svg]:size-icon-small [&>svg]:shrink-0">
-        <Icon aria-hidden style={{ color }} />
-        <span className="font-medium text-kallo-text text-sm">
-          {slider.label}
-        </span>
-      </div>
-      <div className="relative">
-        {/* Three scenarios above the track */}
-        <div className="relative h-14">
-          {stops.map((anchor, i) =>
-            i % 2 === 0 ? renderStop(anchor, 'top') : null
-          )}
-        </div>
-        <Slider
-          min={0}
-          max={10}
-          step={1}
-          value={[level]}
-          onValueChange={(values) => onChange(values[0] ?? 0)}
-          aria-label={slider.label}
-          aria-valuetext={valueText}
-        />
-        {/* Three scenarios below the track */}
-        <div className="relative h-14">
-          {stops.map((anchor, i) =>
-            i % 2 === 1 ? renderStop(anchor, 'bottom') : null
-          )}
-        </div>
-      </div>
-    </div>
   );
 }

@@ -32,7 +32,7 @@ export function InlineRetry({
       aria-live={role === 'alert' ? 'assertive' : 'polite'}
       className={cn(
         adjacent
-          ? 'block py-3 text-[13px] leading-5'
+          ? 'block py-3 text-detail leading-5'
           : 'flex flex-col items-center text-center text-sm',
         className
       )}

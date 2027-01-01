@@ -65,14 +65,14 @@ export function ShareReplies({ replies }: { replies: ShareReply[] }) {
                 avatar column already says where each message starts. */}
             <div className="flex min-w-0 flex-1 flex-col items-start gap-1">
               <div className="flex flex-wrap items-baseline gap-2">
-                <b className="font-bold font-sans-display text-[15px] text-kallo-text">
+                <b className="font-bold font-sans-display text-body text-kallo-text">
                   {name}
                 </b>
-                <span className="font-sans-display text-[15px] text-kallo-text-muted">
+                <span className="font-sans-display text-body desk:text-sm text-kallo-text-muted">
                   {formatElapsed(reply.createdAt, locale)}
                 </span>
               </div>
-              <p className="max-w-full whitespace-pre-wrap break-words font-medium font-sans-display text-[15px] text-kallo-text leading-[1.45]">
+              <p className="max-w-full whitespace-pre-wrap break-words font-medium font-sans-display text-body text-kallo-text leading-[1.45]">
                 {reply.body}
               </p>
             </div>

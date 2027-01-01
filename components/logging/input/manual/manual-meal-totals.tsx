@@ -65,13 +65,13 @@ export function ManualMealTotals({
                 className="size-icon-small shrink-0"
                 style={{ color: COMPOSITION_COLORS[key] }}
               />
-              <span className="flex-1 truncate text-[14px] text-kallo-text-muted">
+              <span className="flex-1 truncate text-sm text-kallo-text-muted">
                 {labels[key]}
               </span>
               <span
                 className={cn(
                   'text-kallo-text tabular-nums',
-                  compact ? 'text-[14px]' : 'text-[16px] tracking-[-0.2px]'
+                  compact ? 'text-sm' : 'text-base tracking-[-0.2px]'
                 )}
               >
                 {grams[key] == null ? '—' : formatGrams(grams[key])} g

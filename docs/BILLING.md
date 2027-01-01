@@ -123,7 +123,7 @@ Premium, written as an ordinary `entitlement_grants` row (`source = 'promo'`,
   purchase never deletes it; the furthest-out active grant wins.
 - **complimentary is not paid.** When every active Premium grant is a promo
   and there is no active subscription, the entitlements response carries
-  `complimentary: true`. Features stay unlocked, but every purchase and
+  `complimentary: true`. Features other than voice input stay unlocked, but every purchase and
   activation decision keys on *paid* Premium (`hasPaidPremium` on web and
   mobile), so a welcome user can still check out on `/pricing` or the mobile
   paywall, settings shows an Upgrade action, and a purchase counts as landed
@@ -184,9 +184,24 @@ environments. `premium_settings` and `premium_grant_audit` are server-only
 
 `BILLING_ENFORCEMENT_ENABLED` (default `false`) gates whether the server
 actually blocks. Gating is always *computed*; it is only *enforced* when the
-flag is on. Every gate reads the flag **first**, before any entitlement or
+flag is on. Standard gates read the flag **first**, before any entitlement or
 profile query, so a flag-off deployment costs nothing at the chokepoints and
 cannot lock anyone out through a database failure.
+
+Voice input requires paid Premium even when the standard gate is off.
+`GET` and `POST /api/v1/logging/voice` resolve the server entitlement and reject
+free and complimentary-only accounts with 402 before audio capture or processing.
+The microphone shows for everyone. While purchases are open, a tap from an
+account without a paid plan goes straight to the paywall, before any permission
+prompt (`voiceLocked` in `usePremiumGuard()`, `voicePaywallProvider` in Flutter).
+On the web, a Free account starts in Manual mode, so the microphone shows there too.
+If the plan hasn't loaded or ends mid-recording, or the web runs with enforcement
+off, the 402 keeps the user in the composer with their draft and a **View plans**
+button.
+The paywalls list voice. During free Premium days the app's table says "Paid
+plans" in the Premium column, and Settings on the web leaves voice off the plan.
+`DELETE` remains available after downgrade or AI consent withdrawal. See
+[Meal dictation](VOICE.md).
 
 The shared helpers live in `lib/domain/billing/feature-gate.ts`:
 `assertFeatureAccess` throws the locked error, `checkFeatureGate` returns the
@@ -209,12 +224,13 @@ purchase through `usePaywallPurchase`, and swaps the cards for
 buttons open sign-up. The session and `?from=` are request reads streamed in
 behind `<Suspense>`, so the page shell stays prerendered.
 
-A locked entry point is marked before the tap, only when `locked(feature)` is
-true (enforcement on and the feature not allowed): a soft blue "Premium" chip
-(`components/billing/premium-chip.tsx`) at the right end of an option row, or
-`PremiumDot` (`premium-dot.tsx`) on an icon-only button. Colours are the
-`--kallo-premium-*` tokens; the locked option itself is never dimmed, and
-tapping it goes to `/pricing`. A free user's composer also starts on Manual
+Only the composer's mode choice marks a locked option before the tap: a soft
+blue "Premium" chip (`components/billing/premium-chip.tsx`) at the right end of
+the row, shown when `locked(feature)` is true (enforcement on and the feature
+not allowed). Colours are the `--kallo-premium-*` tokens, and the locked option
+is never dimmed. Every other locked action carries no chip, dot or padlock. Tapping
+any locked action goes to `/pricing` on web and to the paywall in the app. A
+free user's composer also starts on Manual
 rather than Instant (`hooks/meals/feed/use-logging-mode.ts`) until they pick
 a mode themselves.
 
@@ -227,17 +243,18 @@ entitled" from "nothing is being enforced yet" without guessing from env.
 | Feature key | What it gates | Server chokepoints |
 |---|---|---|
 | `ai_analysis` | Text meal analysis, including fresh cheat-meal estimates and natural-language refinement | `POST /api/analyze-meal` |
+| `ai_analysis` (paid only) | Dictating a meal | `GET` and `POST /api/v1/logging/voice` |
 | `label_scan` | Nutrition-label OCR scan and the log that follows it | `scanNutritionLabelAction`, `stageOcrMealAction` (`lib/actions/logging/nutrition-ocr.ts`); `POST /api/v1/nutrition-label/scan`, `POST /api/v1/nutrition-label/log` |
 | `micronutrients` | Viewing any nutrient beyond calories/protein/carbohydrate/fat, including fiber and sodium; computation and storage remain complete for every user | `getNutritionOverview` (`stripMicronutrients`, flagged `micronutrientsLocked`); `POST /api/v1/nutrition/candidates`; barcode search (`searchBarcodeProductForViewer`); persisted-meal readers and mutations via `scopeMealResponseForViewer` in `lib/actions/meals/viewer-scope/viewer-scope.ts` (inventory below) |
 | `relog` | Duplicate / log-again, and relog from the slash picker | `duplicateMealAction`, `stageRelogAnalysisAction`, `relogMealItemsAction` (reading the relog candidates stays open; a scan-only submit through `stageRelogAnalysisAction` is NOT gated — barcode carries no key) |
-| `cheat_meal` | Cheat repeat and cheat confirm | `stageCheatRepeatAction`; `assertCheatConfirmAllowed` in `lib/actions/meals/cheat/confirm.ts`, called from `confirmAndSaveMealAction` (reading cheat occasions stays open) |
+| `cheat_meal` | Cheat repeat and cheat confirm | `stageCheatRepeatAction`; `assertCheatConfirmAllowed` in `lib/actions/meals/cheat/confirm.ts`, called from `confirmPendingMealAction` for web and through `confirmAndSaveMealAction` for the API (reading cheat occasions stays open) |
 | `copy_split` | Sending a copy/split offer, and "log this too" from the wall | `shareMealWithFriendsAction`, `logSharedMealAction` |
 | `unlimited_circle` | Creating a group, posting group messages, adding members — plus the free-tier circle caps | `createChatGroup`, `sendChatGroupMessage`, `addChatGroupMembers`, `acceptInvite`; quota helpers in `lib/domain/social/quota/circle-quota.ts` |
 
 Notes the table cannot hold:
 
 - **Persisted meals are scoped only on return.** `loadMealsByDate`,
-  `loadLoggingDay`, `saveManualMealAction`, `confirmAndSaveMealAction`,
+  `loadLoggingDay`, `saveManualMealAction`, `confirmPendingMealAction`,
   `updateMealAction`, `duplicateMealAction`, `relogMealItemsAction`,
   `logSharedMealAction`, `acceptMealShareInviteAction`, and
   `shareMealWithFriendsAction` resolve the viewer's micronutrient gate once,
@@ -395,6 +412,9 @@ hourly by `.github/workflows/account-deletion-retry.yml`. Concurrent deletion
 requests reuse one outbox row and atomically claim the immediate provider
 attempt through a recoverable, fenced processing lease; stale processors cannot
 overwrite the current owner's state. Scheduled retry runs do not overlap.
+The retry job declares no GitHub environment. A scheduled run that waits for
+an environment's approval is cancelled when the next run starts, so the job
+would never run (`scripts/ci/__tests__/scheduled-workflows.test.ts`).
 Successful erasure scrubs the user UUID from the payload and retains a
 short-lived hashed completion tombstone until normal billing retention prunes
 it. This avoids duplicate erasure calls or canceling a web subscription while

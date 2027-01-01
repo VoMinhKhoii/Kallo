@@ -104,6 +104,9 @@ export function DashboardShell({ profile }: { profile: DashboardProfile }) {
         <div className="mx-auto flex w-full max-w-[1440px] flex-col xl:min-h-0 xl:flex-1">
           <div className="hidden md:mb-6 md:block">
             <InlineMealTrigger
+              key={profile.userId}
+              userId={profile.userId}
+              todayDate={todayDate}
               onSubmitMeal={submit}
               streaming={streaming}
               restoredDraft={restoredDraft}

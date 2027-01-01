@@ -1,13 +1,10 @@
-<manifest xmlns:android="http://schemas.android.com/apk/res/android"
-    xmlns:tools="http://schemas.android.com/tools">
+<manifest xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Declared here, not left to a plugin's manifest merge: every network
          call (Supabase, the API, PostHog, Sentry) depends on it in release. -->
     <uses-permission android:name="android.permission.INTERNET"/>
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
-    <!-- The camera plugin merges RECORD_AUDIO in, but the scan camera opens
-         with enableAudio: false. Removed so Play does not list microphone
-         access the app never uses. -->
-    <uses-permission android:name="android.permission.RECORD_AUDIO" tools:node="remove"/>
+    <uses-permission android:name="android.permission.RECORD_AUDIO"/>
+    <uses-feature android:name="android.hardware.microphone" android:required="false"/>
     <application
         android:label="Kallo"
         android:name="${applicationName}"

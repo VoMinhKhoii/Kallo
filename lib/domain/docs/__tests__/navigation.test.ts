@@ -13,24 +13,6 @@ import {
 const CONTENT_ROOT = path.join(process.cwd(), 'content', 'docs');
 
 describe('docs navigation', () => {
-  it('has a matching .mdx in every locale for every slug', () => {
-    // The regression this guards: adding a page in Vietnamese and forgetting
-    // the English file (or the reverse) would 404 one language only, which is
-    // exactly the kind of breakage nobody notices in review.
-    const missing: string[] = [];
-
-    for (const locale of locales) {
-      for (const slug of DOCS_SLUGS) {
-        const file = path.join(CONTENT_ROOT, locale, `${slug}.mdx`);
-        if (!existsSync(file)) {
-          missing.push(`${locale}/${slug}.mdx`);
-        }
-      }
-    }
-
-    expect(missing).toEqual([]);
-  });
-
   it('has no duplicate slugs', () => {
     expect(new Set(DOCS_SLUGS).size).toBe(DOCS_SLUGS.length);
   });
@@ -73,7 +55,7 @@ describe('docs navigation', () => {
 });
 
 describe('docs frontmatter', () => {
-  it('stamps every page in every locale with a valid lastUpdated', () => {
+  it('finds every localized page and its lastUpdated date', () => {
     // Every doc page renders a revision stamp under its title, so a missing or
     // malformed date leaves a visible hole. The type in loader.ts says the
     // field is required, but MDX frontmatter is never type-checked against it
@@ -83,7 +65,10 @@ describe('docs frontmatter', () => {
     for (const locale of locales) {
       for (const slug of DOCS_SLUGS) {
         const file = path.join(CONTENT_ROOT, locale, `${slug}.mdx`);
-        if (!existsSync(file)) continue;
+        if (!existsSync(file)) {
+          bad.push(`${locale}/${slug}.mdx (missing)`);
+          continue;
+        }
 
         const source = readFileSync(file, 'utf8');
         const match = source.match(/^lastUpdated:\s*'(\d{4}-\d{2}-\d{2})'$/m);

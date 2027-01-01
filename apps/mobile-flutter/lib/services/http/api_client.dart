@@ -114,11 +114,20 @@ class ApiClient {
   Map<String, String> _bearer(Session? session) =>
       session == null ? {} : {'Authorization': 'Bearer ${session.accessToken}'};
 
-  Future<T> _request<T>(String method, String path, [Object? body]) async {
+  Future<T> _request<T>(
+    String method,
+    String path, [
+    Object? body,
+    Future<void>? abort,
+  ]) async {
     final uri = Uri.parse('$_baseUrl$path');
     final releasingPushToken = method == 'DELETE' && path == kPushTokensPath;
     final streamed = await _send((authHeader) {
-      final req = http.Request(method, uri)..headers.addAll(authHeader);
+      final req =
+          abort == null
+              ? http.Request(method, uri)
+              : http.AbortableRequest(method, uri, abortTrigger: abort);
+      req.headers.addAll(authHeader);
       if (body != null) {
         req.headers['Content-Type'] = 'application/json';
         req.body = jsonEncode(body);
@@ -142,6 +151,12 @@ class ApiClient {
   /// POST — defaults to an empty object body, matching `apiPost`.
   Future<T> post<T>(String path, [Object? body]) =>
       _request<T>('POST', path, body ?? const <String, dynamic>{});
+
+  Future<T> postCancellable<T>(
+    String path,
+    Object body, {
+    required Future<void> abort,
+  }) => _request<T>('POST', path, body, abort);
 
   /// PATCH — defaults to an empty object body, matching POST and PUT.
   Future<T> patch<T>(String path, [Object? body]) =>

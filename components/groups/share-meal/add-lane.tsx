@@ -33,7 +33,7 @@ export function ShareMealAddLane({
 }) {
   if (unseated.length === 0) {
     return (
-      <p className="py-3 font-sans-display text-[13px] text-kallo-text-muted">
+      <p className="py-3 font-sans-display text-detail text-kallo-text-muted">
         {emptyLabel}
       </p>
     );
@@ -54,7 +54,7 @@ export function ShareMealAddLane({
             className="size-8"
             label={labelFor(member.profile)}
           />
-          <span className="truncate font-sans-display text-[14px] text-kallo-text">
+          <span className="truncate font-sans-display text-sm text-kallo-text">
             {labelFor(member.profile)}
           </span>
         </button>

@@ -143,7 +143,7 @@ export function IdentityRows({ userId }: { userId: string }) {
             <p
               id="identity-name-error"
               role="alert"
-              className="mt-2 text-[13px] text-kallo-error leading-5"
+              className="mt-2 text-detail text-kallo-error leading-5"
             >
               {t('nameError')}
             </p>

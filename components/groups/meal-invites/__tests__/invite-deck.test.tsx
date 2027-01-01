@@ -28,9 +28,6 @@ vi.mock('@/components/shared/profile-avatar', () => ({
 vi.mock('@/components/billing/premium-guard-provider', () => ({
   usePremiumGuard: () => ({ locked: () => false, requirePremium: () => true }),
 }));
-vi.mock('@/components/billing/premium-chip', () => ({
-  PremiumChip: () => null,
-}));
 
 import { InviteDeck } from '@/components/groups/meal-invites/invite-deck';
 

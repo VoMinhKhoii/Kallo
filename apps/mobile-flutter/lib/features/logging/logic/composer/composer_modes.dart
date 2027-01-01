@@ -2,6 +2,8 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../models/logging/cheat.dart';
+import '../../../../services/analytics/analytics.dart';
+import '../../../../services/analytics/analytics_events.dart';
 import '../../../../services/billing/entitlement_state.dart';
 import '../../../../services/billing/feature_lock.dart';
 import '../../data/logging_providers.dart';
@@ -15,7 +17,7 @@ class ComposerModes {
     required this.onCheat,
     required this.onManual,
     this.onScan,
-    this.onCamera,
+    this.onVoice,
     this.locked = const {},
   });
 
@@ -26,7 +28,7 @@ class ComposerModes {
   final ValueChanged<CheatIntensity> onCheat;
   final VoidCallback onManual;
   final VoidCallback? onScan;
-  final VoidCallback? onCamera;
+  final VoidCallback? onVoice;
 
   bool get cheatOn => mode == MealLogMode.cheat;
 
@@ -40,7 +42,7 @@ ComposerModes watchComposerModes(
   WidgetRef ref, {
   required VoidCallback onManual,
   required VoidCallback onScan,
-  required VoidCallback onCamera,
+  VoidCallback? onVoice,
 }) => ComposerModes(
   mode: ref.watch(mealLogModeProvider),
   intensity: ref.watch(cheatIntensityProvider),
@@ -56,5 +58,15 @@ ComposerModes watchComposerModes(
   },
   onManual: onManual,
   onScan: isBarcodeLoggingSupported ? onScan : null,
-  onCamera: isBarcodeLoggingSupported ? onCamera : null,
+  onVoice: ref.watch(voicePaywallProvider) ? () => _sellVoice(ref) : onVoice,
 );
+
+void _sellVoice(WidgetRef ref) {
+  ref.read(analyticsProvider)
+    ..capture(AnalyticsEvents.voiceMeal, properties: {'stage': 'opened'})
+    ..capture(
+      AnalyticsEvents.voiceMeal,
+      properties: {'stage': 'failed', 'reason': 'paid'},
+    );
+  openPaywall(ref.context);
+}

@@ -28,7 +28,7 @@ export function PlanSummary({
           className="size-10 shrink-0 text-kallo-text-muted"
         />
         <div className="min-w-0 flex-1">
-          <p className="font-medium text-[15px] text-kallo-text">{name}</p>
+          <p className="font-medium text-body text-kallo-text">{name}</p>
           <p className="mt-0.5 text-[14px] text-kallo-text-muted">{subtitle}</p>
         </div>
         {action}

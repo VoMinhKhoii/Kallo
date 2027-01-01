@@ -163,6 +163,7 @@ export const routeInventory = {
   'api/v1/logging/day/complete/route.ts': ['session', true, 'none-cheap'],
   'api/v1/logging/day/route.ts': ['session', false, 'none-cheap'],
   'api/v1/logging/day/skip/route.ts': ['session', true, 'none-cheap'],
+  'api/v1/logging/voice/route.ts': ['session', true, 'voice'],
   'api/v1/meals/[mealId]/duplicate/route.ts': ['session', true, 'none-cheap'],
   'api/v1/meals/[mealId]/route.ts': ['session', true, 'none-cheap'],
   'api/v1/meals/cheat-occasions/route.ts': ['session', false, 'none-cheap'],

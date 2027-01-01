@@ -271,7 +271,7 @@ export function MobileTimelinePicker({
                   animate={{ opacity: 1 }}
                   exit={{ opacity: 0 }}
                   transition={{ duration: 0.15, ease: 'easeOut' }}
-                  className="inline-flex h-full w-full touch-manipulation items-center gap-2 font-medium text-[12px] text-kallo-text outline-none focus-visible:rounded-full focus-visible:ring-[3px] focus-visible:ring-kallo-accent/30"
+                  className="inline-flex h-full w-full touch-manipulation items-center gap-2 font-medium text-xs leading-normal text-kallo-text outline-none focus-visible:rounded-full focus-visible:ring-[3px] focus-visible:ring-kallo-accent/30"
                   aria-label={t('selectDate')}
                   aria-controls={WEEK_SLIDER_ID}
                   aria-expanded={false}

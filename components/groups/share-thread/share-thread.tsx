@@ -37,7 +37,7 @@ export function ShareThread({ shareId }: { shareId: string }) {
         >
           <ArrowLeft className="size-icon-primary" />
         </Link>
-        <h2 className="font-bold font-sans-display text-[15px] text-kallo-text">
+        <h2 className="font-bold font-sans-display text-body text-kallo-text">
           {t('title')}
         </h2>
       </div>

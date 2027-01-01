@@ -32,7 +32,7 @@ jobs:
     steps:
       # Full history so the PR's merge base is here; blobless, so that costs
       # commits and trees, not old file contents.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
@@ -46,7 +46,7 @@ jobs:
     name: Lint
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - uses: oven-sh/setup-bun@v2
       - run: bun fmt --check
       - run: bun lint
@@ -69,7 +69,7 @@ jobs:
       ran: ${{ steps.affected.outputs.run }}
     steps:
       # Full history (blobless) for the affected step below.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
@@ -93,7 +93,7 @@ jobs:
         shard: [1, 2, 3]
     steps:
       # Full history (blobless) for the affected step below.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
@@ -102,7 +102,7 @@ jobs:
         with:
           group: web
       - if: steps.affected.outputs.run == 'true'
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@v7
         with:
           node-version: 22
       - if: steps.affected.outputs.run == 'true'
@@ -134,7 +134,7 @@ jobs:
       R2_ACCOUNT_ID: ${{ vars.R2_ACCOUNT_ID }}
     steps:
       # Full history (blobless) for the affected step below.
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
@@ -148,7 +148,7 @@ jobs:
       # Next 16.3). PRs restore main's latest; only main saves one, so PR runs
       # do not crowd the repo's 10 GB cache.
       - if: steps.affected.outputs.run == 'true'
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: .next/cache
           key: next-build-${{ runner.os }}-${{ github.sha }}
@@ -169,7 +169,7 @@ jobs:
           bun scripts/seo/crawl-check.ts http://127.0.0.1:3000 --live https://kallo.fit \
             || { tail -50 "$RUNNER_TEMP/server.log"; exit 1; }
       - if: steps.affected.outputs.run == 'true' && github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: .next/cache
           key: next-build-${{ runner.os }}-${{ github.sha }}
@@ -190,8 +190,8 @@ jobs:
       NEXT_PUBLIC_SUPABASE_URL: "https://placeholder.supabase.co"
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: "placeholder"
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
         with:
           node-version: 22
       - uses: ./.github/actions/setup-bun
@@ -211,7 +211,7 @@ jobs:
     env:
       SEND_EMAIL_HOOK_SECRET: v1,whsec_Y2ktbWlncmF0aW9uLXZhbGlkYXRlLW9ubHktZHVtbXk=
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           fetch-depth: 0
           filter: blob:none
@@ -226,7 +226,7 @@ jobs:
         if: steps.affected.outputs.run == 'true'
         with:
           version: 3.8.0
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@v7
         if: steps.affected.outputs.run == 'true'
         with:
           node-version: 22
@@ -308,8 +308,8 @@ jobs:
     # Dependency Review requires GitHub Code Security for private repositories.
     if: github.event_name == 'pull_request' && github.event.repository.private == false && needs.changes.outputs.deps == 'true'
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/dependency-review-action@v4
+      - uses: actions/checkout@v7
+      - uses: actions/dependency-review-action@v5
 
   # A push builds the image only after every gate passes: main's image is what
   # cloud-run-prod.yml deploys. A PR never pushes its image, so the PR job below
@@ -332,7 +332,7 @@ jobs:
       IMAGE_TAG: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
       IMAGE_URI: ${{ vars.GCP_REGION }}-docker.pkg.dev/${{ vars.GCP_PROJECT_ID }}/${{ vars.GCP_ARTIFACT_REPO }}/kallo:${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
     steps: &container-steps
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           ref: ${{ github.event_name == 'pull_request' && github.event.pull_request.head.sha || github.sha }}
       - uses: google-github-actions/auth@v3
@@ -426,7 +426,7 @@ jobs:
     if: ${{ !cancelled() }}
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
         with:
           sparse-checkout: scripts/ci/affected
       - env:

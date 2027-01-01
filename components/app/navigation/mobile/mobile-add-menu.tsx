@@ -14,7 +14,7 @@ import {
 import { useRouter } from '@/i18n/navigation';
 
 const rowClass =
-  'min-h-[51px] gap-3 rounded-2xl px-4 text-[15px] font-medium text-kallo-text';
+  'min-h-[51px] gap-3 rounded-2xl px-4 text-body font-medium text-kallo-text';
 
 export function MobileAddMenu() {
   const t = useTranslations('app.addSheet');

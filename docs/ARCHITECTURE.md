@@ -45,7 +45,11 @@ Try again reloads that address. The worker stores no meal drafts or writes.
 as CSV and JSON at `/data/meal-calorie-variation.csv` and
 `/data/meal-calorie-variation.json`. Both files contain both locale page sets;
 filter by `locale` to reproduce one analysis page. They share the page's oil
-checks and capture sources. The JSON includes the method and caveats. Reuse is
+checks and capture sources. A partial recapture dates the page by the newest
+meal. Retained meals keep their original `capturedAt` on the variant so the page
+and downloads can report both dates. On recapture, preserve the original article
+date in `copy.publishedAt` so only `dateModified` advances in JSON-LD.
+The JSON includes the method and caveats. Reuse is
 licensed under CC BY 4.0 with credit to Kallo. These locale-free routes bypass
 locale rewriting and session refresh, retain the origin lock, and are listed
 in `/llms.txt`, not the sitemap.
@@ -150,7 +154,15 @@ in `docs/superpowers/`. Flutter uses a single-use in-memory `pendingMealProvider
 and its router does not read a `meal` query. A future web producer that needs
 auto-send must use a same-origin, single-use handoff rather than URL text alone.
 
-The web composer stores text and relog picks under `nham:meal-input-*` keys
+Logging, Dashboard and Circle all use `MealInput`. On Dashboard and Circle,
+`InlineMealTrigger` gives each mounted bar its own in-memory draft. The quick
+bars never load or flush the feed's text or manual rows. They use the manual
+entry sheets at every width and invalidate the same caches as Logging after a
+scan. The mode menu can open below a bar near the top of a page. See
+[ADR 0005](adr/0005-dashboard-quick-capture-auto-saves-with-undo.md) for the
+Instant and cheat meal save paths.
+
+The web Logging feed stores text and relog picks under `nham:meal-input-*` keys
 scoped by account and selected date. The first date opened adopts the account's
 previous undated text and picks. Manual rows remain account-wide. Leaving a date
 flushes the current input and closes its picker. Cancel and payment refusal
@@ -207,7 +219,7 @@ another domain module is a smell worth a second look.
 | `security/` | webhook signatures, the enforced CSP + violation-report parsing, request IP, and Cloudflare Turnstile (`turnstile.ts`: the server-side siteverify + rollout mode; `turnstile-script.ts`: the browser widget loader) |
 | `storage/` | object storage on Cloudflare R2 (`object-storage.ts`: put / list / delete / prefix purge / presigned read over the S3 API; `r2-client.ts` holds the credentials and bucket naming; `usage-cap.ts` is the hard cap at 95% of the R2 free tier) — `docs/STORAGE.md` |
 | `telemetry/` | what leaves the app about how it behaves (`docs/MONITORING.md`): `telemetry-url.ts` (every outgoing URL → origin + route template), `analytics/` (PostHog: EU init, the typed event list, `track`/identify/reset) and `monitoring/` (Sentry: options shared by browser, Node and Edge, the payload scrubbers, `reportError`) |
-| `supabase/` | client factories (browser, server, admin, middleware), `cookie-options.ts`, the one definition of the session cookie's name, `Secure`, `SameSite` and `Max-Age` that all three session clients share, `shared-refresh.ts`, the `fetch` shared by server clients, middleware and `/api/supabase-proxy` that sends one refresh per refresh token + API key however many requests carry it, and `browser-session.ts`, which refreshes an expired browser cookie once before a waking tab fires parallel `/api/v1/*` requests |
+| `supabase/` | client factories (browser, server, admin, middleware), `cookie-options.ts`, the one definition of the session cookie's name, `Secure`, `SameSite` and `Max-Age` that all three session clients share, `shared-refresh.ts`, the `fetch` shared by server clients, middleware and `/api/supabase-proxy` that sends one refresh per refresh token + API key however many requests carry it, `browser-session.ts`, which refreshes an expired browser cookie once before a waking tab fires parallel `/api/v1/*` requests, and `account-start.ts`, the time an account counts as new from (ADR 0048) |
 | `uploads/` | image and avatar file handling |
 
 ### `lib/domain/` — the product's nouns
@@ -232,7 +244,7 @@ another domain module is a smell worth a second look.
 | `nutrition/` | nutrition overview, catalog, pattern analysis, plus the OCR label contracts (`ocr/schema.ts`, `ocr/camera-types.ts`) its UI and hooks share, and `label-images/` — keeping each scanned label photo with its scan outcome (private `nutrition-labels` R2 bucket + `nutrition_label_images`) |
 | `scan/` | what the scan dialog computes on a scanned product or label before it is saved: `amount.ts` (the gram clamp, per-100g scaling and mode→grams resolution the quantity picker runs on), plus the editor, food, format and nutrient helpers |
 | `onboarding/` | onboarding steps, schemas, TDEE, country data; actions validate full profile writes and step-keyed partial writes before reading or updating a profile; country fields use the existing 100-character bound and exclude angle brackets and embedded CR/LF; partial Settings edits and empty skips remain valid |
-| `privacy/` | consent to third-party AI processing (App Store 5.1.2(i)): `ai-consent.ts` (the server gate every AI entry point asks — `hasAiConsent` / `assertAiConsent`, 403 `ai_consent_required`), `consent-status.ts` (whether a consent is older than the current text, so the client asks again: [ADR 0038](adr/0038-ask-again-when-the-consent-is-older-than-its-text.md)) and `consent-gate.ts` (the `AiConsentGate` interface the client entry-point hooks receive) |
+| `privacy/` | consent to third-party AI processing (App Store 5.1.2(i)): `ai-consent.ts` (the server gate every AI entry point asks — `hasAiConsent` / `assertAiConsent`, 403 `ai_consent_required`), `consent-status.ts` (whether a consent is older than the current text, so the client asks again: [ADR 0038](adr/0038-ask-again-when-the-consent-is-older-than-its-text.md)) and `consent-gate.ts` (the `AiConsentGate` interface the client entry-point hooks receive). `voice-client.ts` sends a clip only on request. `voice-review.ts` checks the consent version and manages the opt-in review sample. |
 | `settings/` | the contracts the settings dialog, its pages and hooks share: `pages.ts` (page ids, rail groups, the `?settings=` URL param), `profile-form.ts` (the profile form's data model) |
 | `social/` | `identity/` `feed/` `shares/` `chat/` — the circle and its group chats, plus `query-keys.ts`, the cache addresses its write side shares with `hooks/social/`; `moderation/` (App Store 1.2): `blocks.ts` (the one symmetric block predicate over `user_blocks`, and the pair lock block/accept/remove share), `removals.ts` (`hasRemoved` over `friend_removals`: a removed friend cannot reconnect through the remover's link), `text-filter.ts` over the curated `objectionable-terms.ts` (422 `objectionable_content` on UGC writes), and `report-targets.ts` (resolves a reported target to its owner, gated on what the reporter could see ignoring blocks). Visibility seams every read folds in: `shares/share-visibility.ts` (`shareAccessSql` for share-by-id, `groupShareVisibleSql` for group reads), `chat/message-visibility.ts` (`visibleChatMessageSql`) and `shares/shareable-meal.ts` (the text filter at the moment a meal becomes visible to others); `group-picks/` keeps a group's picks to friends still eligible in the latest list and ties a refused submission to the exact selection it was raised for |
 | `waitlist/` | signup, confirm, token |
@@ -265,6 +277,7 @@ SHA-256(`key:userId`), read unsigned big-endian modulo 100, select buckets below
 | Folder | Concern | Status |
 |---|---|---|
 | `provider/` | the only folder allowed to touch an LLM SDK: Gemini (AI Studio / Vertex), plus `claude/` — Claude structured output (text + supported base64 images) and the router that sends `claude-*` models there with a per-call Vertex Claude → Gemini fallback (`createPipelineLlm`) | ok |
+| `transcription/` | Validates bounded PCM, prepares a WAV for Gemini Transcribe 1 on Vertex AI and returns text to review. See [meal dictation](VOICE.md). | ok |
 | `cost/` | the model rate card, mirrored by `scripts/bench/ai-cost.sql` (`docs/AI_COST.md`); the per-request spend meter the provider layer feeds (`spend-meter.ts`) and the brake wrapper over it (`ai-spend.ts`, `docs/RATE_LIMITING.md`) | ok |
 | `types/` | the shared vocabulary, split by stage | ok |
 | `cache/` | every pipeline cache in one place | ok |
@@ -337,8 +350,8 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `logging/` | meal logging surface | split |
 | `logging/feed/failed-attempt/` | a failed analysis and the actions available for that attempt | ok |
 | `logging/feed/meal-card/` | dish rows and macro legends shared by the web log cards. The legend keeps macros and calories on one line when possible, hiding all three icons before wrapping the values. | ok |
-| `logging/feed/persisted/` | Tap anywhere on a saved meal card to toggle its breakdown below the title divider. Cards without details have no toggle. Cheat meals have a thin tan outline and show saved portions and alcohol grams when expanded. The approximate calorie total includes any alcohol. | ok |
-| `logging/input/` | every way to start a meal — `composer/` (the text composer, its mode switcher and send button), `manual/` (DB-backed ingredient rows on md+; `sheet/` the phone's stacked manual-log sheets — meal, search, food page with the vessel tape — mirroring the Flutter `sheets/manual/`), `scan/` (the one scan dialog for a barcode or a nutrition label: `camera/` `frame/` `panel/` `editor/` `result/`), `relog/` | ok |
+| `logging/feed/persisted/` | Tap anywhere on a saved meal card to toggle its breakdown below the title divider. Cards without details have no toggle. Regular meal cards use the composer's neutral ring and soft shadow in review and after saving. Saved cheat meals have a single thin tan outline and show saved portions and alcohol grams when expanded. The approximate calorie total includes any alcohol. | ok |
+| `logging/input/` | every way to start a meal — `composer/` (the growing text field, `mode-picker/` menu and send button), `voice/` (inline waveform, recording controls and transcription into the draft), `manual/` (DB-backed ingredient rows on md+; `sheet/` the phone's stacked manual-log sheets — meal, search, food page with the vessel tape — mirroring the Flutter `sheets/manual/`), `scan/` (the one scan dialog for a barcode or a nutrition label: `camera/` `frame/` `panel/` `editor/` `result/`), `relog/` | ok |
 | `logging/feed/meal-edit/` | editing a logged or staged meal: the edit dialog (whole meal, then each dish's Servings / Amount / Size, whose vessel tape from `meal-entry/portion/tape/` is always open), and the card menus that open it — the ⋯ button and the right-click / press-and-hold menu, which also carry Remove or Discard. Saved cheat meals offer only Remove in both menus, with the same confirmation and undo as other saved meals. | ok |
 | `logging/sidebar/calendar/` | the sidebar's month-picker dialog: DayPicker config (`timeline-calendar-panel.tsx`, loaded on demand), the per-day calorie ring and its day button, the legend | ok |
 | `nutrition/` | nutrition page — primitives/rows/sections/states | **reference shape** |
@@ -399,7 +412,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 |---|---|---|
 | `theme/` | design tokens | **reference shape** |
 | `models/` | DTOs mirrored from the web contracts, grouped by domain: `nutrition/` `logging/` `social/` `profile/` | ok |
-| `services/` | infrastructure edges: `http/` (API client, uploads, cache policy) · `auth/` (Supabase client, session) · `billing/` · `analytics/` (PostHog + route-pattern screen tracking) · `monitoring/` (Sentry) · `push/` · `env/` | ok |
+| `services/` | infrastructure edges: `http/` (API client, uploads, cache policy) · `voice/` (meal transcription and sample deletion) · `auth/` (Supabase client, session) · `billing/` · `analytics/` (PostHog + route-pattern screen tracking) · `monitoring/` (Sentry) · `push/` · `env/` | ok |
 | `shared/widgets/` | cross-feature widget primitives, one folder per primitive, no loose file at its root: `avatar/` `badges/` `brand/` `chrome/` `dialog/` `feedback/` (skeleton, empty, refresh, announced error note, inline retry, progress) `form/` `gauge/` `icons/` `list/` `mascot/` `menu/` `motion/` `nutrition/` `panes/` (the two-pane and bounded-column frames) `sheet/` `surface/` (the screen frame, the card/button, the scroll hairline) `toast/` `typography/` | ok |
 | `shared/widgets/icons/` | Tinted SVG widgets, including Bell and the brush check. [Kallo Filled](FILLED_ICONS.md) comes from `kallo_icons`. | ok |
 | `shared/regional/` | how a day, a range and a time are written, the twin of `lib/core/regional/`; `regions.dart` is generated | ok |

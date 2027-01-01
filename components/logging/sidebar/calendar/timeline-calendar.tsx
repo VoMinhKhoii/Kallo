@@ -75,7 +75,7 @@ export function TimelineCalendar({
 
   return (
     <Dialog open={isOpen} onOpenChange={setIsOpen}>
-      <DialogTrigger className="ml-3 flex w-[calc(100%-0.75rem)] min-w-0 touch-manipulation items-center justify-center gap-2 rounded-xl border border-kallo-border/60 px-2.5 py-2 font-medium font-sans-display text-kallo-text text-xs transition-colors hover:border-kallo-accent/50 hover:bg-kallo-hover/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent focus-visible:ring-offset-2 dark:border-kallo-border dark:bg-kallo-track/70 dark:hover:bg-kallo-hover">
+      <DialogTrigger className="ml-3 flex w-[calc(100%-0.75rem)] min-w-0 touch-manipulation items-center justify-center gap-2 rounded-xl border border-kallo-border/60 px-2.5 py-2 font-medium font-sans-display text-kallo-text text-xs desk:text-sm transition-colors hover:border-kallo-accent/50 hover:bg-kallo-hover/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent focus-visible:ring-offset-2 dark:border-kallo-border dark:bg-kallo-track/70 dark:hover:bg-kallo-hover">
         <CalendarDays
           className="size-icon-small shrink-0 text-kallo-text-muted dark:text-kallo-text-soft"
           aria-hidden="true"
@@ -97,11 +97,11 @@ export function TimelineCalendar({
         showCloseButton={false}
       >
         <DialogHeader className="gap-1 px-[22px] pt-5 text-left sm:text-left">
-          <DialogTitle className="font-normal font-serif text-[22px] text-kallo-text leading-tight">
+          <DialogTitle className="font-normal font-serif text-h4 text-kallo-text leading-tight">
             {t('datePickerTitle')}
           </DialogTitle>
           {/* Clears the close button pinned top-right. */}
-          <DialogDescription className="pr-[26px] font-sans-display text-[13px] text-kallo-text-muted">
+          <DialogDescription className="pr-[26px] font-sans-display text-detail text-kallo-text-muted">
             {t('datePickerDescription')}
           </DialogDescription>
         </DialogHeader>

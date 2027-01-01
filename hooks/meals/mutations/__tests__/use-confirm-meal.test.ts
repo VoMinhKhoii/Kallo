@@ -22,7 +22,7 @@ const { mockConfirm } = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/actions/meals/confirm-and-save', () => ({
-  confirmAndSaveMealAction: mockConfirm,
+  confirmPendingMealAction: mockConfirm,
 }));
 
 vi.mock('sonner', () => ({
@@ -336,14 +336,17 @@ describe('useConfirmMeal and the first-meal sharing choice', () => {
     };
     const QueryWrapper = makeWrapper(queryClient);
     const removeDraft = vi.fn();
-    const { result } = renderHook(() => useConfirmMeal(USER_ID, removeDraft), {
-      wrapper: ({ children }) =>
-        createElement(
-          SharingChoiceContext.Provider,
-          { value: gate },
-          createElement(QueryWrapper, null, children)
-        ),
-    });
+    const { result } = renderHook(
+      () => useConfirmMeal(USER_ID, { removeDraft }),
+      {
+        wrapper: ({ children }) =>
+          createElement(
+            SharingChoiceContext.Provider,
+            { value: gate },
+            createElement(QueryWrapper, null, children)
+          ),
+      }
+    );
 
     let saved: Promise<unknown> = Promise.resolve();
     act(() => {

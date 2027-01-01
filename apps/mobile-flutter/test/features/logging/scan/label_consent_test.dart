@@ -1,4 +1,5 @@
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kallo_mobile/features/privacy/data/ai_consent_providers.dart';
 import 'package:kallo_mobile/features/privacy/widgets/ai_consent_dialog.dart';
 
 import '../../../l10n_test_loader.dart';
@@ -10,7 +11,9 @@ const _consent = '/api/v1/profile/ai-consent';
 Object? _refusing(String method, String path, Object? body) {
   if (path == _scan) throw apiError('ai_consent_required', 403);
   if (path == _consent) {
-    return <String, dynamic>{'aiProcessingConsentedAt': '2026-12-17T00:00:00Z'};
+    return <String, dynamic>{
+      'aiProcessingConsentedAt': kAiConsentTextDate.toIso8601String(),
+    };
   }
   return <String, dynamic>{};
 }

@@ -160,6 +160,13 @@ describe('SettingsDialog', () => {
       'aria-current',
       'page'
     );
+
+    await userEvent.click(within(rail).getByText('pages.profile.title'));
+    const filled = rail.querySelectorAll('svg[fill="currentColor"]');
+    expect(filled).toHaveLength(1);
+    expect(filled[0].closest('button')).toHaveTextContent(
+      'pages.profile.title'
+    );
   });
 
   it('hides the body and cooking pages before onboarding, even by URL', () => {

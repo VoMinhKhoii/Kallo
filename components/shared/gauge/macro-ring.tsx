@@ -124,7 +124,7 @@ export function MacroRing({
         >
           {figure}
         </span>
-        <span className="mt-1 text-[14px] text-kallo-text-muted">kcal</span>
+        <span className="mt-1 text-sm text-kallo-text-muted">kcal</span>
       </div>
     </div>
   );

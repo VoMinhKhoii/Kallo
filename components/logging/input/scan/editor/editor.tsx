@@ -95,7 +95,7 @@ export function ScanFoodEditor({
       />
       <ScanBody className="flex flex-col gap-4 pb-1">
         <label className="flex flex-col gap-1.5">
-          <span className="font-medium text-[13px] text-kallo-text">
+          <span className="font-medium text-detail text-kallo-text">
             {t('scan.foodName')}
           </span>
           <input
@@ -107,13 +107,13 @@ export function ScanFoodEditor({
           />
         </label>
         <div className="flex items-center justify-between gap-3">
-          <span className="font-medium text-[13px] text-kallo-text">
+          <span className="font-medium text-detail text-kallo-text">
             {t('scan.valuesPer')}
           </span>
           <DropdownMenu>
             <DropdownMenuTrigger
               aria-label={t('scan.valuesPer')}
-              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-kallo-border bg-card px-3 font-medium text-[13px] text-kallo-text outline-none transition-colors hover:bg-kallo-hover"
+              className="inline-flex h-8 items-center gap-1.5 rounded-lg border border-kallo-border bg-card px-3 font-medium text-detail text-kallo-text outline-none transition-colors hover:bg-kallo-hover"
             >
               {basisLabel(basis)}
               <ChevronsUpDown className="size-icon-small text-kallo-text-muted" />
@@ -127,7 +127,7 @@ export function ScanFoodEditor({
                   <DropdownMenuItem
                     key={`${b.amount}-${b.unit}`}
                     onSelect={() => onDraft({ basis: b })}
-                    className="gap-2.5 rounded-lg px-2.5 py-2 text-[13px]"
+                    className="gap-2.5 rounded-lg px-2.5 py-2 text-detail"
                   >
                     <Check
                       className={cn(
@@ -149,7 +149,7 @@ export function ScanFoodEditor({
             type="button"
             aria-expanded={moreOpen}
             onClick={() => setMoreOpen((open) => !open)}
-            className="-ml-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-[13px] text-kallo-text-muted transition-colors hover:text-kallo-text"
+            className="-ml-1 inline-flex items-center gap-1 rounded-md px-1 py-0.5 text-detail text-kallo-text-muted transition-colors hover:text-kallo-text"
           >
             <ChevronDown
               className={cn(

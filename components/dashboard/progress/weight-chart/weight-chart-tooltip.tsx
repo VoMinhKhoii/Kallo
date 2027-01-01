@@ -30,7 +30,7 @@ export function WeightChartTooltip({
 
   return (
     <div className="rounded-lg border border-kallo-border/60 bg-card px-3 py-1.5 shadow-md">
-      {when && <p className="text-[11px] text-kallo-text-muted">{when}</p>}
+      {when && <p className="text-label text-kallo-text-muted">{when}</p>}
       <span className="font-mono text-kallo-text text-xs tabular-nums">
         {logged.value.toFixed(1)} {t('units.kg')}
       </span>

@@ -104,6 +104,7 @@ before `bun dev:mobile` (Flutter).
 
 | Event | Properties | Web | Flutter |
 |---|---|---|---|
+| `voice_meal` | `stage` (including `used` and `edited`), optional `elapsed_ms` and `reason` (fixed codes) | Logging, Dashboard and Circle | composer and quick log |
 | `meal_logged` | `method` (`ai` \| `manual`), `is_cheat` | confirm + manual save | confirm |
 | `paywall_viewed` | none | the `/pricing` page is in view | paywall screen |
 | `checkout_started` | `package_id` | package picked | package picked |
@@ -116,6 +117,11 @@ reject anything else) and `services/analytics/analytics_events.dart` (Flutter) w
 **same name**, then call `track(...)` / `analytics.capture(...)`. Properties must be
 enums, counts or ids of *our* catalogue (package ids): never free text the user typed.
 
+The [voice runbook](VOICE.md) separates submit-to-result latency from server
+time in Cloud Run's `voice_transcription` event. Never attach an audio file, a
+request or response body, transcribed text or draft edits to these events. A
+successful transcript can still be wrong. Check how often people use and edit it.
+
 ## Alerts
 
 - **AI spend brake tripped** (`docs/RATE_LIMITING.md` → "The AI spend brake"). The first
@@ -127,6 +133,10 @@ enums, counts or ids of *our* catalogue (package ids): never free text the user 
   exception like this one qualifies). The same text is logged as
   `[ai-spend-brake] AI spend brake tripped …` in Cloud Run, if a log-based alert is
   ever preferred.
+- **AI spend at 50% and 80% of the day's limit.** An error-level Sentry exception named
+  `AiSpendWarning`, one new issue per level and UTC day
+  (`['ai-spend-warning', <day>, <percent>]`), so the same alert rule covers it. Act on
+  it before the limit: raise it, or lower the single-call rollout in the admin console.
 
 ## Cost
 

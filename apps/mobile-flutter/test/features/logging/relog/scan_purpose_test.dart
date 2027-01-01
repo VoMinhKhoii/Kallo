@@ -27,10 +27,6 @@ void main() {
       expect(barcodePickLabel(fullProduct, 75), 'Acecook Hảo Hảo (75g)');
     });
 
-    test('falls back to the bare name when there is no brand', () {
-      expect(barcodePickLabel(bareProduct, 100), 'Mystery snack (100g)');
-    });
-
     test('keeps a part serving as printed, a whole one without ".0"', () {
       expect(barcodePickLabel(bareProduct, 12.5), 'Mystery snack (12.5g)');
       expect(barcodePickLabel(bareProduct, 100.0), 'Mystery snack (100g)');

@@ -71,7 +71,7 @@ export function PrecisePersistedMealCard({
         message={meal.rawInput}
       >
         {isFractional && (
-          <span className="rounded-full bg-kallo-hover px-2 py-0.5 font-medium font-sans-display text-[10px] text-kallo-text">
+          <span className="rounded-full bg-kallo-hover px-2 py-0.5 font-medium font-sans-display text-eyebrow desk:text-xs text-kallo-text">
             {t('portionChip', { portion: portionText })}
           </span>
         )}

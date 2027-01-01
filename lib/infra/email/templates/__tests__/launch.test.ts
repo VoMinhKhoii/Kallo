@@ -113,7 +113,9 @@ describe('launch emails', () => {
       expect(email.html).toContain(
         'class="cta" style="background-color:#141413;border-radius:12px"'
       );
-      expect(email.html).toMatch(/font:600 16px\/22px[^"]*color:#ffffff/);
+      expect(email.html).toMatch(
+        /font-family:-apple-system,[^"]*font-size:17px[^"]*color:#ffffff/
+      );
       expect(email.html).toContain('.cta{background-color:#fefbf6!important}');
       expect(email.html).not.toMatch(/#695e4e|#c9a87c|<h1/);
       const [closing, team] =
@@ -163,16 +165,43 @@ describe('launch emails', () => {
 
   it('explains the weekly draw in two steps', () => {
     const en = launchWelcomeEmail('en', { luckyNumber: 42 }).text;
-    expect(en).toContain('5 winning numbers');
+    expect(en).toContain('Every week, we’ll announce 5 winning numbers. ');
     expect(en).toContain(
-      '1. Find our giveaway post on Facebook, Instagram or Threads and comment with the lucky number from this email.'
+      '1. Comment the lucky number from this email on any Kallo launch post on LinkedIn ('
     );
     expect(en).toContain('screenshot of this email and the email address');
     expect(en).toContain('30 more days of Kallo Premium');
     const vi = launchWelcomeEmail('vi', { luckyNumber: 42 }).text;
     expect(vi).toContain('5 con số trúng thưởng');
-    expect(vi).toContain('1. Tìm bài đăng quay số của Kallo');
+    expect(vi).toContain('1. Bình luận con số may mắn trong email này');
     expect(vi).toContain('30 ngày Kallo Premium miễn phí');
+  });
+
+  it('links each platform in the HTML and spells the link out in plain text', () => {
+    const shared = {
+      LinkedIn: 'https://www.linkedin.com/company/kallo-fit/',
+      X: 'https://x.com/vmkhoiii',
+      Instagram: 'https://www.instagram.com/kallo.fit/',
+      Facebook: 'https://www.facebook.com/profile.php?id=61598276939892',
+    };
+    const links = {
+      en: { ...shared, Threads: 'https://www.threads.com/@mkhoi.prv' },
+      vi: { ...shared, Threads: 'https://www.threads.com/@kallo.fit' },
+    };
+    for (const locale of LOCALES) {
+      const email = launchWelcomeEmail(locale, { luckyNumber: 42 });
+      const doc = new DOMParser().parseFromString(email.html, 'text/html');
+      const found = Object.fromEntries(
+        [...doc.querySelectorAll('.copy ol a')].map((a) => [
+          a.textContent,
+          a.getAttribute('href'),
+        ])
+      );
+      expect(found).toEqual(links[locale]);
+      for (const [name, url] of Object.entries(links[locale])) {
+        expect(email.text).toContain(`${name} (${url})`);
+      }
+    }
   });
 
   it('keeps the two numbered steps and omits the save-email reminder', () => {
@@ -182,7 +211,9 @@ describe('launch emails', () => {
       const steps = doc.querySelectorAll('.copy ol > li');
       expect(steps).toHaveLength(2);
       steps.forEach((step, index) => {
-        expect(email.text).toContain(`${index + 1}. ${step.textContent}`);
+        expect(email.text.replace(/ \(https:[^)]+\)/g, '')).toContain(
+          `${index + 1}. ${step.textContent}`
+        );
       });
       for (const part of [email.html, email.text]) {
         expect(part).not.toMatch(

@@ -4,10 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../../../services/billing/entitlement_state.dart';
 import '../../../../../../services/billing/feature_lock.dart';
-import '../../../../../../shared/widgets/badges/premium_chip.dart';
 import '../../../../../../shared/widgets/form/segmented/segmented_strip.dart';
 import '../../../../../../shared/widgets/form/segmented/segmented_tone.dart';
-import '../../../../../../theme/kallo_theme.dart';
 
 /// Which side of the package the camera is pointed at.
 enum ScanType { barcode, label }
@@ -18,9 +16,7 @@ enum ScanType { barcode, label }
 /// what the user is pointing at.
 ///
 /// Nutrition label is Premium: while the plan lacks `label_scan` a tap opens
-/// the paywall instead of switching, and the Premium chip sits just past the
-/// strip, beside that segment — inside it, the equal-width segments would
-/// outgrow the screen and shrink both labels.
+/// the paywall instead of switching.
 class ScanModeChip extends ConsumerWidget {
   const ScanModeChip({super.key, required this.value, required this.onChange});
 
@@ -30,7 +26,7 @@ class ScanModeChip extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final labelGate = premiumGate(ref, PremiumFeature.labelScan);
-    final strip = SegmentedStrip(
+    return SegmentedStrip(
       tone: SegmentedStripTone.overPhoto,
       activeIndex: value.index,
       options: [
@@ -51,15 +47,6 @@ class ScanModeChip extends ConsumerWidget {
           onChange(type);
         }
       },
-    );
-    if (!labelGate.locked) return strip;
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Flexible(child: strip),
-        const SizedBox(width: KalloSpacing.sp2),
-        const PremiumChip(),
-      ],
     );
   }
 }

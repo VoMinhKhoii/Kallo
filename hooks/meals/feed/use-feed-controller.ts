@@ -91,8 +91,10 @@ export function useFeedController(args: {
     hiddenMealIds,
   });
 
-  const confirmMeal = useConfirmMeal(profile.userId, (analysisId) => {
-    setMessages((prev) => prev.filter((m) => m.analysisId !== analysisId));
+  const confirmMeal = useConfirmMeal(profile.userId, {
+    removeDraft: (analysisId) => {
+      setMessages((prev) => prev.filter((m) => m.analysisId !== analysisId));
+    },
   });
   const saveManualMeal = useSaveManualMeal(profile.userId);
 

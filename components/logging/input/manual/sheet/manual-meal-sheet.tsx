@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { ManualMealTotals } from '@/components/logging/input/manual/manual-meal-totals';
 import { ResponsiveSheetHeader } from '@/components/shared/responsive-sheet-header';
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
+import { preventComposingEscape } from '@/lib/core/ui/input-composition';
 import type { ManualSheetItem } from '@/lib/domain/logging/manual-display';
 import {
   ingredientName,
@@ -83,7 +84,8 @@ export function ManualMealSheet({
     >
       <DrawerContent
         aria-describedby={undefined}
-        className="max-h-[90dvh] rounded-t-[34px] border-kallo-border border-t bg-kallo-track font-sans-display text-kallo-text data-[vaul-drawer-direction=bottom]:max-h-[90dvh] data-[vaul-drawer-direction=bottom]:rounded-t-[34px] [&>div:first-child]:hidden"
+        onEscapeKeyDown={preventComposingEscape}
+        className="max-h-[90dvh] rounded-t-[34px] border-kallo-border border-t bg-kallo-track mx-auto w-full sm:max-w-lg font-sans-display text-kallo-text data-[vaul-drawer-direction=bottom]:max-h-[90dvh] data-[vaul-drawer-direction=bottom]:rounded-t-[34px] [&>div:first-child]:hidden"
       >
         <DrawerTitle className="sr-only">{t('title')}</DrawerTitle>
         {/* The grabber is drawn over the header, as on iOS: vaul's own handle
@@ -98,7 +100,7 @@ export function ManualMealSheet({
         />
         <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-6">
           <label className="block">
-            <span className="mx-1 mb-2 block text-[14px] text-kallo-text-muted">
+            <span className="mx-1 mb-2 block text-sm text-kallo-text-muted">
               {t('mealName')}
             </span>
             <input
@@ -114,7 +116,7 @@ export function ManualMealSheet({
                     )
                   : t('mealNameEmpty')
               }
-              className="h-[52px] w-full truncate rounded-full bg-card px-[18px] text-[16px] text-kallo-text outline-none placeholder:text-kallo-text-muted"
+              className="h-[52px] w-full truncate rounded-full bg-card px-[18px] text-base text-kallo-text outline-none placeholder:text-kallo-text-muted"
             />
           </label>
           <div className="mt-3">
@@ -130,7 +132,7 @@ export function ManualMealSheet({
         <div className="shrink-0 px-4 pt-2 pb-[max(env(safe-area-inset-bottom),1rem)]">
           <p
             role="status"
-            className="mx-1 mb-2 text-center text-[14px] text-kallo-error empty:hidden"
+            className="mx-1 mb-2 text-center text-sm text-kallo-error empty:hidden"
           >
             {unconfirmed ? t('saveUnconfirmed') : null}
           </p>
@@ -138,7 +140,7 @@ export function ManualMealSheet({
             type="button"
             disabled={saving || meal.items.length === 0}
             onClick={save}
-            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-kallo-hover font-semibold text-[16px] text-kallo-text transition-colors hover:bg-kallo-border disabled:opacity-55"
+            className="flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-kallo-hover font-semibold text-base text-kallo-text transition-colors hover:bg-kallo-border disabled:opacity-55"
           >
             {saving && <Loader2 className="size-icon-inline animate-spin" />}
             {t('save')}

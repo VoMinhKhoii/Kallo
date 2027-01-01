@@ -21,7 +21,10 @@ import {
 } from '@/components/privacy/ai-consent-provider';
 import { AiConsentRow } from '@/components/settings/privacy/ai-consent-row';
 import type { AiConsentGate } from '@/lib/domain/privacy/consent-gate';
-import type { AiConsentStatus } from '@/lib/domain/privacy/consent-status';
+import {
+  AI_CONSENT_TEXT_DATE,
+  type AiConsentStatus,
+} from '@/lib/domain/privacy/consent-status';
 
 const holder: { gate: AiConsentGate | null } = { gate: null };
 
@@ -99,7 +102,7 @@ describe('AiConsentRow — switching off', () => {
   it('restores the switch with a red line, not a toast, when the server still has it on', async () => {
     setAiProcessingConsent.mockRejectedValueOnce(new Error('rejected'));
     readAiProcessingConsent.mockResolvedValueOnce({
-      aiProcessingConsentedAt: '2026-12-10T03:00:00.000Z',
+      aiProcessingConsentedAt: AI_CONSENT_TEXT_DATE.toISOString(),
     });
     const toggle = renderRow('current');
 
@@ -158,7 +161,7 @@ describe('AiConsentRow — switching off', () => {
 describe('AiConsentRow — switching on', () => {
   it('opens the full notice and writes nothing until Continue', async () => {
     setAiProcessingConsent.mockResolvedValue({
-      aiProcessingConsentedAt: '2026-12-17T03:00:00.000Z',
+      aiProcessingConsentedAt: AI_CONSENT_TEXT_DATE.toISOString(),
     });
     const toggle = renderRow('none');
 

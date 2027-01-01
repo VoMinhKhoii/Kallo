@@ -193,6 +193,7 @@
       "macros": "Theo dõi macro",
       "micros": "Phân tích vi chất (7 ngày/30 ngày/90 ngày)",
       "textLogging": "Mô tả bữa ăn bằng lời của bạn",
+      "voiceLogging": "Mô tả bữa ăn bằng giọng nói",
       "visualEdit": "Chỉnh trực quan",
       "relog": "Ghi lại bữa đã ăn",
       "cheatMeal": "Chế độ bữa xả",
@@ -201,7 +202,7 @@
       "payOnce": "Trả một lần thay vì thuê bao",
       "futureUpdates": "Bao gồm mọi bản cập nhật sau này"
     },
-    "offerNote": "Tài khoản mới được tặng 7 ngày Premium đầu tiên.",
+    "offerNote": "Tài khoản mới được tặng 7 ngày Premium đầu tiên, trừ tính năng giọng nói.",
     "period": {
       "monthly": "Hàng tháng",
       "yearly": "Hàng năm"

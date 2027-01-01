@@ -21,6 +21,29 @@ Tests sit in a `__tests__/` folder next to the code they cover.
 The AI evals are in "AI evals" on the team's Google Drive, because this repo is
 public. Its README says how to run them.
 
+## Trace a meal locally
+
+Use synthetic examples only. Each meal makes paid calls through the same
+precise analysis as the food-page capture. It runs outside the HTTP route and
+its spend limit. Set up the development database, provider and local card index
+as for that capture. Keep input and traces under the ignored `.cache/` directory.
+
+Save an array such as `[{"id":"rice","text":"one bowl of rice","locale":"en"}]`
+in `.cache/meals.json`. Use `en` or `vi` and distinct IDs of up to 80 ASCII
+letters, digits, underscores or hyphens, starting with a letter or digit.
+
+```sh
+CARD_INDEX_URI="file://$PWD/.cache/card-index" bun --env-file=.env.local --conditions=react-server scripts/dev/trace-meal.ts .cache/meals.json .cache/traces
+```
+
+Each JSON file records the meal, default US or Vietnamese profile, response,
+hold and diagnostics. In `summary.md`, compare the final grams and calories
+with the candidate rows. The grounded reader also reports the portion source
+and gross grams before inedible parts are removed and the hold is applied.
+The single-call reader leaves the portion source as `not reported`.
+A question mark means missing nutrition. Failed and unresolved meals still get
+traces and cause a nonzero exit. Use a new directory to keep an earlier run.
+
 ## KPI rollups
 
 `bench/eval-kpis.sql` contains manually-run KPI rollups over `pipeline_runs`

@@ -854,7 +854,7 @@ describe('ScanDialog — Premium', () => {
   it('a free account meets the paywall on the label mode and Enter manually', async () => {
     h.locked = true;
     const { user, onOpenChange } = open();
-    expect(screen.getByText('Premium')).toBeVisible();
+    expect(screen.queryByText('Premium')).not.toBeInTheDocument();
     await user.click(screen.getByRole('tab', { name: /Nutrition/ }));
     expect(onOpenChange).toHaveBeenCalledWith(false);
     expect(h.openPaywall).toHaveBeenCalledOnce();
@@ -866,7 +866,7 @@ describe('ScanDialog — Premium', () => {
 });
 
 describe('ScanDialog — no match on a free plan', () => {
-  it('keeps the code, makes Scan again primary and locks the rest', async () => {
+  it('keeps the code, makes Scan again primary and marks nothing as Premium', async () => {
     h.locked = true;
     vi.mocked(searchBarcodeAction).mockResolvedValue({
       success: false,
@@ -883,6 +883,7 @@ describe('ScanDialog — no match on a free plan', () => {
       'Scan label',
       'Scan again',
     ]);
+    expect(document.querySelector('.lucide-lock')).toBeNull();
     expect(toast.error).not.toHaveBeenCalled();
 
     await user.click(screen.getByRole('button', { name: 'Scan label' }));

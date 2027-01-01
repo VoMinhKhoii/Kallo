@@ -12,6 +12,7 @@ class ComposerRoundButton extends StatefulWidget {
     required this.child,
     this.value,
     this.expanded,
+    this.quiet = false,
   });
 
   static const double disc = 36;
@@ -19,6 +20,7 @@ class ComposerRoundButton extends StatefulWidget {
   final String label;
   final String? value;
   final bool? expanded;
+  final bool quiet;
   final VoidCallback? onTap;
   final Widget child;
 
@@ -32,6 +34,11 @@ class _ComposerRoundButtonState extends State<ComposerRoundButton> {
   static void _swallow() {}
 
   bool _pressed = false;
+
+  Color? get _fill {
+    if (!widget.quiet) return KalloColors.track;
+    return _pressed ? KalloColors.hover : null;
+  }
 
   void _press(bool pressed) {
     if (_pressed != pressed) setState(() => _pressed = pressed);
@@ -64,7 +71,7 @@ class _ComposerRoundButtonState extends State<ComposerRoundButton> {
                   dimension: ComposerRoundButton.disc,
                   child: DecoratedBox(
                     decoration: BoxDecoration(
-                      color: KalloColors.track,
+                      color: _fill,
                       shape: BoxShape.circle,
                     ),
                     child: widget.child,

@@ -56,7 +56,7 @@ export function ManualSearchPage({
   const results = data ?? [];
 
   const message = (text: string) => (
-    <p className="py-6 text-center text-[14px] text-kallo-text-muted">{text}</p>
+    <p className="py-6 text-center text-sm text-kallo-text-muted">{text}</p>
   );
 
   return (
@@ -88,7 +88,7 @@ export function ManualSearchPage({
             placeholder={t('sheetSearchPlaceholder')}
             value={query}
             onChange={(event) => onQuery(event.target.value)}
-            className="min-w-0 flex-1 bg-transparent text-[16px] text-kallo-text outline-none placeholder:text-kallo-text-muted [&::-webkit-search-cancel-button]:hidden"
+            className="min-w-0 flex-1 bg-transparent text-base text-kallo-text outline-none placeholder:text-kallo-text-muted [&::-webkit-search-cancel-button]:hidden"
           />
           {query && (
             <button
@@ -103,7 +103,7 @@ export function ManualSearchPage({
         </label>
       </div>
       <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-[max(env(safe-area-inset-bottom),1rem)]">
-        <div className="mx-1 mt-4 mb-2 flex items-baseline justify-between gap-3 text-[14px] text-kallo-text-muted">
+        <div className="mx-1 mt-4 mb-2 flex items-baseline justify-between gap-3 text-sm text-kallo-text-muted">
           <span className="truncate">
             {shownQuery ? t('resultsFor', { query: shownQuery }) : t('recent')}
           </span>

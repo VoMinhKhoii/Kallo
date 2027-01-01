@@ -98,7 +98,6 @@ class _CheatRecentsPickerState extends ConsumerState<CheatRecentsPicker> {
         if (matches.isEmpty) return const SizedBox.shrink();
         return PickerBand(
           title: 'logging.cheatRepeat.title'.tr(),
-          locked: gate.locked,
           onDismiss: () => setState(() => _dismissed = true),
           body: ListView(
             shrinkWrap: true,

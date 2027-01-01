@@ -3,6 +3,7 @@
 import { useTranslations } from 'next-intl';
 import type { ReactNode } from 'react';
 import { useState } from 'react';
+import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { ResponsiveModal } from '@/components/shared/responsive-modal';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { CircleList } from './invite/circle-list';
@@ -39,6 +40,7 @@ export function AddFriendDialog({
 }: AddFriendDialogProps) {
   const t = useTranslations('groups.invite');
   const tGroup = useTranslations('groups.createGroup');
+  const { requirePremium } = usePremiumGuard();
   const [internalOpen, setInternalOpen] = useState(false);
   const [tab, setTab] = useState<DialogTab>(defaultTab);
 
@@ -54,6 +56,14 @@ export function AddFriendDialog({
     else setInternalOpen(next);
   }
 
+  function selectTab(next: DialogTab) {
+    if (next === 'group' && !requirePremium('unlimited_circle')) {
+      handleOpenChange(false);
+      return;
+    }
+    setTab(next);
+  }
+
   return (
     <ResponsiveModal
       open={open}
@@ -65,18 +75,19 @@ export function AddFriendDialog({
       <Tabs
         className="gap-4 font-sans-display"
         value={tab}
-        onValueChange={(value) => setTab(value as DialogTab)}
+        activationMode="manual"
+        onValueChange={(value) => selectTab(value as DialogTab)}
       >
         <TabsList className="w-full shrink-0 rounded-xl bg-kallo-track p-1 group-data-[orientation=horizontal]/tabs:h-11">
           <TabsTrigger
             value="friend"
-            className="flex-1 rounded-lg py-1.5 font-medium font-sans-display text-[13px] text-kallo-text-muted transition-colors data-[state=active]:text-kallo-text data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-kallo-border"
+            className="flex-1 rounded-lg py-1.5 font-medium font-sans-display text-detail text-kallo-text-muted transition-colors data-[state=active]:text-kallo-text data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-kallo-border"
           >
             {t('tabAddFriend')}
           </TabsTrigger>
           <TabsTrigger
             value="group"
-            className="flex-1 rounded-lg py-1.5 font-medium font-sans-display text-[13px] text-kallo-text-muted transition-colors data-[state=active]:text-kallo-text data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-kallo-border"
+            className="flex-1 rounded-lg py-1.5 font-medium font-sans-display text-detail text-kallo-text-muted transition-colors data-[state=active]:text-kallo-text data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-kallo-border"
           >
             {t('tabCreateGroup')}
           </TabsTrigger>

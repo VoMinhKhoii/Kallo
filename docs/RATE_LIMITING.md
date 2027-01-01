@@ -89,6 +89,7 @@ code.
 | `accountExport` (**one at a time**, shared by web and mobile) | user | — / — / 5 | **closed** |
 | `analyzeMeal` (typed meals + cheat mode; **one at a time**) | user | — / — / 30 | **closed** |
 | `analyzeMealClarify` (a cheat-mode clarify answer, not one of the 30) | user | — / — / 30 | **closed** |
+| `voice` (dictation, **one at a time**) | user | 5 / — / 30 | **closed** |
 | `labelOcr` (**one at a time**) | user | 5 / 30 / 100 | **closed** |
 | `relogCandidates` (**two at a time**) | user | 60 / 900 / 5000 | degraded |
 | `relogWrite` (stage + instant save share it; **one at a time**) | user | 12 / 120 / 500 | degraded |
@@ -380,6 +381,7 @@ the server reading or parsing a byte. `handleRouteError` also maps any stray
 | `POST /api/v1/waitlist` | 8 KB, read before the limiters (an in-memory refusal is cheaper than a limiter round trip) | app envelope, via `handleRouteError` |
 | `POST /api/csp-report` | 32 KB | app envelope, via `handleRouteError` |
 | Protected `/api/v1` JSON routes and `/api/analyze-meal`, via `readJsonBody` | 64 KB | app envelope, via `handleRouteError` / `serializeError` |
+| `POST /api/v1/logging/voice` | `VOICE_BODY_BYTES` (640,000 PCM bytes, Base64 framing plus 512 bytes), 256 bytes for `DELETE` | app envelope via `handleRouteError` |
 | `POST /api/v1/nutrition-label/scan` | `ceil(OCR_MAX_IMAGE_BYTES × 4/3) + 4 KB` (base64 inflation + JSON framing), derived from the image cap so the two cannot drift | app envelope, via `mapNutritionLabelError`'s pass-through → `handleRouteError` |
 | RevenueCat + Supabase auth-hook webhooks | unchanged | `readBoundedWebhookBody`, now a thin adapter over the same reader, still throwing `WebhookPayloadTooLargeError` so each handler answers in its provider's shape |
 
@@ -425,6 +427,7 @@ except invite lookup (IP) and the two global budgets.
 | Route / action | Policies | Key | Refusal, and what the client sees |
 |---|---|---|---|
 | `GET /api/v1/account` + `exportMyDataAction` | `accountExport` (5 per UTC day, one in flight) | `user` | Route → **429** `RATE_LIMITED` + `Retry-After` (5 s for an in-flight export, otherwise time until UTC midnight). The direct web action returns the same error envelope and `retryAfterSeconds`; both clients show localized export retry copy. Limiter unavailable → **503**, no export starts. `DELETE` on this route remains a separate erasure action. |
+| `POST /api/v1/logging/voice` | `voice` and spend brake before reading audio, 90 s lease, 15 s provider deadline | `user` | **429** on limit, **503** on limiter failure. No paid call for malformed or silent audio. Access checks and sample deletion never consume the allowance. |
 | `POST /api/v1/nutrition-label/scan` + `scanNutritionLabelAction` (via `withOcrGuard`) | `labelOcr` (5/min, 30/hr, 100/day, one at a time) **then**, immediately before the Gemini call, `ocrGlobalDaily` and the AI spend brake | `user`, then `global:'ocr'` | Per-user/concurrency block → **429** + `Retry-After`, and it spends nothing app-wide. Global budget exhausted → **429**; its limiter down (fail-closed) → **503** `RATE_LIMITER_UNAVAILABLE` + `Retry-After: 10`. An oversized body → **413** `PAYLOAD_TOO_LARGE`. All pass through `mapNutritionLabelError` untouched; the web action folds them to the `rate_limited` / `server_error` codes. |
 | `sendChatGroupMessage` (`POST /api/v1/chat-groups/{groupId}/messages`) | `chatMessageSend`, charged before any database read | `user` (actor) | Route → **429** + `Retry-After` via `handleRouteError`. Placed after `requireGroupAccess` it bounded neither the membership lookup nor the circle-quota read, so bogus group ids drove unlimited reads on a two-connection pool. |
 | `createShareReplyAction` (`POST /api/v1/groups/shares/reply`) | `shareReply` | `user` (actor) | same |
@@ -518,17 +521,19 @@ and caps what one instance can push at the limiter.
 
 ## The AI spend brake
 
-A **$10 per UTC day** ceiling on what the whole app spends on AI, across every
-paid path. A normal day costs well under $1 (about $0.005 a meal), so it only
-trips on an attack or a bug; when it does, every AI call is refused until the
-next UTC day and the owner is alerted. Code: `lib/infra/rate-limit/limiter/lease/`
+A **$50 per UTC day** ceiling on what the whole app spends on AI, across every
+paid path. The owner set it for launch on 2026-12-24; it was $10. A meal costs
+about $0.010 on the single call and $0.005 on the grounded pipeline, so $50 is
+roughly 4,900 to 10,000 meals. A busy day can reach it, not only an attack or a
+bug; when it does, every AI call is refused until the next UTC day. The owner is
+warned at 50% and 80% and alerted when it trips. Code: `lib/infra/rate-limit/limiter/lease/`
 (`acquireSpendLease`, limits in `spend-limits.ts`) and `lib/ai/cost/ai-spend.ts`
 (`createAiSpend`). SQL: the 11-argument `rate_limit_consume`,
 `rate_limit_release`, table `ai_spend_days` (`docs/DATABASE.md`).
 
 **Reserve, run metered, settle.** Before a call, `rate_limit_consume` books the
 kind's estimate against the day's spend, refusing if the booking would cross
-$10. The work then runs inside an `AsyncLocalStorage` meter
+the limit. The work then runs inside an `AsyncLocalStorage` meter
 (`lib/ai/cost/spend-meter.ts`) that the provider layer feeds on **every** model
 attempt — Gemini streaming and non-streaming, Claude, retries, Claude's Gemini
 fallback — so no pipeline stage can spend money the brake does not see. When the
@@ -537,6 +542,7 @@ work ends, `rate_limit_release` swaps the estimate for the metered cost.
 | Kind | Path | Reserved | Settled by |
 |---|---|---|---|
 | `meal` | `POST /api/analyze-meal` (typed meals, cheat mode; dish rescue and chunked Call 2 run inside it) | $0.03 | the stream's guard release (close or client abort) |
+| `voice` | `POST /api/v1/logging/voice` after paid and AI consent checks | $0.005 | route `finally`, using Vertex usage or the estimate for an unpriced attempt |
 | `labelOcr` | `withOcrGuard` (REST scan + web action), reserved inside `chargeGlobal` right before the provider call | $0.02 | `withOcrGuard`'s `finally` |
 
 Rules that keep the count honest:
@@ -582,6 +588,16 @@ the fingerprint `['ai-spend-brake', <day>]` — a new Sentry issue per day, so
 the project's new-issue alert fires every time, not once ever. Every refusal is
 also a `rate_limit_events` row (`route = 'ai:spend:<kind>'`, `reason =
 'budget'`), and `ai_spend_days.first_blocked_at` records the first one.
+
+**The warnings.** `warnOnSpendLevel` (`lease/spend-alerts.ts`) sends the same
+kind of report, named `AiSpendWarning`, once the day's spend reaches 50% and
+again at 80% (`aiSpendWarningPercents`). The fingerprint is
+`['ai-spend-warning', <day>, <percent>]`, so each level is one new Sentry issue
+a day. The spend is what the consume statement saw before its own reservation:
+the subquery reads the statement's snapshot, so a warning can come one
+reservation late. It includes the estimates of calls still running. A new
+instance reports only the highest level already passed. App Review spend is
+counted but never triggers a warning itself.
 
 ```sql
 -- Today's spend, and whether the brake has tripped.

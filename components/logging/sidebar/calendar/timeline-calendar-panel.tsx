@@ -170,7 +170,7 @@ const CALENDAR_CLASS_NAMES = {
   month_grid: 'w-full border-collapse',
   weekdays: 'flex justify-between',
   weekday:
-    'w-[46px] select-none pb-1 font-medium font-sans-display text-[12px] text-kallo-text-muted',
+    'w-[46px] select-none pb-1 font-medium font-sans-display text-xs leading-normal text-kallo-text-muted',
   week: 'mt-2 flex w-full justify-between',
   // Fixed, so the cell a hidden outside day leaves behind still holds its
   // column — a collapsed empty cell would slide the rest of the row left.

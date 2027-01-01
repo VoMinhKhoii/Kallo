@@ -1,7 +1,7 @@
 ---
 title: Dữ liệu của bạn
 description: Kallo lưu gì, gửi gì cho mô hình AI, và cách bạn lấy lại hoặc xóa đi.
-lastUpdated: '2026-12-09'
+lastUpdated: '2026-12-29'
 ---
 
 Đây là bản tóm tắt dễ đọc. Bản đầy đủ, có tính pháp lý, nằm ở
@@ -25,11 +25,21 @@ lastUpdated: '2026-12-09'
   sau khi đã xóa thông tin vị trí và thông tin máy ảnh. Chỉ bạn và đội ngũ Kallo
   xem được, để kiểm tra và cải thiện việc đọc nhãn; chúng được giữ
   đến khi bạn xóa tài khoản.
+- **Nhập bằng giọng nói** — mặc định Kallo bỏ bản ghi sau khi chuyển thành chữ.
+  Nếu đã đủ 18 tuổi, bạn có thể chọn cho đội ngũ Kallo đối chiếu một bản ghi
+  với văn bản ban đầu trong tối đa bảy ngày. Mẫu mới bạn chia sẻ sẽ thay thế
+  mẫu trước. Xóa mẫu ở **Cài đặt → Quyền riêng tư** trên web hoặc **Cài đặt →
+  Tùy chỉnh** trong ứng dụng. Nhật ký bữa ăn vẫn được giữ nguyên.
 - **Trạng thái thanh toán** — không bao giờ có số thẻ.
 
 ## Cái gì thực sự được gửi cho mô hình AI
 
 Đây là câu hỏi đáng hỏi nhất, và câu trả lời cụ thể hơn bạn tưởng.
+
+Khi bạn nhấn **dấu tích** để chuyển thành chữ, Kallo gửi bản ghi và thiết lập ngôn ngữ tới
+Gemini Transcribe 1 của Google trên Vertex AI tại Hoa Kỳ. Google có thể lưu dữ
+liệu để phát hiện hành vi lạm dụng. Bạn có thể kiểm tra và sửa nội dung
+trong bản nháp. Chỉ phần chữ bạn gửi để phân tích mới được xử lý như mô tả bạn gõ.
 
 Khi bạn yêu cầu phân tích một bữa ăn, mô hình chỉ nhận:
 
@@ -45,7 +55,7 @@ ngũ Kallo xem được, cho tới khi bạn
 xóa tài khoản. Khi bạn đã đồng ý cho dùng AI, chữ bạn gõ khi tìm nguyên liệu
 cũng có thể được gửi tới mô hình nhúng của Google để tìm nguyên liệu tương tự;
 nếu chưa, tìm kiếm chỉ dùng cách so khớp chữ của riêng Kallo. Kallo hỏi ý bạn
-trước lần đầu phân tích bằng AI hoặc quét nhãn.
+trước lần đầu phân tích bằng AI, nhập bằng giọng nói hoặc quét nhãn.
 
 Mô hình **không** nhận: cân nặng, chiều cao, tuổi, giới tính, mục tiêu, mức độ
 quyết liệt, chỉ tiêu calo, email, tên, hay lịch sử bữa ăn của bạn.
@@ -101,6 +111,8 @@ gồm:
 - **Hoạt động trong ứng dụng** — các yêu cầu phân tích bữa ăn còn lưu (giữ
   khoảng một tuần), các phân tích chưa lưu, nguyên liệu mà cơ sở dữ liệu thực
   phẩm không khớp được, và sự kiện phân tích sản phẩm gắn với tài khoản.
+- **Mẫu ghi âm** — nếu mẫu bạn chia sẻ còn hạn lưu, bản sao có cả âm thanh ở
+  dạng WAV mã hóa Base64, văn bản, thông tin đồng ý và hạn lưu.
 - **Tệp** — ảnh đại diện bạn tải lên, ảnh chụp màn hình trong góp ý và ảnh nhãn
   dinh dưỡng bạn đã quét, được liệt kê theo vị trí lưu trữ. Bản thân hình ảnh không nằm trong tệp.
 

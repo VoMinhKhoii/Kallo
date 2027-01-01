@@ -41,7 +41,7 @@ export function AccountPanel({
       {email && (
         <SettingsGroup>
           <SettingsRow label={t('emailLabel')}>
-            <p className="text-[14px] text-kallo-text-muted">{email}</p>
+            <p className="text-sm text-kallo-text-muted">{email}</p>
           </SettingsRow>
         </SettingsGroup>
       )}

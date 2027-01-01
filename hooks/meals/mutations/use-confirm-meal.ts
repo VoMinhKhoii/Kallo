@@ -1,16 +1,19 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
 import { useSharingChoice } from '@/hooks/social/sharing/use-sharing-choice';
-import { confirmAndSaveMealAction } from '@/lib/actions/meals/confirm-and-save';
+import { confirmPendingMealAction } from '@/lib/actions/meals/confirm-and-save';
 import { relogCandidatesKeys } from '@/lib/domain/meals/query-keys';
 import {
   buildOptimisticMeal,
   type ConfirmMealVariables,
+  PendingMealUnavailable,
 } from '@/lib/domain/meals/save/optimistic-meal';
 import {
   applyOptimisticMeal,
   reconcileSavedMeal,
+  restoreMealSnapshots,
   rollbackOptimisticMeal,
   settleMealSave,
 } from '@/lib/domain/meals/save/save-choreography';
@@ -18,20 +21,32 @@ import { track } from '@/lib/infra/telemetry/analytics/track';
 
 export function useConfirmMeal(
   userId: string,
-  removeDraft?: (analysisId: string) => void
+  {
+    removeDraft,
+    inlineErrors,
+  }: {
+    removeDraft?: (analysisId: string) => void;
+    inlineErrors?: boolean;
+  } = {}
 ) {
   const queryClient = useQueryClient();
+  const t = useTranslations('logging.feedArea');
   const sharingChoice = useSharingChoice();
 
   return useMutation({
-    mutationFn: ({
+    mutationFn: async ({
       originDate: _originDate,
       parsedMeal: _parsedMeal,
       rawInput: _rawInput,
       loggedAt: _loggedAt,
       cheat: _cheat,
       ...input
-    }: ConfirmMealVariables) => confirmAndSaveMealAction(input),
+    }: ConfirmMealVariables) => {
+      const result = await confirmPendingMealAction(input);
+      if (result.meal === null)
+        throw new PendingMealUnavailable(t('estimateUnavailable'));
+      return result;
+    },
     onMutate: async (variables) => {
       await sharingChoice.ensure();
       removeDraft?.(variables.analysisId);
@@ -66,7 +81,9 @@ export function useConfirmMeal(
       );
     },
     onError: (error, _vars, context) =>
-      rollbackOptimisticMeal(queryClient, error, context),
+      inlineErrors
+        ? restoreMealSnapshots(queryClient, context)
+        : rollbackOptimisticMeal(queryClient, error, context),
     onSettled: (_data, error, variables) =>
       settleMealSave(queryClient, userId, variables.originDate, error, [
         ['recent-cheat-occasions'],

@@ -1,8 +1,16 @@
 // @vitest-environment jsdom
-import { act, cleanup, render, screen } from '@testing-library/react';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+  within,
+} from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { createRef, type RefObject, useState } from 'react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { ScanDialogProps } from '@/components/logging/input/scan/use-dialog';
 import type { IngredientSearchResult } from '@/lib/domain/logging/manual-logging';
 import type { MealInputHandle } from '@/lib/domain/logging/meal-input-handle';
 import type { InputMode } from '@/lib/domain/logging/types';
@@ -34,6 +42,26 @@ vi.mock('@/components/billing/premium-guard-provider', () => ({
     requirePremium: () => true,
     openPaywall: vi.fn(),
   }),
+}));
+
+vi.mock('@/components/logging/input/scan/dialog', () => ({
+  ScanDialog: ({
+    isOpen,
+    selectedDate,
+    onOpenChange,
+    onSuccess,
+  }: ScanDialogProps) =>
+    isOpen ? (
+      <button
+        type="button"
+        onClick={() => {
+          onSuccess();
+          onOpenChange(false);
+        }}
+      >
+        {selectedDate}
+      </button>
+    ) : null,
 }));
 
 const touch = vi.hoisted(() => ({ sheet: vi.fn(() => false) }));
@@ -88,6 +116,20 @@ it('shows the consent action only for the refused draft and keeps the field focu
   expect(input).toHaveFocus();
   expect(input).toHaveValue('Pho and tea');
   expect(onReview).not.toHaveBeenCalled();
+});
+
+it('reserves toast clearance for the docked Logging field alone', () => {
+  const quick = { draft: '', sendLabel: 'Send' };
+  const { container } = render(
+    <>
+      <MealInput userId="test-user" onSubmit={vi.fn()} quick={quick} />
+      <MealInput userId="test-user" onSubmit={vi.fn()} />
+      <MealInput userId="test-user" onSubmit={vi.fn()} quick={quick} />
+    </>
+  );
+  const fields = container.querySelectorAll('textarea[data-meal-input]');
+  expect(fields).toHaveLength(3);
+  expect([...container.querySelectorAll('#meal-input')]).toEqual([fields[1]]);
 });
 
 describe('MealInput localStorage persistence', () => {
@@ -379,5 +421,177 @@ describe('MealInput localStorage persistence', () => {
       );
       expect(ref.current?.getText()).toBe('chicken and rice, 1 egg');
     });
+  });
+});
+
+describe('MealInput controls', () => {
+  const modeButton = () =>
+    screen.getByRole('button', { name: 'modePicker.ariaLabel' });
+
+  it('keeps the empty field focused through a press on the microphone', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    render(
+      <MealInput
+        userId="test-user"
+        selectedDate="2026-09-08"
+        onBarcodeSuccess={vi.fn()}
+        onModeChange={vi.fn()}
+        onSubmit={vi.fn()}
+      />
+    );
+    const input = screen.getByRole('textbox');
+    expect(input).toHaveClass('placeholder-shown:pr-8');
+    expect(document.querySelector('.lucide-camera')).toBeNull();
+    await user.click(input);
+    const action = screen.getByRole('button', { name: 'open' });
+    expect(action).toHaveClass('size-11', 'bg-transparent');
+    expect(action).not.toHaveClass('bg-kallo-track');
+    expect(modeButton()).toHaveClass('bg-kallo-track');
+    await user.pointer({ target: action, keys: '[MouseLeft>]' });
+    expect(input).toHaveFocus();
+    expect(screen.getByRole('button', { name: 'submit' })).not.toHaveAttribute(
+      'inert'
+    );
+    await user.pointer({ target: document.body, keys: '[/MouseLeft]' });
+  });
+
+  it('keeps one field and one send control through focus, blur, edits and ref updates', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const ref = createRef<MealInputHandle>();
+    render(<ModeSwitchingInput inputRef={ref} />);
+    const input = screen.getByRole('textbox');
+    const send = screen.getByRole('button', { name: 'submit' });
+    const name = () => screen.queryByRole('button', { name: 'mode.normal' });
+
+    expect(input).toHaveAttribute('placeholder', 'composerPlaceholder');
+    expect(modeButton()).toHaveAttribute('aria-description', 'mode.normal');
+    expect(send).toHaveAttribute('inert');
+    expect(name()).toBeNull();
+    await user.click(input);
+    expect(name()).not.toBeNull();
+    expect(send).toBeDisabled();
+    expect(send).not.toHaveAttribute('inert');
+    await user.click(document.body);
+    expect(name()).toBeNull();
+    expect(send).toHaveAttribute('inert');
+
+    await user.type(input, 'phở bò');
+    await user.click(document.body);
+    expect(name()).not.toBeNull();
+    expect(send).toBeEnabled();
+    act(() => ref.current?.clear());
+    expect(send).toHaveAttribute('inert');
+    act(() => ref.current?.setText('bánh mì'));
+    expect(send).toBeEnabled();
+    expect(ref.current?.getTextarea()).toBe(input);
+    expect(input).toHaveValue('bánh mì');
+  });
+
+  it('leaves focus and the caret in the field while choosing a mode, and shows the example only when expanded', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const ref = createRef<MealInputHandle>();
+    render(<ModeSwitchingInput inputRef={ref} />);
+    const input = screen.getByRole('textbox') as HTMLTextAreaElement;
+    await user.type(input, 'cơm và cá');
+    input.setSelectionRange(3, 3);
+    await user.click(screen.getByRole('button', { name: 'mode.normal' }));
+    expect(input).toHaveFocus();
+    await user.click(within(screen.getByRole('menu')).getByText('mode.cheat'));
+    expect(input).toHaveFocus();
+    await user.click(screen.getByText('cheatIntensity.medium'));
+    expect(input).toHaveFocus();
+    expect(input.selectionStart).toBe(3);
+    expect(input).toHaveValue('cơm và cá');
+    expect(input).toHaveAttribute('placeholder', 'cheatPlaceholder');
+    expect(ref.current?.getTextarea()).toBe(input);
+    await user.clear(input);
+    await user.click(document.body);
+    expect(input).toHaveAttribute('placeholder', 'composerPlaceholder');
+    expect(modeButton()).toHaveAttribute(
+      'aria-description',
+      'mode.cheat cheatIntensity.medium'
+    );
+  });
+
+  it('offers scanning only in the mode picker and preserves the draft and date', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const onBarcodeSuccess = vi.fn();
+    const onModeChange = vi.fn();
+    const date = '2026-09-08';
+    render(
+      <MealInput
+        userId="test-user"
+        selectedDate={date}
+        onBarcodeSuccess={onBarcodeSuccess}
+        onModeChange={onModeChange}
+        onSubmit={vi.fn()}
+      />
+    );
+    const input = screen.getByRole('textbox');
+    await user.type(input, 'cơm bò');
+    expect(document.querySelector('.lucide-camera')).toBeNull();
+    await user.click(modeButton());
+    const menu = screen.getByRole('menu');
+    expect(
+      within(menu)
+        .getAllByRole('menuitemradio')
+        .map((row) => row.textContent)
+    ).toEqual([
+      'mode.normalmode.normalDescription',
+      'mode.cheatmode.cheatDescription',
+      'mode.manualmode.manualDescription',
+    ]);
+    await user.click(within(menu).getByText('mode.barcode'));
+    expect(screen.queryByRole('menu')).toBeNull();
+    await user.click(screen.getByRole('button', { name: date }));
+    expect(onBarcodeSuccess).toHaveBeenCalledOnce();
+    expect(screen.queryByText(date)).toBeNull();
+    expect(input).toHaveValue('cơm bò');
+    expect(onModeChange).not.toHaveBeenCalled();
+  });
+
+  it('shows Stop during analysis, then enables Send for staged content without text', async () => {
+    const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+    const props = {
+      userId: 'test-user',
+      onSubmit: vi.fn(),
+      onCancel: vi.fn(),
+      onModeChange: vi.fn(),
+      selectedDate: '2026-09-08',
+      onBarcodeSuccess: vi.fn(),
+    };
+    const view = render(<MealInput {...props} disabled />);
+    expect(screen.getByRole('textbox')).toBeDisabled();
+    expect(modeButton()).toBeDisabled();
+    await user.click(screen.getByRole('button', { name: 'stopAnalyzing' }));
+    expect(props.onCancel).toHaveBeenCalledOnce();
+    expect(props.onSubmit).not.toHaveBeenCalled();
+    view.rerender(<MealInput {...props} hasExternalContent />);
+    const send = screen.getByRole('button', { name: 'submit' });
+    expect(send).not.toHaveAttribute('inert');
+    await user.click(send);
+    expect(props.onSubmit).toHaveBeenCalledOnce();
+  });
+
+  it('lets composition, Shift+Enter and the relog picker handle Enter before normal submit', () => {
+    const onSubmit = vi.fn();
+    const onTextareaKeyDown = vi.fn(() => false);
+    render(
+      <MealInput
+        userId="test-user"
+        onSubmit={onSubmit}
+        onTextareaKeyDown={onTextareaKeyDown}
+      />
+    );
+    const input = screen.getByRole('textbox');
+    fireEvent.change(input, { target: { value: 'bún bò' } });
+    fireEvent.keyDown(input, { key: 'Enter', keyCode: 229 });
+    expect(onTextareaKeyDown).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Enter', shiftKey: true });
+    onTextareaKeyDown.mockReturnValueOnce(true);
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onSubmit).not.toHaveBeenCalled();
+    fireEvent.keyDown(input, { key: 'Enter' });
+    expect(onSubmit).toHaveBeenCalledOnce();
   });
 });

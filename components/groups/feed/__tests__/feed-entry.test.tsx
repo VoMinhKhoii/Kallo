@@ -1,7 +1,12 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
+import { fireEvent, render, screen } from '@testing-library/react';
 import { describe, expect, it, vi } from 'vitest';
 import type { CircleFeedEntry } from '@/lib/actions/groups/types';
+
+const { logMutate, requirePremium } = vi.hoisted(() => ({
+  logMutate: vi.fn(),
+  requirePremium: vi.fn(() => true),
+}));
 
 vi.mock('@/components/shared/profile-avatar', () => ({
   ProfileAvatar: () => null,
@@ -10,10 +15,10 @@ vi.mock('@/hooks/social/responses/use-toggle-reaction', () => ({
   useToggleReaction: () => ({ isPending: false, mutate: vi.fn() }),
 }));
 vi.mock('@/hooks/social/sharing/use-log-shared-meal', () => ({
-  useLogSharedMeal: () => ({ isPending: false, mutate: vi.fn() }),
+  useLogSharedMeal: () => ({ isPending: false, mutate: logMutate }),
 }));
 vi.mock('@/components/billing/premium-guard-provider', () => ({
-  usePremiumGuard: () => ({ requirePremium: () => true, locked: () => false }),
+  usePremiumGuard: () => ({ requirePremium, locked: () => true }),
 }));
 // The bar animates its segments in; the layout assertions below are about
 // where the bar sits, not how it arrives.
@@ -48,6 +53,16 @@ function entryFixture(overrides: Partial<CircleFeedEntry> = {}) {
 }
 
 describe('FeedEntry', () => {
+  it('shows no Premium chip on a locked copy and still asks for Premium', () => {
+    requirePremium.mockReturnValueOnce(false);
+    render(<FeedEntry entry={entryFixture()} />);
+
+    expect(screen.queryByText('premium.chip')).not.toBeInTheDocument();
+    fireEvent.click(screen.getByRole('button', { name: 'logCopy' }));
+    expect(requirePremium).toHaveBeenCalledWith('copy_split');
+    expect(logMutate).not.toHaveBeenCalled();
+  });
+
   it('reads the kcal figure as the legend row leads it — under the bar', () => {
     const { container } = render(<FeedEntry entry={entryFixture()} />);
 
@@ -153,16 +168,24 @@ describe('FeedEntry', () => {
     expect(heart.querySelector('svg')).toHaveAttribute('fill', 'none');
   });
 
-  it('uses a tinted filled glyph only for my reaction', () => {
-    render(
-      <FeedEntry
-        entry={entryFixture({ reactions: { count: 2, mine: true } })}
-      />
+  it('uses a tinted filled glyph only while my reaction is on', () => {
+    const post = (mine: boolean) => (
+      <FeedEntry entry={entryFixture({ reactions: { count: 2, mine } })} />
     );
+    const { rerender } = render(post(true));
     const heart = screen.getByRole('button', { name: 'heart 2' });
     expect(heart).toHaveAttribute('aria-pressed', 'true');
     expect(heart.querySelector('svg')).toHaveAttribute('fill', 'currentColor');
-    expect(heart.querySelector('svg')).toHaveClass('text-kallo-danger');
+    expect(heart.querySelector('svg')).toHaveClass(
+      'size-[20px]',
+      'text-kallo-danger'
+    );
+
+    rerender(post(false));
+    expect(heart).toHaveAttribute('aria-pressed', 'false');
+    expect(heart.querySelector('svg')).toHaveAttribute('fill', 'none');
+    expect(heart.querySelector('svg')).toHaveClass('size-[20px]');
+    expect(heart.querySelector('svg')).not.toHaveClass('text-kallo-danger');
   });
 
   it('hides the heart count on an unreacted post, like the reply glyph', () => {

@@ -52,11 +52,29 @@ describe('verifyUser', () => {
       id: 'u1',
       email: 'a@b.com',
       userMetadata: { avatar_url: 'https://x/a.png' },
-      createdAt: '2026-01-01T00:00:00.000Z',
+      startedAt: '2026-01-01T00:00:00.000Z',
       lastSignInAt: '2026-10-27T00:00:00.000Z',
     });
     expect(fake.execute).toHaveBeenCalledTimes(1);
     expect(signOut).not.toHaveBeenCalled();
+  });
+
+  it('starts an email account when its code is entered, not when it is sent', async () => {
+    token({ sub: 'u1', session_id: 's1' });
+    const fake = createFakeDb();
+    fake.queueExecute([
+      {
+        ...liveRow,
+        created_at: '2027-01-10T08:00:00Z',
+        email_confirmed_at: '2027-01-10T08:09:30Z',
+        last_sign_in_at: '2027-01-10T08:09:30Z',
+      },
+    ]);
+
+    expect(await verifyUser(supabase, fake.db)).toMatchObject({
+      startedAt: '2027-01-10T08:09:30.000Z',
+      lastSignInAt: '2027-01-10T08:09:30.000Z',
+    });
   });
 
   it('shares one session query between concurrent checks of the same session', async () => {

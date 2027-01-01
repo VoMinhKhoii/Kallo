@@ -1,6 +1,6 @@
 import type { AiConsentSubject } from '@/lib/domain/privacy/ai-consent';
 
-export const AI_CONSENT_TEXT_DATE = new Date('2026-12-09T00:00:00+07:00');
+export const AI_CONSENT_TEXT_DATE = new Date('2026-12-29T00:00:00+07:00');
 
 export type AiConsentStatus = 'none' | 'outdated' | 'current';
 

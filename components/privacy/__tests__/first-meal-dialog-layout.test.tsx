@@ -30,6 +30,7 @@ afterEach(cleanup);
 describe.each([
   [
     'AI consent',
+    'updated',
     () => (
       <AiConsentDialog
         notice={{ open: true, saving: false, failed: false, updated: true }}
@@ -40,6 +41,7 @@ describe.each([
   ],
   [
     'sharing choice',
+    'title',
     () => (
       <SharingChoiceDialog
         open
@@ -50,11 +52,11 @@ describe.each([
       />
     ),
   ],
-])('%s dialog at narrow widths', (_name, dialog) => {
+])('%s dialog at narrow widths', (_name, heading, dialog) => {
   it('lets the title take the full text width and wrap normally', () => {
     render(dialog());
     const content = screen.getByRole('alertdialog');
-    const title = screen.getByRole('heading', { name: 'title' });
+    const title = screen.getByRole('heading', { name: heading });
 
     expect(narrowingClasses(title, content)).toEqual([]);
     expect(title.parentElement?.className).toContain('text-left');

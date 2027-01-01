@@ -319,3 +319,23 @@ export type {
   RelogMealCandidate,
   RelogRef,
 } from '@/lib/domain/logging/relog/relog';
+
+export const VOICE_CONSENT = 'vertex-us-v1';
+export const VOICE_SAMPLE_RATE = 16000;
+export const VOICE_SECONDS = 20;
+export const VOICE_BYTES = VOICE_SAMPLE_RATE * 2 * VOICE_SECONDS;
+export const VOICE_BASE64_LENGTH = Math.ceil(VOICE_BYTES / 3) * 4;
+export const VOICE_BODY_BYTES = VOICE_BASE64_LENGTH + 512;
+
+export const voiceOwner = z.strictObject({ userId: z.uuid() });
+const voiceSession = voiceOwner.extend({ reviewEpoch: z.uuid().nullable() });
+export const voiceAccess = voiceSession.extend({ canShare: z.boolean() });
+export const voiceRequest = voiceSession.extend({
+  consent: z.literal(VOICE_CONSENT),
+  shareForReview: z.boolean(),
+  pcm: z.string().min(1).max(VOICE_BASE64_LENGTH),
+});
+export const voiceResult = z.object({
+  text: z.string().min(1).max(2000),
+  shared: z.boolean(),
+});

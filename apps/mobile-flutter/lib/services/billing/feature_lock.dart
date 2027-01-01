@@ -31,12 +31,11 @@ const String kFeatureLockedCode = 'feature_locked';
 /// error key (the scan sheets) lands in the same place as a raw catch site.
 void openPaywall(BuildContext context) => context.push('/paywall');
 
-/// Whether a Premium marker (`PremiumChip` / `PremiumDot`) should show for
-/// [feature] — [EntitlementState.showsLockFor] on the signed-in user's
-/// snapshot. False until the snapshot loads: a marker that flashed on for a
-/// premium user while the fetch was in flight would be a false claim, while a
-/// late marker for a free user costs nothing (the server's 402 still routes a
-/// tap to the paywall).
+/// Whether [feature] is locked — [EntitlementState.showsLockFor] on the
+/// signed-in user's snapshot. False until the snapshot loads: a lock that
+/// flashed on for a premium user while the fetch was in flight would be a false
+/// claim, while a late one for a free user costs nothing (the server's 402
+/// still routes a tap to the paywall).
 ///
 /// UX only, like the feature map it reads — it may hide a marker, never permit
 /// an action.
@@ -49,13 +48,19 @@ final premiumLockProvider = Provider.autoDispose.family<bool, String>((
   return snapshot?.showsLockFor(feature) ?? false;
 });
 
-/// One Premium feature's lock, read once at the top of a `build`: whether its
-/// marker shows, and what a tap on its affordance does.
+final voicePaywallProvider = Provider.autoDispose<bool>((ref) {
+  final userId = ref.watch(entitlementsUserIdProvider);
+  final plan = ref.watch(entitlementsProvider(userId)).valueOrNull;
+  return plan != null && plan.purchasesEnabled && !plan.hasPaidPremium;
+});
+
+/// One Premium feature's lock, read once at the top of a `build`: whether it is
+/// locked, and what a tap on its affordance does.
 @immutable
 class PremiumGate {
   const PremiumGate({required this.locked});
 
-  /// [premiumLockProvider] for the feature — show the Premium marker.
+  /// [premiumLockProvider] for the feature.
   final bool locked;
 
   /// The tap handler for the gated affordance: the paywall while [locked],

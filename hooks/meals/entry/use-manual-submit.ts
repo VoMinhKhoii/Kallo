@@ -26,7 +26,7 @@ export type ManualSave = (
 export function useManualSave(args: {
   saveManualMeal: ReturnType<typeof useSaveManualMeal>;
   selectedDate: string;
-  scrollToBottom: () => void;
+  scrollToBottom?: () => void;
 }): ManualSave {
   const { saveManualMeal, selectedDate, scrollToBottom } = args;
   const t = useTranslations('logging.feedArea');
@@ -62,7 +62,7 @@ export function useManualSave(args: {
           items,
           name: name.trim() || undefined,
         });
-        scrollToBottom();
+        scrollToBottom?.();
         await saving;
         if (retained.current === attempt) retained.current = null;
         toast.success(t('savedMeal'));

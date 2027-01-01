@@ -88,13 +88,9 @@ const nextConfig: NextConfig = {
           // browsers that predate it. Nothing frames our own pages: we embed
           // Paddle and Google Identity, never the reverse.
           { key: 'X-Frame-Options', value: 'DENY' },
-          // `camera=(self)`, not `()`: the OCR label scanner calls
-          // `getUserMedia` from our own page (hooks/meals/entry/
-          // use-ocr-camera.ts). Nothing uses the microphone or geolocation, and
-          // no embedded third party needs any of the three.
           {
             key: 'Permissions-Policy',
-            value: 'camera=(self), microphone=(), geolocation=()',
+            value: 'camera=(self), microphone=(self), geolocation=()',
           },
           // The ENFORCED Content-Security-Policy + its Reporting-Endpoints.
           // Static and nonce-free on purpose, and set here rather than in
@@ -112,6 +108,11 @@ const nextConfig: NextConfig = {
   },
   async redirects() {
     return [
+      {
+        source: '/vn/:path*',
+        destination: '/vi/:path*',
+        permanent: false,
+      },
       // Settings is a dialog over the app (`?settings=<page>`), not a route.
       // Keep old links (bookmarks, PWA shortcuts, the routed tabs before
       // that) opening it, over Today. Temporary: the URL contract may move.

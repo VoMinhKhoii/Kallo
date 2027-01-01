@@ -2,7 +2,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
-import '../../../../shared/widgets/badges/premium_chip.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../logic/logging_spacing.dart';
@@ -16,20 +15,11 @@ import 'picker_styles.dart';
 /// is an inline sibling in the dock, not an overlay: no barrier, no
 /// `PopScope`, nothing closes on a tap outside. The one other caller of
 /// `onDismiss` is `PickerCollapsed`, which nobody can tap.
-///
-/// With [locked] (the plan lacks the band's feature) a [PremiumChip] sits just
-/// left of the X.
 class PickerCloseRow extends StatelessWidget {
-  const PickerCloseRow({
-    super.key,
-    required this.onDismiss,
-    this.title,
-    this.locked = false,
-  });
+  const PickerCloseRow({super.key, required this.onDismiss, this.title});
 
   final VoidCallback onDismiss;
   final String? title;
-  final bool locked;
 
   @override
   Widget build(BuildContext context) {
@@ -53,7 +43,6 @@ class PickerCloseRow extends StatelessWidget {
                     ),
                   ),
         ),
-        if (locked) const PremiumChip(),
         _close(),
       ],
     );

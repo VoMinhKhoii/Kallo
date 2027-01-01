@@ -80,7 +80,7 @@ The lockfile resolves `lucide-react` to 1.56.0. There are **1,879 canonical modu
 | Redrawn | 118 | House opens the doorway through the baseline. Users separates the heads and shoulders. Pencil Line keeps the cap and line distinct. |
 | Silhouette | 92 | Heart keeps its outer contour with a small optical adjustment. |
 
-**App icons** scans named imports and static Flutter references in production source, including the Bell wrapper. This checkout uses 93 icons on web, 72 on Flutter and 114 distinct designs. **App fills** narrows that set to imports of the filled package, with 31 on web and 19 on Flutter across 36 distinct designs. The inspector and `webFilled` and `mobileFilled` in `inventory.json` identify each platform. This is a source inventory. Tests, prose, dynamic lookups and how often a glyph appears on screen are outside its scope.
+**App icons** scans named imports and static Flutter references in production source, including the Bell wrapper. **App fills** narrows that set to uses of the filled package. Run the inventory command above for current counts by platform. The inspector and the `webFilled` and `mobileFilled` fields in `inventory.json` show which apps use each drawing. The scan excludes tests, prose and dynamic lookups. It does not measure how often a glyph appears on screen.
 
 **Review** collects 43 drawings with [size guidance](../scripts/assets/filled-icons/review.mjs). For instance, the keyholes and sort characters stay open at 14 px, while the fingers in gestures read best at 20 px. The inventory includes the same guidance. Check the target display density and keep a visible label when the distinction matters.
 

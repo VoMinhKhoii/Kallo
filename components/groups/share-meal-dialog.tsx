@@ -147,7 +147,7 @@ export function ShareMealDialog({
             />
 
             {(roster.refreshFailed || friends.length > 0) && (
-              <p className="mt-4 font-sans-display text-[12px] text-kallo-text-muted">
+              <p className="mt-4 font-sans-display text-xs leading-normal text-kallo-text-muted">
                 {t(seated.length === 0 ? 'pickSomeone' : 'addSectionTitle')}
               </p>
             )}

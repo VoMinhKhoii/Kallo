@@ -19,7 +19,7 @@ export function InviteActions({
   const spinner = <Loader2 className="size-icon-small animate-spin" />;
 
   return (
-    <div className="mt-1 grid grid-cols-2 gap-3 font-medium text-base leading-[1.3] tracking-[-0.2px]">
+    <div className="mt-1 grid grid-cols-2 gap-3 font-medium text-base desk:text-sm leading-[1.3] tracking-[-0.2px]">
       <button
         type="button"
         onClick={onDismiss}

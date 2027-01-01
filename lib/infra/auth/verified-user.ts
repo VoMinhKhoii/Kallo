@@ -8,6 +8,7 @@ import {
   ensureSigningKeys,
   signingKeys,
 } from '@/lib/infra/auth/signing-keys/signing-keys';
+import { accountStartedAt } from '@/lib/infra/supabase/account-start';
 import type { createClient } from '@/lib/infra/supabase/server';
 
 type ServerSupabase = Awaited<ReturnType<typeof createClient>>;
@@ -18,7 +19,7 @@ export interface VerifiedUser {
   id: string;
   email: string | null;
   userMetadata: Record<string, unknown>;
-  createdAt: string;
+  startedAt: string;
   lastSignInAt: string | null;
 }
 
@@ -41,6 +42,7 @@ interface SessionUserRow extends Record<string, unknown> {
   email: string | null;
   raw_user_meta_data: Record<string, unknown> | null;
   created_at: string | Date;
+  email_confirmed_at: string | Date | null;
   last_sign_in_at: string | Date | null;
 }
 
@@ -100,7 +102,7 @@ export async function verifyUser(
     id: row.id,
     email: row.email,
     userMetadata: row.raw_user_meta_data ?? {},
-    createdAt: new Date(row.created_at).toISOString(),
+    startedAt: new Date(accountStartedAt(row)).toISOString(),
     lastSignInAt: row.last_sign_in_at
       ? new Date(row.last_sign_in_at).toISOString()
       : null,
@@ -153,7 +155,8 @@ function liveSessionUser(
   const lookup = database
     .execute<SessionUserRow>(
       sql`
-      SELECT u.id, u.email, u.raw_user_meta_data, u.created_at, u.last_sign_in_at
+      SELECT u.id, u.email, u.raw_user_meta_data, u.created_at,
+        u.email_confirmed_at, u.last_sign_in_at
       FROM auth.sessions s
       JOIN auth.users u ON u.id = s.user_id
       WHERE s.id = ${sessionId}::uuid
@@ -190,7 +193,7 @@ async function verifyWithAuthServer(
     id: user.id,
     email: user.email ?? null,
     userMetadata: user.user_metadata ?? {},
-    createdAt: new Date(user.created_at).toISOString(),
+    startedAt: new Date(accountStartedAt(user)).toISOString(),
     lastSignInAt: user.last_sign_in_at
       ? new Date(user.last_sign_in_at).toISOString()
       : null,

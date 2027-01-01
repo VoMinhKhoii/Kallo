@@ -83,7 +83,7 @@ export function LinkedAccounts() {
     // Until identities resolve we don't know what's linked — show a
     // placeholder rather than rendering every provider as "Connect".
     return (
-      <p className="py-4 text-[13px] text-kallo-text-muted">
+      <p className="py-4 text-detail text-kallo-text-muted">
         {t('linkedLoading')}
       </p>
     );

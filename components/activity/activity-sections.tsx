@@ -60,7 +60,7 @@ function useNewIdSnapshot(items: NotificationItem[]): ReadonlySet<string> {
 
 function SectionHeading({ label }: { label: string }) {
   return (
-    <h2 className="px-4 pt-5 pb-2 font-medium font-sans-display text-[12px] text-kallo-text-muted">
+    <h2 className="px-4 pt-5 pb-2 font-medium font-sans-display text-xs leading-normal text-kallo-text-muted">
       {label}
     </h2>
   );
