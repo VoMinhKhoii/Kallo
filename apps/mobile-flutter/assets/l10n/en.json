@@ -1738,7 +1738,16 @@
       "leaveTitle": "Leave this group?",
       "leaveDescription": "You'll lose access to this group's timeline.",
       "leaveConfirm": "Leave group",
-      "leaveError": "Couldn't leave the group"
+      "leaveError": "Couldn't leave the group",
+      "transferLeave": "Transfer and leave",
+      "transferTitle": "Who will take over?",
+      "transferBody": "The new owner can rename the group and remove members. You’ll leave the group and lose access to its feed.",
+      "transferOwner": "New owner",
+      "transferChoose": "Choose a member",
+      "transferError": "Couldn’t confirm the transfer.",
+      "transferNone": "Unblock someone to transfer ownership, or remove the remaining members before leaving.",
+      "transferConfirm": "Make {name} the new owner?",
+      "transferUnknown": "Unnamed member"
     },
     "createGroup": {
       "title": "Create a group",
@@ -1937,8 +1946,7 @@
       "blockedEmptyBody": "People you block show up here, and you can unblock them any time.",
       "blockedLoadError": "Couldn't load who you've blocked",
       "unblock": "Unblock",
-      "groupLoadError": "Couldn't load this group",
-      "ownerNoActions": "Owners can only leave last"
+      "groupLoadError": "Couldn't load this group"
     },
     "moderation": {
       "report": "Report",

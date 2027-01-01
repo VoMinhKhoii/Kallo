@@ -217,6 +217,11 @@ const chatGroupDetail = object({
       avatarUrl: { type: ['string', 'null'], format: 'uri' },
       hasCustomAvatar: { type: 'boolean' },
       role: { type: 'string' },
+      blockedByMe: {
+        type: 'boolean',
+        description:
+          'Whether the viewer blocked this member. A block in the opposite direction is private.',
+      },
     })
   ),
   myRole: { type: 'string', enum: ['owner', 'member'] },

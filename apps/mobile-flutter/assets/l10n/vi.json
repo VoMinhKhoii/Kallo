@@ -1734,7 +1734,16 @@
       "leaveTitle": "Rời nhóm này?",
       "leaveDescription": "Bạn sẽ không còn xem được dòng thời gian của nhóm.",
       "leaveConfirm": "Rời nhóm",
-      "leaveError": "Không thể rời nhóm"
+      "leaveError": "Không thể rời nhóm",
+      "transferLeave": "Chuyển quyền và rời nhóm",
+      "transferTitle": "Ai sẽ làm chủ nhóm?",
+      "transferBody": "Chủ nhóm mới có thể đổi tên nhóm và xóa thành viên. Bạn sẽ rời nhóm và không còn xem được bảng tin nhóm.",
+      "transferOwner": "Chủ nhóm mới",
+      "transferChoose": "Chọn thành viên",
+      "transferError": "Chưa thể xác nhận chuyển quyền.",
+      "transferNone": "Bỏ chặn một người để chuyển quyền hoặc xóa các thành viên còn lại trước khi rời nhóm.",
+      "transferConfirm": "Chuyển quyền chủ nhóm cho {name}?",
+      "transferUnknown": "Thành viên chưa đặt tên"
     },
     "createGroup": {
       "title": "Tạo nhóm",
@@ -1933,8 +1942,7 @@
       "blockedEmptyBody": "Người bạn chặn sẽ hiện ở đây, và bạn có thể bỏ chặn bất cứ lúc nào.",
       "blockedLoadError": "Không thể tải danh sách đã chặn",
       "unblock": "Bỏ chặn",
-      "groupLoadError": "Không tải được nhóm này",
-      "ownerNoActions": "Chủ nhóm chỉ rời được sau cùng"
+      "groupLoadError": "Không tải được nhóm này"
     },
     "moderation": {
       "report": "Báo cáo",

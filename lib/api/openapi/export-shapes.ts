@@ -198,14 +198,18 @@ export const EXPORT_SCHEMAS: Record<string, JsonSchema> = {
         groups: list(
           object({
             ...columns(chatGroups, ['id', 'kind', 'name', 'avatarSeed']),
-            createdByMe: { type: 'boolean' },
+            createdByMe: {
+              type: 'boolean',
+              description:
+                'For a group, whether the caller is its recorded owner, including after a transfer. For a direct chat, whether the caller started it.',
+            },
             myRole: nullable({ type: 'string' }),
             joinedAt: nullable(dateTime),
             lastReadAt: nullable(dateTime),
             memberUserIds: list(uuid),
             ...columns(chatGroups, ['createdAt', 'updatedAt']),
           }),
-          'Chats the caller belongs to or created. Other members appear as ids only.'
+          'Chats the caller belongs to or owns and direct chats they started. Only current members receive a roster of user IDs.'
         ),
         messagesSent: list(
           object(

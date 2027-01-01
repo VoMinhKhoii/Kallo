@@ -142,11 +142,6 @@ export async function requireGroupAccess(
   };
 }
 
-/**
- * Remove only the actor's membership. A named-group owner must first become
- * the final member (or transfer/remove members in a future management flow),
- * preventing a live group from being left without an owner.
- */
 export async function leaveChatGroup(
   actorId: string,
   groupId: string,
