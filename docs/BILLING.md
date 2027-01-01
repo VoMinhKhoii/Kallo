@@ -195,8 +195,9 @@ The microphone shows for everyone. While purchases are open, a tap from an
 account without a paid plan goes straight to the paywall, before any permission
 prompt (`voiceLocked` in `usePremiumGuard()`, `voicePaywallProvider` in Flutter).
 On the web, a Free account starts in Manual mode, so the microphone shows there too.
-If the plan hasn't loaded or ends mid-recording, the 402 keeps the user in the
-composer with their draft and a **View plans** button.
+If the plan hasn't loaded or ends mid-recording, or the web runs with enforcement
+off, the 402 keeps the user in the composer with their draft and a **View plans**
+button.
 The paywalls list voice. During free Premium days the app's table says "Paid
 plans" in the Premium column, and Settings on the web leaves voice off the plan.
 `DELETE` remains available after downgrade or AI consent withdrawal. See
