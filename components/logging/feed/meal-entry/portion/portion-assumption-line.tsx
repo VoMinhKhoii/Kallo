@@ -45,7 +45,7 @@ export const PortionAssumptionLine = forwardRef<
           className="h-5 w-auto opacity-80"
         />
       </span>
-      <span className="text-[12px] text-kallo-text-muted">
+      <span className="text-xs desk:text-sm leading-normal text-kallo-text-muted">
         {t('assumption', { label })}
       </span>
     </button>

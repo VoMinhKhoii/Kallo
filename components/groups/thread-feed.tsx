@@ -84,7 +84,7 @@ export function ThreadFeed({
           <>
             {days.map((day) => (
               <section key={day.key}>
-                <h2 className="flex items-center gap-2.5 px-1 pt-2 pb-2 font-sans-display text-[15px] text-kallo-text-muted md:px-4 md:pt-5 md:pb-3 md:text-[11px] md:text-kallo-text-muted">
+                <h2 className="flex items-center gap-2.5 px-1 pt-2 pb-2 font-sans-display text-body text-kallo-text-muted md:px-4 md:pt-5 md:pb-3 md:text-label md:text-kallo-text-muted">
                   <span className="hidden h-px flex-1 bg-kallo-border md:block" />
                   {threadDayLabel(
                     day.timestamp,

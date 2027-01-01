@@ -22,7 +22,7 @@ export function AccountSheetRow({
     <li>
       <Link href={href} onClick={onClick} className={ACCOUNT_ROW}>
         <span className="text-kallo-text-muted">{icon}</span>
-        <span className="flex-1 font-medium text-[15px] text-kallo-text">
+        <span className="flex-1 font-medium text-body text-kallo-text">
           {label}
         </span>
         <ChevronRight

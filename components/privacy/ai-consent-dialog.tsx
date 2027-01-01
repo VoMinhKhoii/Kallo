@@ -33,7 +33,7 @@ export function AiConsentDialog({
           href="/docs/legal/privacy"
           target="_blank"
           rel="noopener noreferrer"
-          className="w-fit font-sans-display text-[13px] text-kallo-text underline decoration-kallo-border underline-offset-4 hover:decoration-kallo-text"
+          className="w-fit font-sans-display text-detail text-kallo-text underline decoration-kallo-border underline-offset-4 hover:decoration-kallo-text"
         >
           {t('privacyLink')}
         </Link>

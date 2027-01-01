@@ -80,7 +80,7 @@ export function InviteCard({ invite }: { invite: MealShareInvite }) {
           </span>
         </div>
         <div className="min-w-0 flex-1">
-          <p className="wrap-anywhere font-semibold text-[15px] leading-[1.3]">
+          <p className="wrap-anywhere font-semibold text-body leading-[1.3]">
             {senderLabel}
           </p>
           <p className="text-kallo-text-muted text-sm leading-tight tracking-[-0.1px]">
@@ -97,7 +97,7 @@ export function InviteCard({ invite }: { invite: MealShareInvite }) {
       {isSplit && <PortionReadout factor={invite.portionFactor} />}
 
       <div className="flex flex-wrap items-center justify-between gap-1 tabular-nums">
-        <span className="flex flex-wrap gap-x-2.5 text-kallo-text-muted text-xs leading-tight">
+        <span className="flex flex-wrap gap-x-2.5 text-kallo-text-muted text-xs desk:text-sm leading-tight">
           <span>P: {formatG(invite.meal.proteinG, na)}</span>
           <span>C: {formatG(invite.meal.carbohydrateG, na)}</span>
           <span>F: {formatG(invite.meal.fatG, na)}</span>

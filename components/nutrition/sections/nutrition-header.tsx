@@ -33,7 +33,7 @@ export function NutritionHeader({
 
   return (
     <header className="flex items-center justify-between gap-3 md:gap-4">
-      <h1 className="font-sans-display font-semibold text-[28px] text-kallo-text tracking-[-0.01em] md:font-bold md:text-[18px]">
+      <h1 className="font-sans-display font-semibold text-h3 text-kallo-text tracking-[-0.01em] md:font-bold md:text-lg">
         {t('title')}
       </h1>
       <div
@@ -51,7 +51,7 @@ export function NutritionHeader({
               onClick={() => onRangeChange(range)}
               disabled={disabled}
               className={cn(
-                'touch-manipulation whitespace-nowrap rounded-full px-2.5 py-1.5 font-medium text-[12px] tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent focus-visible:ring-offset-2 focus-visible:ring-offset-kallo-surface disabled:opacity-60 md:px-3',
+                'touch-manipulation whitespace-nowrap rounded-full px-2.5 py-1.5 font-medium text-xs desk:text-sm leading-normal tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent focus-visible:ring-offset-2 focus-visible:ring-offset-kallo-surface disabled:opacity-60 md:px-3',
                 active
                   ? 'bg-kallo-thumb text-kallo-text shadow-sm'
                   : 'text-kallo-text-muted hover:text-kallo-text'

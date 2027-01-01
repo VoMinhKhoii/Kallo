@@ -33,7 +33,7 @@ export default function DashboardLoading() {
           {/* Progress */}
           <section className="flex min-w-0 flex-col gap-1.5 xl:min-h-0">
             <div className="flex items-center justify-between gap-3">
-              <span className="font-medium text-[12px] text-kallo-text-muted uppercase tracking-[0.2em]">
+              <span className="font-medium text-xs leading-normal text-kallo-text-muted uppercase tracking-[0.2em]">
                 Progress
               </span>
               <div className="h-3 w-16 rounded-full bg-kallo-track motion-safe:animate-pulse" />
@@ -50,7 +50,7 @@ export default function DashboardLoading() {
           {/* Consistency — reuse the real heatmap skeleton */}
           <section className="flex min-w-0 flex-col gap-1.5 xl:min-h-0">
             <div className="flex items-center justify-between gap-3">
-              <span className="font-medium text-[12px] text-kallo-text-muted uppercase tracking-[0.2em]">
+              <span className="font-medium text-xs leading-normal text-kallo-text-muted uppercase tracking-[0.2em]">
                 Consistency
               </span>
               <div className="h-3 w-16 rounded-full bg-kallo-track motion-safe:animate-pulse" />

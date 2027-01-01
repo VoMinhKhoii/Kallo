@@ -32,6 +32,16 @@ export interface GaugeLine {
   fontSizePx: number;
 }
 
+const LONGEST_FIGURE_AT_16PX = '196g'.length;
+
+export function readoutSize(isFigure: boolean, text: string): string {
+  if (!isFigure)
+    return 'text-(length:--line-size) desk:text-[length:round(max(var(--line-size),var(--text-xs)),2px)]';
+  return text.length > LONGEST_FIGURE_AT_16PX
+    ? 'text-(length:--line-size)'
+    : 'text-(length:--line-size) desk:text-[length:max(var(--line-size),var(--text-base))]';
+}
+
 /** The leading the two short lines carry above their own font size. */
 const SHORT_LINE_LEADING = 4;
 

@@ -14,6 +14,15 @@ describe('cn utility', () => {
     expect(cn('px-4', 'px-8')).toBe('px-8');
   });
 
+  it('keeps a type role next to a text color', () => {
+    for (const role of ['body', 'detail', 'label', 'eyebrow', 'h3', 'h4']) {
+      expect(cn(`text-${role}`, 'text-kallo-text')).toBe(
+        `text-${role} text-kallo-text`
+      );
+      expect(cn('text-sm', `text-${role}`)).toBe(`text-${role}`);
+    }
+  });
+
   it('handles undefined and null inputs', () => {
     expect(cn('foo', undefined, null, 'bar')).toBe('foo bar');
   });

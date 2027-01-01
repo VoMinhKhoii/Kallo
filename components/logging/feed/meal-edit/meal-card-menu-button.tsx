@@ -20,7 +20,7 @@ export interface MealCardMenuItem {
 
 /** The menu's row style, shared with the card's right-click menu. */
 export const MEAL_MENU_ITEM =
-  'gap-2.5 rounded-lg px-2.5 py-2 font-sans-display text-[13px] text-kallo-text focus:bg-kallo-hover/60';
+  'gap-2.5 rounded-lg px-2.5 py-2 font-sans-display text-detail text-kallo-text focus:bg-kallo-hover/60';
 export const MEAL_MENU_DANGER = 'text-kallo-error focus:text-kallo-error';
 export const MEAL_MENU_CONTENT =
   'min-w-[180px] rounded-xl border-kallo-border/60 bg-card p-1.5 shadow-kallo-text/[0.08] shadow-lg';

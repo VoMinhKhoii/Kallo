@@ -31,7 +31,7 @@ export function PortionReadout({ factor }: PortionReadoutProps) {
         </div>
         <span className="h-[11px] w-1 rounded-r-[3px] bg-kallo-text" />
       </div>
-      <div className="flex justify-between text-xs tabular-nums leading-tight">
+      <div className="flex justify-between text-xs desk:text-sm tabular-nums leading-tight">
         <span className="text-kallo-text-muted">
           {t('restShare', { percent: 100 - percent })}
         </span>

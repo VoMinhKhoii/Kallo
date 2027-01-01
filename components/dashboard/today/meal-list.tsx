@@ -41,7 +41,7 @@ export function MealList({ meals }: MealListProps) {
           sentence case) and set the rows on their own white card; from md the
           whole dock is one card and this is its quiet eyebrow. */}
       <div className="mb-2 flex items-baseline justify-between">
-        <span className="font-semibold text-[17px] text-kallo-text md:font-medium md:text-[11px] md:text-kallo-text-muted md:uppercase md:tracking-[0.3px]">
+        <span className="font-semibold text-[17px] text-kallo-text md:font-medium md:text-label md:text-kallo-text-muted md:uppercase md:tracking-[0.3px]">
           {t('recentMeals')}
         </span>
         <span className="text-kallo-text-muted text-xs tabular-nums">
@@ -87,11 +87,11 @@ function MealRow({ meal }: { meal: MealEntry }) {
         {/* Capitalised at the render site, as the Flutter MealBlock does: the
             label is the user's raw composer input, and it has to stay raw for
             editing and re-logging. */}
-        <span className="line-clamp-2 min-w-0 font-medium text-[15px] text-kallo-text leading-[1.45]">
+        <span className="line-clamp-2 min-w-0 font-medium text-body text-kallo-text leading-[1.45]">
           {capitalizeFirst(meal.label)}
         </span>
         <time
-          className="shrink-0 text-kallo-text-muted text-xs tabular-nums"
+          className="shrink-0 text-kallo-text-muted text-xs desk:text-sm tabular-nums"
           dateTime={meal.loggedAt}
         >
           {formatTime(regional, meal.loggedAt)}
@@ -99,8 +99,8 @@ function MealRow({ meal }: { meal: MealEntry }) {
       </div>
 
       {/* The figure carries the mass, not the word. */}
-      <span className="text-kallo-text-muted text-xs">
-        <span className="font-medium font-sans-display text-[15px] text-kallo-text tabular-nums">
+      <span className="text-kallo-text-muted text-xs desk:text-sm">
+        <span className="font-medium font-sans-display text-body text-kallo-text tabular-nums">
           {meal.calories.toLocaleString(locale)}
         </span>{' '}
         kcal

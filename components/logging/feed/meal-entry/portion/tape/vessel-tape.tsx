@@ -135,7 +135,7 @@ export function VesselTape({
             <span
               key={anchor.tier}
               className={cn(
-                'absolute text-center text-[14px] tabular-nums leading-[18px]',
+                'absolute text-center text-sm tabular-nums leading-[18px]',
                 anchor.tier === claimed?.tier
                   ? 'text-kallo-text'
                   : 'text-kallo-text-muted'

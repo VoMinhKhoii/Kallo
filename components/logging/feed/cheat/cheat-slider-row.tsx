@@ -54,7 +54,7 @@ export function CheatSliderRow({
         aria-pressed={isExact}
         onClick={() => onChange(anchor.level)}
         className={cn(
-          'absolute w-[5rem] cursor-pointer text-[11px] leading-tight transition-colors sm:w-[7.5rem]',
+          'absolute w-[5rem] cursor-pointer text-label leading-tight transition-colors sm:w-[7.5rem]',
           side === 'top' ? 'bottom-0 pb-3' : 'top-0 pt-3',
           isLeftEdge ? 'text-left' : isRightEdge ? 'text-right' : 'text-center',
           isExact
@@ -81,7 +81,7 @@ export function CheatSliderRow({
     <div className="font-sans-display">
       <div className="mb-1 flex items-center gap-1.5 [&>svg]:size-icon-small [&>svg]:shrink-0">
         <Icon aria-hidden style={{ color }} />
-        <span className="font-medium text-kallo-text text-sm">
+        <span className="font-medium text-kallo-text text-sm desk:text-base">
           {slider.label}
         </span>
       </div>

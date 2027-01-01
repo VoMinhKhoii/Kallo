@@ -204,14 +204,14 @@ When in doubt, **mimic these specific files from the source repo** — they are 
 | Surface | Source file | Why it's canonical |
 |---|---|---|
 | **Landing** | `components/landing-page/header.tsx`, `components/landing-page/hero/` | The hero's Lora-italic-tan headline split, the cream-blob ambient backgrounds, the AI-badge pill pattern, the phone-in-CSS demo, the "no photography" discipline. |
-| **Sidebar** | `components/app/navigation/desktop-sidebar.tsx` | `components/app/navigation/sidebar/sidebar.module.css` aligns the toggle, nav icons and avatar. The active row uses the `bg-kallo-hover` wash with semibold text. Section labels are 10px medium, 0.06em tracked. |
+| **Sidebar** | `components/app/navigation/desktop-sidebar.tsx` | `components/app/navigation/sidebar/sidebar.module.css` aligns the toggle, nav icons and avatar. The active row uses the `bg-kallo-hover` wash with semibold text. Rows are 14px and section labels 12px medium, 0.06em tracked. |
 | **Onboarding** | `components/onboarding/wizard-shell.tsx` | The `rounded-[28px]` modal on `bg-[#2C2416]/20 backdrop-blur-sm` overlay. Footer pinned with skip+next, `bg-[#2C2416]` dark CTA (NOT umber, this is the one place the espresso-as-CTA shows up). Step indicator at the top, gradient scroll fade at the bottom. |
 | **Logging feed** | `components/logging/feed/feed-area.tsx`, `components/logging/feed/persisted/persisted-meal-card.tsx`, `components/logging/input/composer/meal-input.tsx` | The 40px-deep left indent for the timeline. The `top:2 -left-[43px]` dot + `-left-10 w-px` rail. Curly-quoted meal text in Lora 17. Empty state's three-suggestion-chip pattern. The meal-input bar's focus-within tan-tinted shadow. |
 | **Adherence heatmap** | `components/dashboard/progress/adherence-heatmap.tsx` + `heatmap-colors.ts` | The 5-step diverging warm scale, the ResizeObserver-driven cell sizing, the `font-mono` "85% on track" stat, the gradient-bar legend at the bottom, the staggered fade-in (0.16s with reduced-motion fallback). |
-| **Circle feed** | `components/groups/feed/feed-entry.tsx`, `components/groups/thread-feed.tsx`, `components/groups/share-thread/share-replies.tsx` | Threads-anatomy posts, newest-first: 36px `ProfileAvatar` (Google picture, letter-on-`#E8E6DC`-disc fallback) · bold 15px name + 15px muted relative time · 15px content · 11px `P: 26g` macros with bold 13px kcal · quiet action row (`action`-tier glyphs, 14px counts). Replies reuse the exact meal anatomy minus numbers/actions. Hairline day separators, hidden scrollbars. |
+| **Circle feed** | `components/groups/feed/feed-entry.tsx`, `components/groups/thread-feed.tsx`, `components/groups/share-thread/share-replies.tsx` | Threads-anatomy posts, newest-first: 36px `ProfileAvatar` (Google picture, letter-on-`#E8E6DC`-disc fallback) · bold 16px name + 14px muted relative time · 16px content · 16px kcal leading 14px `P: 26g` macros · quiet action row (`action`-tier glyphs, 14px counts). Replies reuse the exact meal anatomy minus numbers/actions. Hairline day separators, hidden scrollbars. |
 | **Invite dialog** | `components/groups/add-friend-dialog.tsx` + `invite/*` | `bg-kallo-surface` panel, `#E8E6DC` border, serif title. Tab track `bg-[#E8E6DC]/60` with the active tab as a white pill (`shadow-sm` + hairline ring). In-place editing (pencil → inline input, bottom hairline darkens on focus, inline Save). Copy buttons get a 2s check + "Copied" success state. |
 | **Surface states** | `components/shared/surface-state/surface-state.tsx` | Every empty, error, 404 and offline surface composes this: Koboyo illustration in ink → Lora 24 title → 14px muted line → one `ink` button (near-black fill, cream label; the `ink` variant of `components/ui/button.tsx`). Errors get `role="alert"`; `compact` is the in-card size. No bare one-line empties, no icon-on-a-disc. |
-| **Side panes** | `components/groups/info/*` | Reuses the left sidebar's card chrome (`rounded-xl border-kallo-border/60 bg-white`, 12px shell gutter) and its collapse-to-strip behavior. Messenger-style sections: 13px semibold headings with flipping chevrons; destructive rows styled as plain nav rows — danger ink only inside the confirm dialog. |
+| **Side panes** | `components/groups/info/*` | Reuses the left sidebar's card chrome (`rounded-xl border-kallo-border/60 bg-white`, 12px shell gutter) and its collapse-to-strip behavior. Messenger-style sections: 14px semibold headings with flipping chevrons; destructive rows styled as plain nav rows — danger ink only inside the confirm dialog. |
 
 ---
 
@@ -281,7 +281,7 @@ The logging timeline writes `P: 38g  C: 72g  F: 14g` — letter, colon, space, v
 
 ### 8. Type-size and radius zoo on one card
 
-`progress-story.tsx` packs `text-[9px]`, `text-[11px]`, `text-xs`, `text-sm`, `font-mono text-xs`, `text-3xl` AND `rounded-xl`, `rounded-[1.25rem]`, `rounded-[1.5rem]`, `rounded-full` into a single component. Pick **one type scale per card** (e.g. 11/13/24 + mono caption) and **one radius family** (e.g. inside 1.5rem outer = 1.25rem inner; nothing else).
+`progress-story.tsx` packs `text-[9px]`, `text-[11px]`, `text-xs`, `text-sm`, `font-mono text-xs`, `text-3xl` AND `rounded-xl`, `rounded-[1.25rem]`, `rounded-[1.5rem]`, `rounded-full` into a single component. Pick **one type scale per card** (12/14/16 plus at most one big figure) and **one radius family** (e.g. inside 1.5rem outer = 1.25rem inner; nothing else).
 
 ---
 
@@ -301,11 +301,33 @@ Text on the landing page (`app/[locale]/page.tsx`) uses these sizes and no other
 
 Weights are 400, 500 and 600. A section title is never larger than the hero headline at the same width.
 
+## Signed-in app type (2027-01-01)
+
+Logging, Dashboard, Nutrition, Circle, Activity, Settings and the dialogs, menus and sheets they open use three text sizes on a computer. Pick a class by what the text does:
+
+| Role | Computer | Class | Phone or tablet |
+|---|---|---|---|
+| Primary: what the person reads first. Meal and ingredient names, calories, what they typed, a post, a name in a feed, a section heading | 16 | `text-base` | 16 |
+| | 16 | `text-body` | 15 |
+| Supporting: macros beside a name, times, descriptions, form labels, buttons, tabs, menu items | 14 | `text-sm` | 14 |
+| | 14 | `text-detail` | 13 |
+| Navigation: sidebar rows, the calendar tree with its dates and daily calories, Settings pages | 14 | `text-sm` or `text-detail` | 14 or 13 |
+| Small label: section labels, chart ticks, legends, chips, counts | 12 | `text-xs` | 12 |
+| | 12 | `text-label` | 11 |
+
+- On Logging the left side is navigation (14) and the right side is the feed, with 16 for primary text, 14 for details and 12 for small labels.
+- "Computer" means at least 768px wide with a mouse or trackpad. The `desk:` variant matches the same condition. Use it where the phone size sits further away, as in the meal card: `text-xs desk:text-sm` for macros, `text-sm desk:text-base` for the total.
+- `text-body`, `text-detail` and `text-label` set only the size. Line height comes from the parent, so add `leading-*` when a row needs its own.
+- Big figures and titles keep their own sizes: the calorie dial (23), current weight (`text-hero`, 44), Nutrition's average (48), page titles (`text-lg`) and dialog titles (`text-h4`).
+- Nothing a person has to read goes below 12 on a computer. Never type a pixel size such as `text-[13px]`.
+- A text field stays at 16 on touch screens, or iOS zooms in when it gets focus.
+- A new size name also goes into `lib/core/ui/cn.ts`. Without that, `cn()` takes it for a colour and drops it when a text colour follows.
+
 ## Dashboard discipline (hardened 2026-07)
 
 The web dashboard (`components/dashboard/*`) is locked to these rules. They exist as tokens, not conventions — reach for the token, don't invent a value.
 
-**Type — exactly three sizes.** `text-hero` (44px stat numbers; the `--text-hero` theme token in `app/globals.css` carries weight 500, line-height 1, −0.04em tracking), `text-sm` (14px body: meal names, inputs, empty states), `text-xs` (12px labels + meta: eyebrows, section headers, chart ticks, heatmap labels, legend, tooltips). No `text-lg`, no bracket sizes, no fourth step. Both stat heroes (calories remaining, current weight) are `text-hero` — never differently sized.
+**Type.** Text follows [the signed-in scale](#signed-in-app-type-2027-01-01): meal names and their calories are 16, macros and times 14, section headers, chart ticks and the heatmap 12. Current weight is `text-hero` (44px; the token carries weight 500, line-height 1, −0.04em tracking). The dials size their figures from the arc, never below 16 for a macro figure or 12 for the lines around it on a computer.
 
 **Ink — three colors.** Primary ink `#141413` (`--kallo-text`) for numbers and primary copy, muted ink `#6E6D66` (`--kallo-text-muted`) for everything secondary, tan `--kallo-accent` as the single highlight (flame, chart line, focus rings). White appears only on the umber `--kallo-btn` CTA — one per surface; terracotta `--kallo-danger` only on live validation errors and confirm dialogs. Data-viz pigments (heatmap diverging scale, the three `--kallo-macro-*` colors) are chart ink, not text ink — don't promote them.
 

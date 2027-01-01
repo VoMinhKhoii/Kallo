@@ -106,11 +106,11 @@ export function UserMenu({
         aria-hidden={collapsed}
         className={cn(styles.label, 'min-w-0 flex-1 overflow-hidden')}
       >
-        <span className="block truncate font-medium font-sans-display text-[13px] text-kallo-text">
+        <span className="block truncate font-medium font-sans-display text-detail text-kallo-text">
           {label}
         </span>
         {user.email && (
-          <span className="block truncate font-sans-display text-[11.5px] text-kallo-text-muted">
+          <span className="block truncate font-sans-display text-label text-kallo-text-muted">
             {user.email}
           </span>
         )}
@@ -139,11 +139,11 @@ export function UserMenu({
         {collapsed && label && (
           <>
             <DropdownMenuLabel className="px-2 py-1.5">
-              <span className="block truncate font-medium text-[14px] text-kallo-text">
+              <span className="block truncate font-medium text-sm text-kallo-text">
                 {label}
               </span>
               {user.email && (
-                <span className="block truncate font-normal text-[12px] text-kallo-text-muted">
+                <span className="block truncate font-normal text-xs leading-normal text-kallo-text-muted">
                   {user.email}
                 </span>
               )}

@@ -3,6 +3,7 @@ import {
   gaugeCalorieLines,
   gaugeMacroLines,
   gaugeReadoutHeights,
+  readoutSize,
 } from '@/components/shared/gauge/gauge-lines';
 
 /** Every radius the two surfaces' caps and minimums can land the dials on. */
@@ -14,6 +15,16 @@ const CALORIE = {
   detail: '375 over 1,844',
 };
 const MACRO = { figure: '196g', target: '/161g' };
+
+describe('readoutSize', () => {
+  it('lifts a short figure to 16px on a computer', () => {
+    expect(readoutSize(true, '196g')).toContain('var(--text-base)');
+  });
+
+  it('leaves a longer figure at the size the arc gives it', () => {
+    expect(readoutSize(true, '≥196g')).toBe('text-(length:--line-size)');
+  });
+});
 
 describe('gaugeReadoutHeights', () => {
   it('matches the heights the lines are actually rendered at', () => {

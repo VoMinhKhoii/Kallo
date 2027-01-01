@@ -38,11 +38,11 @@ export function FeedbackPanel() {
             <h3
               ref={form.sentHeading}
               tabIndex={-1}
-              className="font-semibold text-[16px] text-kallo-text outline-none"
+              className="font-semibold text-base text-kallo-text outline-none"
             >
               {t('successTitle')}
             </h3>
-            <p className="mt-1 max-w-sm text-[14px] text-kallo-text-soft">
+            <p className="mt-1 max-w-sm text-sm text-kallo-text-soft">
               {t('successBody')}
             </p>
           </div>

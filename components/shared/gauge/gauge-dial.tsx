@@ -7,8 +7,11 @@ import {
   useReducedMotion,
   useTransform,
 } from 'motion/react';
-import { useEffect } from 'react';
-import type { GaugeLine } from '@/components/shared/gauge/gauge-lines';
+import { type CSSProperties, useEffect } from 'react';
+import {
+  type GaugeLine,
+  readoutSize,
+} from '@/components/shared/gauge/gauge-lines';
 import { cn } from '@/lib/core/ui/cn';
 import {
   gaugeHeight,
@@ -134,12 +137,18 @@ export function GaugeDial({
       >
         {lines.map(({ role, line }) => (
           <span
-            className={cn('whitespace-nowrap', line.className)}
+            className={cn(
+              'whitespace-nowrap',
+              readoutSize(role === 'primary', line.text),
+              line.className
+            )}
             key={role}
-            style={{
-              fontSize: `${line.fontSizePx}px`,
-              lineHeight: `${line.heightPx}px`,
-            }}
+            style={
+              {
+                '--line-size': `${line.fontSizePx}px`,
+                lineHeight: `${line.heightPx}px`,
+              } as CSSProperties
+            }
           >
             {line.text}
           </span>

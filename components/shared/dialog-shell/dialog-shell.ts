@@ -13,9 +13,9 @@
  */
 export const dialogShell = {
   card: 'rounded-2xl border-kallo-border/60 bg-card text-kallo-text',
-  title: 'font-medium font-serif text-[22px] text-kallo-text leading-snug',
-  description: 'font-sans-display text-[13px] text-kallo-text-muted',
-  error: 'text-left font-sans-display text-[13px] leading-5 text-kallo-error',
+  title: 'font-medium font-serif text-h4 text-kallo-text leading-snug',
+  description: 'font-sans-display text-detail text-kallo-text-muted',
+  error: 'text-left font-sans-display text-detail leading-5 text-kallo-error',
   quietAction:
     'inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg px-3 py-2 text-kallo-text-muted text-sm transition-colors hover:bg-kallo-hover/50 hover:text-kallo-text disabled:pointer-events-none disabled:opacity-60',
   primaryAction:

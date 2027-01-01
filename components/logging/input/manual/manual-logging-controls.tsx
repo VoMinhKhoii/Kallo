@@ -78,7 +78,7 @@ export function ManualLoggingControls({
               ? manualMealTitle(undefined, titled)
               : t('manualLogging.mealNameEmpty')
           }
-          className="min-w-0 flex-1 truncate rounded-xl border border-kallo-border/50 bg-kallo-hover/10 px-3 py-2 font-sans-display text-kallo-text text-sm transition-colors placeholder:text-kallo-text-muted/60 focus:border-kallo-accent/50 focus:outline-none disabled:opacity-50"
+          className="min-w-0 flex-1 truncate rounded-xl border border-kallo-border/50 bg-kallo-hover/10 px-3 py-2 font-sans-display text-kallo-text text-sm desk:text-base transition-colors placeholder:text-kallo-text-muted/60 focus:border-kallo-accent/50 focus:outline-none disabled:opacity-50"
         />
       </label>
       <div className="flex flex-col gap-1.5">
@@ -135,16 +135,16 @@ export function ManualLoggingControls({
                   placeholder={t('manualLogging.gramsPlaceholder')}
                   aria-label={t('manualLogging.gramsLabel')}
                   disabled={disabled}
-                  className="w-full rounded-xl border border-kallo-border/50 bg-kallo-hover/10 py-2 pr-7 pl-3 font-sans-display text-kallo-text text-sm tabular-nums transition-colors placeholder:text-kallo-text-muted/40 focus:border-kallo-accent/50 focus:outline-none disabled:opacity-50"
+                  className="w-full rounded-xl border border-kallo-border/50 bg-kallo-hover/10 py-2 pr-7 pl-3 font-sans-display text-kallo-text text-sm desk:text-base tabular-nums transition-colors placeholder:text-kallo-text-muted/40 focus:border-kallo-accent/50 focus:outline-none disabled:opacity-50"
                 />
                 <span
                   aria-hidden
-                  className="absolute top-1/2 right-3 -translate-y-1/2 font-sans-display text-kallo-text-muted/50 text-xs"
+                  className="absolute top-1/2 right-3 -translate-y-1/2 font-sans-display text-kallo-text-muted/50 text-xs desk:text-sm"
                 >
                   {t('manualLogging.gramsUnit')}
                 </span>
               </div>
-              <span className="w-14 shrink-0 text-right font-sans-display text-kallo-text-muted text-xs tabular-nums">
+              <span className="w-14 desk:w-18 shrink-0 text-right font-sans-display text-kallo-text-muted text-xs desk:text-sm tabular-nums">
                 {macros
                   ? t('manualLogging.rowKcal', {
                       kcal: formatKcal(macros.caloriesKcal),

@@ -77,7 +77,7 @@ export function CheatSliderForm({
               {userInput}
             </p>
           )}
-          <p className="mb-3 font-sans-display text-kallo-text text-sm">
+          <p className="mb-3 font-sans-display text-kallo-text text-sm desk:text-base">
             {q.prompt}
           </p>
           {q.options && q.options.length > 0 && (

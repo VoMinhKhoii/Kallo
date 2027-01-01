@@ -40,7 +40,7 @@ export function CircleAddMenu() {
               strokeWidth={1.5}
               aria-hidden="true"
             />
-            <span className="hidden font-medium font-sans-display text-[12px] md:inline">
+            <span className="hidden font-medium font-sans-display text-xs desk:text-sm leading-normal md:inline">
               {t('addFriend')}
             </span>
             <ChevronDown
@@ -58,14 +58,14 @@ export function CircleAddMenu() {
               if (!requirePremium('unlimited_circle')) return;
               setTab('group');
             }}
-            className="gap-2 font-sans-display text-[13px] text-kallo-text"
+            className="gap-2 font-sans-display text-detail text-kallo-text"
           >
             <Users2 className="size-icon-inline" />
             {t('createGroup')}
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => setTab('friend')}
-            className="gap-2 font-sans-display text-[13px] text-kallo-text"
+            className="gap-2 font-sans-display text-detail text-kallo-text"
           >
             <UserPlus className="size-icon-inline" />
             {t('addFriend')}

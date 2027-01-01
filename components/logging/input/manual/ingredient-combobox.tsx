@@ -114,12 +114,12 @@ export function IngredientCombobox({
         onKeyDown={handleKeyDown}
         placeholder={t('manualLogging.searchPlaceholder')}
         disabled={disabled}
-        className="w-full rounded-xl border border-kallo-border/50 bg-kallo-hover/10 px-3 py-2 font-sans-display text-kallo-text text-sm transition-colors placeholder:text-kallo-text-muted/40 focus:border-kallo-accent/50 focus:outline-none disabled:opacity-50"
+        className="w-full rounded-xl border border-kallo-border/50 bg-kallo-hover/10 px-3 py-2 font-sans-display text-kallo-text text-sm desk:text-base transition-colors placeholder:text-kallo-text-muted/40 focus:border-kallo-accent/50 focus:outline-none disabled:opacity-50"
       />
       {/* The picked DB entry's name — what's saved is the raw text above; this
           shows which composition entry supplies the nutrition. */}
       {ingredient && ingredientName(ingredient) !== query.trim() && (
-        <p className="mt-1 truncate px-1 font-sans-display text-kallo-text-muted text-xs">
+        <p className="mt-1 truncate px-1 font-sans-display text-kallo-text-muted text-xs desk:text-sm">
           {ingredientName(ingredient)}
           {ingredient.stateLabel && (
             <span className="text-kallo-text">

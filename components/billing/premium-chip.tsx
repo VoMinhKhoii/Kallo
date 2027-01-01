@@ -15,7 +15,7 @@ import { useTranslations } from 'next-intl';
 export function PremiumChip() {
   const t = useTranslations('billing');
   return (
-    <span className="inline-flex h-[18px] shrink-0 items-center rounded-full border border-kallo-premium-edge bg-kallo-premium-fill px-[7px] font-sans-display font-semibold text-[11px] text-kallo-premium-ink leading-none">
+    <span className="inline-flex h-[18px] shrink-0 items-center rounded-full border border-kallo-premium-edge bg-kallo-premium-fill px-[7px] font-sans-display font-semibold text-label text-kallo-premium-ink leading-none">
       {t('premium.chip')}
     </span>
   );

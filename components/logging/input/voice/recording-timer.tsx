@@ -14,7 +14,7 @@ export function RecordingTimer({ started }: { started: number }) {
     return () => clearInterval(timer);
   }, [started]);
   return (
-    <span className="flex shrink-0 items-center gap-1.5 px-1 text-sm text-kallo-text tabular-nums">
+    <span className="flex shrink-0 items-center gap-1.5 px-1 text-sm desk:text-base text-kallo-text tabular-nums">
       <span className="size-2 rounded-full bg-kallo-danger" />
       <span role="status" className="sr-only">
         {t('recording')}

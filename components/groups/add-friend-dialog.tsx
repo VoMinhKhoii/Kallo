@@ -81,13 +81,13 @@ export function AddFriendDialog({
         <TabsList className="w-full shrink-0 rounded-xl bg-kallo-track p-1 group-data-[orientation=horizontal]/tabs:h-11">
           <TabsTrigger
             value="friend"
-            className="flex-1 rounded-lg py-1.5 font-medium font-sans-display text-[13px] text-kallo-text-muted transition-colors data-[state=active]:text-kallo-text data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-kallo-border"
+            className="flex-1 rounded-lg py-1.5 font-medium font-sans-display text-detail text-kallo-text-muted transition-colors data-[state=active]:text-kallo-text data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-kallo-border"
           >
             {t('tabAddFriend')}
           </TabsTrigger>
           <TabsTrigger
             value="group"
-            className="flex-1 rounded-lg py-1.5 font-medium font-sans-display text-[13px] text-kallo-text-muted transition-colors data-[state=active]:text-kallo-text data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-kallo-border"
+            className="flex-1 rounded-lg py-1.5 font-medium font-sans-display text-detail text-kallo-text-muted transition-colors data-[state=active]:text-kallo-text data-[state=active]:shadow-sm data-[state=active]:ring-1 data-[state=active]:ring-kallo-border"
           >
             {t('tabCreateGroup')}
           </TabsTrigger>

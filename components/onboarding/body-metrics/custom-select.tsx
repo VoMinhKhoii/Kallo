@@ -93,7 +93,7 @@ export function CustomSelect({
         }}
         aria-haspopup="listbox"
         aria-expanded={isOpen}
-        className={`flex w-full items-center justify-between rounded-lg border bg-card px-3 py-2 text-[14px] text-kallo-text transition-all focus-visible:border-kallo-accent focus-visible:outline-none ${
+        className={`flex w-full items-center justify-between rounded-lg border bg-card px-3 py-2 text-sm text-kallo-text transition-all focus-visible:border-kallo-accent focus-visible:outline-none ${
           isOpen
             ? 'border-kallo-accent'
             : 'border-kallo-border hover:border-kallo-accent/50'
@@ -134,7 +134,7 @@ export function CustomSelect({
                       onChange(opt.value);
                       setIsOpen(false);
                     }}
-                    className="flex w-full items-center justify-between px-3 py-2.5 text-left text-[14px] text-kallo-text transition-colors hover:bg-kallo-track"
+                    className="flex w-full items-center justify-between px-3 py-2.5 text-left text-sm text-kallo-text transition-colors hover:bg-kallo-track"
                   >
                     <span className={value === opt.value ? 'font-medium' : ''}>
                       {opt.label}

@@ -18,7 +18,7 @@ export function TranscriptEditor({
     .join(' ').length;
   const over = length > MEAL_TEXT_MAX_LENGTH;
   return (
-    <div className="grid max-h-[min(44dvh,17rem)] grid-cols-1 gap-2 overflow-y-auto overscroll-contain px-4 pt-3 text-sm">
+    <div className="grid max-h-[min(44dvh,17rem)] grid-cols-1 gap-2 overflow-y-auto overscroll-contain px-4 pt-3 text-sm desk:text-base">
       <label>
         <span>{t(readOnly ? 'copy' : 'hint')}</span>
         <Textarea

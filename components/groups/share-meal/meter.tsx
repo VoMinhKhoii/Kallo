@@ -72,7 +72,7 @@ export function ShareMealMeter({
       {showEvenly && (
         <div className="flex justify-end">
           <button
-            className="font-sans-display text-[12px] text-kallo-text"
+            className="font-sans-display text-xs leading-normal text-kallo-text"
             onClick={onSplitEvenly}
             type="button"
           >

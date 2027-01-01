@@ -79,7 +79,7 @@ export function CalorieScopeStats({
           {/* Against the window before this one — it qualifies the figure, so
               it sits with it rather than down on the caption line. */}
           {diff !== null ? (
-            <span className="flex items-center gap-0.5 text-[12px] text-kallo-text-muted tabular-nums">
+            <span className="flex items-center gap-0.5 text-xs desk:text-sm leading-normal text-kallo-text-muted tabular-nums">
               {/* The arrows are decorative, so without this a screen reader
                   reads "1451 kcal 525" and the direction is simply lost. */}
               <span className="sr-only">
@@ -100,7 +100,7 @@ export function CalorieScopeStats({
         )}
       </div>
 
-      <span className="mt-1.5 block text-[13px] text-kallo-text-muted tabular-nums">
+      <span className="mt-1.5 block text-detail text-kallo-text-muted tabular-nums">
         {dateSpan}
       </span>
     </div>

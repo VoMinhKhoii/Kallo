@@ -47,7 +47,7 @@ export function ProfileAvatar({
       {fallback ?? (
         <span
           aria-hidden="true"
-          className="font-bold font-sans-display text-[12px] text-kallo-text"
+          className="font-bold font-sans-display text-xs leading-normal text-kallo-text"
         >
           {label.charAt(0).toUpperCase()}
         </span>

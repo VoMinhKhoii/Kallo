@@ -109,7 +109,7 @@ export function InlineMealTrigger({
             closeLabel={common('close')}
             onClose={streaming.onDismiss}
           />
-          <p className="-mt-2 truncate px-4 text-center text-[13px] text-kallo-text-muted">
+          <p className="-mt-2 truncate px-4 text-center text-detail text-kallo-text-muted">
             {review.userInput}
           </p>
           <div className="flex min-h-0 flex-col overflow-y-auto overscroll-contain px-4 pt-4 pb-[max(1rem,env(safe-area-inset-bottom))]">

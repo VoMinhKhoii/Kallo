@@ -2,7 +2,7 @@ export function MealEntryTotalSkeleton() {
   return (
     <div className="border-kallo-border/50 border-t border-dashed pt-3">
       <div className="flex items-center justify-between">
-        <span className="font-bold font-sans-display text-[13px] text-kallo-text">
+        <span className="font-bold font-sans-display text-detail desk:text-base text-kallo-text">
           Total
         </span>
         <div className="flex items-center gap-4">

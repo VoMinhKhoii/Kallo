@@ -27,11 +27,11 @@ export function GroupMembersList({ group }: { group: ChatGroupDetail }) {
             className="group/member flex items-center gap-2.5 rounded-xl px-1.5 py-1.5"
           >
             <ProfileAvatar avatarUrl={member.avatarUrl} label={name} />
-            <span className="min-w-0 flex-1 truncate font-sans-display text-[13.5px] text-kallo-text">
+            <span className="min-w-0 flex-1 truncate font-sans-display text-detail text-kallo-text">
               {name}
             </span>
             {member.role === 'owner' ? (
-              <span className="shrink-0 font-sans-display text-[11px] text-kallo-text-muted">
+              <span className="shrink-0 font-sans-display text-label text-kallo-text-muted">
                 {t('owner')}
               </span>
             ) : (

@@ -26,7 +26,7 @@ export function BodyGoalRows({
     <div className="@container flex flex-col gap-8">
       {live.tdee !== null && live.macros && (
         <section>
-          <h3 className="mb-3 font-medium text-[15px] text-kallo-text">
+          <h3 className="mb-3 font-medium text-body text-kallo-text">
             {t('heading')}
           </h3>
           <TargetHero
