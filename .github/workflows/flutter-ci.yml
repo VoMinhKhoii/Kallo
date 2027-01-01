@@ -8,6 +8,7 @@ on:
     branches: [main]
     paths:
       - 'apps/mobile-flutter/**'
+      - 'packages/kallo-icons/**'
       - '.github/workflows/flutter-ci.yml'
   workflow_call:
 
@@ -49,7 +50,7 @@ jobs:
       # dragging a hundred unrelated lines with it. Runs on the SDK pinned
       # above, so this and a contributor's local `dart format` cannot disagree.
       - name: Format
-        run: dart format --output=none --set-exit-if-changed .
+        run: dart format --output=none --set-exit-if-changed . ../../packages/kallo-icons/lib
 
       - name: Analyze
         run: flutter analyze

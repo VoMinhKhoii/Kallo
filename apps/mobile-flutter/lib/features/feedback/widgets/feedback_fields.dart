@@ -3,24 +3,24 @@ import 'dart:io' show File;
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:kallo_icons/kallo_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_colors.dart';
 import '../../../theme/kallo_theme.dart';
 
-/// One answer to "What's this about?" — the value posted to the API and the
-/// Lucide 300 glyph that stands for it.
 class FeedbackType {
-  const FeedbackType(this.value, this.icon);
+  const FeedbackType(this.value, this.icon, this.activeIcon);
   final String value;
   final IconData icon;
+  final IconData activeIcon;
 }
 
 const kFeedbackTypes = <FeedbackType>[
-  FeedbackType('bug', LucideIcons.bug300),
-  FeedbackType('ingredient', LucideIcons.sprout300),
-  FeedbackType('idea', LucideIcons.lightbulb300),
+  FeedbackType('bug', LucideIcons.bug300, FilledIcons.bug),
+  FeedbackType('ingredient', LucideIcons.sprout300, FilledIcons.sprout),
+  FeedbackType('idea', LucideIcons.lightbulb300, FilledIcons.lightbulb),
 ];
 
 class FeedbackScreenshotField extends StatelessWidget {

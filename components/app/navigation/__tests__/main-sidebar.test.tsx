@@ -1,7 +1,15 @@
 // @vitest-environment jsdom
+import {
+  ActivityFilled,
+  HeartFilled,
+  LayoutDashboardFilled,
+  NotebookPenFilled,
+  UsersRoundFilled,
+} from '@kallo/icons';
 import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, describe, expect, it, vi } from 'vitest';
+import * as navigation from '@/i18n/navigation';
 import { SIDEBAR_STATE_COOKIE } from '@/lib/sidebar/cookies';
 import { MainSidebar } from '../main-sidebar';
 
@@ -105,6 +113,49 @@ describe('MainSidebar (back-compat re-export of DesktopSidebar)', () => {
       vi.unstubAllGlobals();
     }
   });
+
+  it.each(['open', 'closed'] as const)(
+    'moves the filled glyph with the route and back while %s',
+    (initialState) => {
+      const pathname = vi.spyOn(navigation, 'usePathname');
+      const destinations = [
+        ['dashboard', '/dashboard', LayoutDashboardFilled],
+        ['nutrition', '/nutrition', ActivityFilled],
+        ['logging', '/logging', NotebookPenFilled],
+        ['groups', '/circle/friends', UsersRoundFilled],
+        ['activity', '/activity', HeartFilled],
+      ] as const;
+      try {
+        const view = render(<MainSidebar initialState={initialState} />);
+        for (const [current, path, Filled] of [
+          ...destinations,
+          destinations[0],
+        ]) {
+          pathname.mockReturnValue(path);
+          view.rerender(<MainSidebar initialState={initialState} />);
+          for (const [name] of destinations) {
+            const link = screen.getByRole('link', { name });
+            const active = name === current;
+            expect(link.getAttribute('aria-current')).toBe(
+              active ? 'page' : null
+            );
+            expect(link.querySelector('svg')).toHaveAttribute(
+              'fill',
+              active ? 'currentColor' : 'none'
+            );
+          }
+          const solid = render(<Filled />);
+          expect(
+            screen.getByRole('link', { name: current }).querySelector('path')
+              ?.outerHTML
+          ).toBe(solid.container.querySelector('path')?.outerHTML);
+          solid.unmount();
+        }
+      } finally {
+        pathname.mockRestore();
+      }
+    }
+  );
 
   it('renders the nutrition link, not tracking', () => {
     render(

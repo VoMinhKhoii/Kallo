@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { ArrowUpFilled } from '@kallo/icons';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { Activity } from 'react';
@@ -174,4 +175,19 @@ it('shows one localized review sheet and lets the user dismiss without saving', 
   fireEvent.click(screen.getByRole('button', { name: 'close' }));
   expect(dismiss).toHaveBeenCalledOnce();
   expect(confirm).not.toHaveBeenCalled();
+});
+
+it('sends with the solid arrow before and after an analysis', () => {
+  const { stream } = mount({ text: 'Soup' });
+  const solid = render(<ArrowUpFilled />).container.querySelector('path')!;
+  const expectSolidSend = () =>
+    expect(
+      screen.getByRole('button', { name: 'send' }).querySelector('path')
+        ?.outerHTML
+    ).toBe(solid.outerHTML);
+  expectSolidSend();
+  stream({ ...idle, isActive: true });
+  expect(screen.queryByRole('button', { name: 'send' })).toBeNull();
+  stream(idle, { text: 'Soup again' });
+  expectSolidSend();
 });

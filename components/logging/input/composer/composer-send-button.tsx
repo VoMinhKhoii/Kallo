@@ -1,6 +1,6 @@
 'use client';
 
-import { ArrowUp, Square } from 'lucide-react';
+import { ArrowUpFilled, SquareFilled } from '@kallo/icons';
 import { useTranslations } from 'next-intl';
 import { cn } from '@/lib/core/ui/cn';
 import { ComposerRoundButton } from './composer-round-button';
@@ -47,9 +47,9 @@ export function ComposerSendButton({
       aria-label={showStop ? t('stopAnalyzing') : (sendLabel ?? t('submit'))}
     >
       {showStop ? (
-        <Square aria-hidden className="size-icon-small fill-current" />
+        <SquareFilled className="size-icon-small" />
       ) : (
-        <ArrowUp aria-hidden className="size-icon-primary" />
+        <ArrowUpFilled className="size-icon-primary" />
       )}
     </ComposerRoundButton>
   );

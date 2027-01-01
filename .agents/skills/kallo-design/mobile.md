@@ -340,27 +340,26 @@ the post twitches a size as it is hearted.
 The compensation is **one table keyed by glyph**, `KalloIcons.optical(icon)`,
 not a size argument at each call site. It is a property of the glyph, and as
 three per-call-site numbers a fourth glyph added to that row silently got 18
-and read a size off from its neighbours. `FilledHeart` reads the same entry as
+and read a size off from its neighbours. `FeedActionButton` sizes `FilledIcons.heart` from
 the outline, so the two states cannot diverge, and `KalloIcons.opticalMax`
 feeds the day card's action-row slack (`feed_day_group.dart`) — an assert now,
 where it used to be a sentence in a comment one file away from the numbers it
 depended on. Add a glyph to the table, not a number to a widget; and do not
 read any of this as licence for a fourth tier.
 
-**Stroke weight is 1.5, not Lucide's default 2.0.** Every glyph comes from the
+**Outline weight is 1.5.** Use the
 `300` constants (`LucideIcons.user300`, not `LucideIcons.user`) — the package
 ships each stroke weight as a separate font family over the same codepoints. At
 2.0 a 24pt glyph out-weighs the label beside it and the row reads
 icon-first; 1.5 matches Be Vietnam Pro's stem at w400. 1.0 (`200`) goes lighter
 than the text and the ring glyphs (target, info) turn fragile.
 
-**The pill nav's ACTIVE tab is the one sanctioned `400`** (2026-09-03). The
-selected tab used to differ from its neighbours by colour alone (`kInk` vs
-`kInkMuted`), which at 24pt on a white capsule is not enough to find your place
-at a glance. The active glyph now renders the `400` (2.0) family — same
-codepoint, heavier stem — and every other icon in the app, this bar's idle tabs
-included, stays on `300`. No crossfade: the swap is instant, because a
-tab-selection change is not travel. This is the exception, not a loosening.
+**Fill the selected tab.** Use `FilledIcons.house`, `FilledIcons.pencilLine`,
+`FilledIcons.apple` and `FilledIcons.users` from `package:kallo_icons/kallo_icons.dart`.
+Keep idle tabs on the `300` outline and switch at the same size and centre.
+The raised Add button uses `plus400`. Its menu and the side column’s Add sheet
+use the Log tab’s outline `pencilLine300` and `gauge300`. See
+[the shared icon guide](../../../docs/FILLED_ICONS.md) for the other filled states.
 
 Use the const constants, never a runtime-built `IconData`. `IconData`'s
 constructor params are `@mustBeConst` so that `--tree-shake-icons` (on by
@@ -765,31 +764,36 @@ Reach for these before writing a local variant:
   Unsaved cards pass the moment they were entered, so the timeline doesn't
   break at the card being worked on.
 
-### The pill nav (replaces the drawer, 2026-08-31)
+### The floating bottom bar
 
-`lib/shell/nav/pill_nav_bottom.dart` (the capsule itself is `pill_nav_capsule.dart`;
-where iOS keeps its controls in a side column, as on iPhone Duo, `pill_nav_column.dart`
-stands the same five targets up in a 56pt-wide capsule there): a floating 358×72 white capsule (radius 36,
-`kNavShadows` — the nav is TRUE elevation), four tabs as 24pt stroke glyphs
-alone (ink when active, muted idle — icon-only since 2026-09-02, the tab name
-lives in `Semantics`; `kNavShowsLabels` restores 10pt regular labels), Nutrition's
-glyph is the apple, and a 52pt `+` circle opening
-the Add sheet (Log a meal / Log weight). That disc wears
-`KalloGradients.brandSweep` (apricot `#FFD2B0` → lilac `#DCC4FF`, diagonal, full
-opacity) since 2026-09-10 — the onboarding aurora's two hues, saturated: it is
-the app's one always-present create affordance, and the flat beige
-`btnPrimarySoft` read as chrome on a white capsule. The aurora's own 0.16–0.55
-alphas cannot be reused at 52pt; they composite to within a few points of white
-over that area. Ink clears AA on both stops (13.2:1 / 11.7:1), so the glyph
-stays on the two-colour system. Today/Nutrition/Circle switch shell
-branches; **Log pushes the feed full-screen** (a root `MaterialPage` — the
-composer owns that screen's bottom edge; a back chevron in the timeline picker
-returns to the previous tab). The bar slides away while the keyboard is up
-and while you scroll down. It returns on an upward flick, at the end of the page
-(its slot must never show empty) and on every tab change.
-Settings pushes from the dashboard avatar (`profile_avatar_button.dart`),
-which carries the onboarding pulse-dot; the invite badge moved to the Circle
-tab. This is a sanctioned divergence from the web mobile drawer.
+`lib/shell/nav/pill_nav_bottom.dart` leaves 8pt on either side and caps the
+bar at 420pt. The 58pt rail is solid in both Light and Aurora. The 56pt
+`+` uses `KalloGradients.brandSweep` and sits 10.38pt above the tab centres.
+Its 4pt rim uses the page colour, with a soft shadow in Light.
+It opens a menu 12pt above the button
+with Log a meal and Log weight. The pencil opens the full-screen log. Today,
+Nutrition and Circle switch branches. The labels live in semantics and Circle
+keeps the invite badge. The 56pt side column keeps its existing Add sheet.
+[ADR 0049](../../../docs/adr/0049-the-floating-bar-keeps-add-out-of-tab-selection.md)
+records why these targets use a custom layout instead of `CupertinoTabBar`.
+
+**Check spacing at the glyphs.** The five centres follow one uniform step.
+The wider selection must never move an icon. At 390pt the highlight is
+75.19×50pt. It leaves 4pt at the outer ends, top, bottom and around each
+bend. The 25pt highlight end and the 29pt rail bend share a centre until the
+bend meets the 32pt cutout. The cutout leaves another 4pt around Add.
+Sample the whole arc on both sides. A check at the closest point alone
+misses a gap that widens halfway around the bend.
+
+For bar changes, run `flutter test test/shell/nav/bottom_bar_test.dart` from
+`apps/mobile-flutter` and `bun run test:e2e e2e/ui/mobile-tab-bar.spec.ts` from
+the root. They check the rendered positions across widths and selections.
+Compare Today and Nutrition in Light and Aurora to check the perceived weight
+of the fills.
+
+The bar slides away during text entry and downward scrolling. It returns on
+an upward flick, at the end of the page and on every tab change. Settings opens
+from the dashboard avatar (`profile_avatar_button.dart`).
 
 ## Traps — each of these shipped a visible bug
 

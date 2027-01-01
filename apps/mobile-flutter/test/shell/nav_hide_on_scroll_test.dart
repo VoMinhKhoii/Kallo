@@ -8,6 +8,7 @@ import 'package:go_router/go_router.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_bottom.dart';
+import 'package:kallo_mobile/shell/nav/pill_nav_surface.dart';
 import 'package:kallo_mobile/shell/tab_scaffold.dart';
 
 import '../l10n_test_loader.dart';
@@ -110,14 +111,36 @@ void main() {
 
   /// The pill's own rect. `PillNavBottom` is the bottomNavigationBar SLOT, whose
   /// height never changes; the capsule inside it is what travels.
-  Rect pill(WidgetTester tester) => tester.getRect(
-    find
-        .descendant(
-          of: find.byType(PillNavBottom),
-          matching: find.byType(Container),
-        )
-        .first,
-  );
+  Rect pill(WidgetTester tester) => tester.getRect(find.byType(PillNavSurface));
+
+  testWidgets('a drag above the rail scrolls the page beside Add', (
+    tester,
+  ) async {
+    await pump(tester);
+    final rail = pill(tester);
+    final pointer = Offset(rail.left + 36, rail.top + 10);
+    await tester.dragFrom(pointer, const Offset(0, -200));
+    await tester.pumpAndSettle();
+    expect(pill(tester).top, greaterThan(rail.bottom));
+  });
+
+  testWidgets('the solid rim around Add shields the page underneath', (
+    tester,
+  ) async {
+    await pump(tester);
+    final rail = pill(tester);
+    final center = tester.getCenter(find.bySemanticsLabel('Add'));
+    for (final edge in [
+      const Offset(0, 30),
+      const Offset(30, 0),
+      const Offset(-30, 0),
+      const Offset(0, -30),
+    ]) {
+      await tester.dragFrom(center + edge, const Offset(0, -200));
+      await tester.pumpAndSettle();
+      expect(pill(tester), rail, reason: 'The page moved under Add at $edge');
+    }
+  });
 
   testWidgets('scrolling down hides the bar and scrolling up reveals it', (
     tester,

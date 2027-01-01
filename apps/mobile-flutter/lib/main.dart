@@ -8,7 +8,6 @@ import 'package:google_sign_in/google_sign_in.dart';
 import 'app.dart';
 import 'shared/widgets/icons/brush_check.dart';
 import 'shell/kallo_error_widget.dart';
-import 'shared/widgets/icons/filled_heart.dart';
 import 'services/analytics/analytics.dart';
 import 'services/env/env.dart';
 import 'services/monitoring/monitoring.dart';
@@ -98,7 +97,6 @@ Future<void> _boot() async {
     signedInUserId: SupabaseService.client.auth.currentSession?.user.id,
   );
 
-  precacheFilledHeart();
   precacheBrushCheck();
 
   // The phone's brightness paints the FIRST frame: apply its palette and

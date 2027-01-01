@@ -215,6 +215,14 @@ describe('ReplyComposer', () => {
     }
   });
 
+  it('sends with the solid arrow', () => {
+    renderComposer();
+    type('Ngon quá');
+    const icon = sendButton().querySelector('svg');
+    expect(icon).toHaveAttribute('fill', 'currentColor');
+    expect(icon).toHaveClass('size-icon-primary');
+  });
+
   it('refuses an over-limit reply from the button and the keyboard, without a toast', () => {
     renderComposer();
     type('a'.repeat(501));

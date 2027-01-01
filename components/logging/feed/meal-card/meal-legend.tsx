@@ -78,7 +78,6 @@ export function MealLegend({ nutrition, approximate }: MealLegendProps) {
                 <Icon
                   aria-hidden="true"
                   size={iconWidth}
-                  strokeWidth={key === 'fat' ? 2 : 1.5}
                   style={{ color: COMPOSITION_COLORS[key] }}
                 />
               )}

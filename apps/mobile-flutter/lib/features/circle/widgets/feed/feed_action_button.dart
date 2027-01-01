@@ -52,7 +52,7 @@ class FeedActionButton extends StatelessWidget {
     required this.icon,
     this.label,
     this.semanticLabel,
-    this.activeGlyph,
+    this.activeIcon,
     this.toggled,
     this.alignment = Alignment.center,
   });
@@ -70,18 +70,7 @@ class FeedActionButton extends StatelessWidget {
   /// action ("Reply"), or one whose visible text is a bare count.
   final String? semanticLabel;
 
-  /// Non-null means this action reads as ON, and this is the glyph it wears
-  /// instead of [icon] — one field for one state, so the two can never
-  /// disagree about whether the action is lit.
-  ///
-  /// A widget rather than a `fill` axis because Lucide ships here as an icon
-  /// FONT, and that font carries no FILL axis: `Icon(fill: 1)` compiles,
-  /// changes nothing on the device, and still reads as 1 back in a test — so
-  /// the hearted state passed its own test while never filling on a phone.
-  /// The heart passes [FilledHeart], the same 24-grid path drawn as an inline
-  /// SVG, which carries its own red — the swipe-to-delete red, so a hearted
-  /// post looks hearted from across the row.
-  final Widget? activeGlyph;
+  final IconData? activeIcon;
 
   /// The on/off state a screen reader announces, for an action that HAS one.
   /// Null is an action that is simply pressed (reply, "Log this too") rather
@@ -118,6 +107,7 @@ class FeedActionButton extends StatelessWidget {
     // that minimum and its left pad, landing its glyph on the content column
     // (see [alignment]).
     final leading = alignment == Alignment.centerLeft;
+    final selected = toggled == true;
     final Widget button = Opacity(
       opacity: onTap == null ? 0.5 : 1,
       child: KalloPressable(
@@ -132,7 +122,11 @@ class FeedActionButton extends StatelessWidget {
             // The size comes from the glyph, not from the call site: see
             // [KalloIcons.optical]. Three per-call-site numbers meant a fourth
             // glyph added to this row silently read a size off.
-            activeGlyph ?? Icon(icon, size: _glyph(icon), color: _actionInk),
+            Icon(
+              selected ? activeIcon ?? icon : icon,
+              size: _glyph(icon),
+              color: selected ? KalloColors.danger : _actionInk,
+            ),
             if (label != null) ...[
               const SizedBox(width: KalloSpacing.sp1_5),
               Text(label!, style: dashMeta(color: _actionInk)),

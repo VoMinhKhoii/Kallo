@@ -47,6 +47,16 @@ describe('gatesFor', () => {
     ]);
   });
 
+  it('checks both consumers when only the shared icon package changed', () => {
+    const change = ['packages/kallo-icons/assets/KalloFilled.ttf'];
+    expect(names(change)).toContain('types');
+    expect(names(change)).toContain('flutter analyze');
+    const format = gatesFor(change).find(
+      (gate: { name: string }) => gate.name === 'dart format'
+    );
+    expect(format?.args).toContain('../../packages/kallo-icons/lib');
+  });
+
   it('checks migration order against main when a migration changes', () => {
     const gate = gatesFor(['supabase/migrations/20261019000000_x.sql']).find(
       (g: { name: string }) => g.name === 'migrations'

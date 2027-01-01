@@ -629,6 +629,13 @@ packages:
       url: "https://pub.dev"
     source: hosted
     version: "0.3.1"
+  kallo_icons:
+    dependency: "direct main"
+    description:
+      path: "../../packages/kallo-icons"
+      relative: true
+    source: path
+    version: "0.1.0"
   leak_tracker:
     dependency: transitive
     description:

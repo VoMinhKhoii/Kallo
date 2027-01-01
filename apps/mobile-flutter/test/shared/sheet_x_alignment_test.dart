@@ -108,9 +108,10 @@ void main() {
 
     expectAligned(
       tester,
-      content: find.byIcon(LucideIcons.utensils300),
+      content: find.byIcon(LucideIcons.pencilLine300),
       sheet: 'Add sheet',
     );
+    expect(find.byIcon(LucideIcons.gauge300), findsOneWidget);
   });
 
   // The two arrangements every sheet in the app is one of. The header can only

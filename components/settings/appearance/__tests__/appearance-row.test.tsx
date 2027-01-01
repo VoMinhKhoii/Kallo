@@ -39,7 +39,14 @@ describe('AppearanceRow', () => {
     render(<AppearanceRow />);
     expect(screen.getAllByRole('button')[0]).toHaveTextContent('aurora');
 
-    const dark = openList().find((option) => option.textContent === 'dark');
+    const options = openList();
+    for (const option of options) {
+      expect(option.querySelector('svg')).toHaveAttribute(
+        'fill',
+        option.textContent === 'aurora' ? 'currentColor' : 'none'
+      );
+    }
+    const dark = options.find((option) => option.textContent === 'dark');
     fireEvent.click(dark as HTMLElement);
 
     expect(setChoice).toHaveBeenCalledWith('dark');
