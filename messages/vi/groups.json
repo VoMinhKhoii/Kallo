@@ -76,7 +76,10 @@
     "sharedToast": "Đã chia sẻ với vòng kết nối",
     "unsharedToast": "Đã ngừng chia sẻ với vòng kết nối",
     "errorShare": "Không thể chia sẻ",
-    "errorUnshare": "Không thể cập nhật chia sẻ"
+    "errorUnshare": "Không thể cập nhật chia sẻ",
+    "stop": "Ngừng chia sẻ",
+    "stopTitle": "Ngừng chia sẻ bữa ăn này?",
+    "stopBody": "Bài đăng sẽ biến mất khỏi Vòng kết nối và tất cả các nhóm. Bữa ăn vẫn còn trong nhật ký của bạn. Ai đã lưu bản sao vẫn giữ được bản đó."
   },
   "shareMeal": {
     "title": "Chia sẻ bữa ăn",

@@ -1,8 +1,26 @@
 // @vitest-environment jsdom
-import { fireEvent, render, screen } from '@testing-library/react';
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react';
+import { userEvent } from '@testing-library/user-event';
 import { describe, expect, it, vi } from 'vitest';
 import type { CircleFeedEntry } from '@/lib/actions/groups/types';
+import {
+  chatGroupsKeys,
+  circleFeedKeys,
+  friendsThreadFeedKeys,
+  shareThreadKeys,
+} from '@/lib/domain/social/query-keys';
 
+const setVisibility = vi.hoisted(() => vi.fn());
+vi.mock('@/lib/domain/social/circle-client', () => ({
+  setMealShareVisibility: setVisibility,
+}));
 const { logMutate, requirePremium } = vi.hoisted(() => ({
   logMutate: vi.fn(),
   requirePremium: vi.fn(() => true),
@@ -34,6 +52,7 @@ vi.mock('motion/react', () => ({
 }));
 
 import { FeedEntry } from '@/components/groups/feed/feed-entry';
+import { ShareToCircleButton } from '@/components/logging/feed/persisted/share-buttons';
 import {
   SHARE_ID,
   sharedMealEntryFixture,
@@ -53,6 +72,108 @@ function entryFixture(overrides: Partial<CircleFeedEntry> = {}) {
 }
 
 describe('FeedEntry', () => {
+  it('makes a private thread readable again on the next visit after resharing', async () => {
+    const client = new QueryClient();
+    const key = shareThreadKeys.detail(SHARE_ID);
+    client.setQueryData(key, null);
+    const own = entryFixture({ isSelf: true });
+    const mealId = own.meal.mealId;
+    setVisibility.mockResolvedValueOnce({
+      mealId,
+      shareId: SHARE_ID,
+      visibility: 'circle',
+    });
+    render(
+      <QueryClientProvider client={client}>
+        <ShareToCircleButton
+          mealId={mealId}
+          share={{ shareId: SHARE_ID, visibility: 'private' }}
+        />
+      </QueryClientProvider>
+    );
+    await userEvent
+      .setup()
+      .click(screen.getByRole('button', { name: 'share' }));
+    await screen.findByRole('button', { name: 'shared' });
+    const thread = await client.fetchQuery({
+      queryKey: key,
+      queryFn: async () => ({ entry: own }),
+      staleTime: 300000,
+    });
+    expect(thread).toEqual({ entry: own });
+    setVisibility.mockReset();
+    client.clear();
+  });
+
+  it('leaves a friend’s post alone and asks before hiding my meal everywhere', async () => {
+    const client = new QueryClient();
+    const user = userEvent.setup();
+    const mine = entryFixture({ isSelf: true });
+    const theirs = entryFixture({
+      meal: { ...mine.meal, shareId: 'other-id', mealId: 'another-meal' },
+    });
+    const page = { entries: [mine, theirs], nextCursor: 'older' };
+    const group = chatGroupsKeys.feed('lunch');
+    const thread = shareThreadKeys.detail(SHARE_ID);
+    const friends = friendsThreadFeedKeys.all;
+    const flat = circleFeedKeys.all;
+    for (const key of [friends, group]) {
+      client.setQueryData(key, { pages: [page], pageParams: [null] });
+    }
+    client.setQueryData(flat, [theirs, mine]);
+    client.setQueryData(thread, { entry: mine });
+    client.setQueryData(chatGroupsKeys.detail('lunch'), { members: [] });
+    const { unmount } = render(
+      <QueryClientProvider client={client}>
+        <FeedEntry entry={theirs} />
+        <FeedEntry entry={mine} />
+      </QueryClientProvider>
+    );
+    await user.click(screen.getByRole('button', { name: 'stop' }));
+    await user.click(screen.getByRole('button', { name: 'cancel' }));
+    expect(setVisibility).not.toHaveBeenCalled();
+    setVisibility
+      .mockRejectedValueOnce(new Error('offline'))
+      .mockResolvedValueOnce({
+        mealId: mine.meal.mealId,
+        shareId: SHARE_ID,
+        visibility: 'private',
+      });
+    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
+    try {
+      await user.click(screen.getByRole('button', { name: 'stop' }));
+      const confirm = () =>
+        within(screen.getByRole('alertdialog')).getByRole('button', {
+          name: 'stop',
+        });
+      await user.click(confirm());
+      await waitFor(() => expect(error).toHaveBeenCalled());
+      expect(client.getQueryData(thread)).toEqual({ entry: mine });
+      expect(client.getQueryData(flat)).toEqual([theirs, mine]);
+      await user.click(confirm());
+      await waitFor(() => expect(client.getQueryData(thread)).toBeNull());
+      expect(setVisibility).toHaveBeenCalledTimes(2);
+      expect(setVisibility).toHaveBeenLastCalledWith(
+        mine.meal.mealId,
+        'private'
+      );
+      expect(client.getQueryData(flat)).toEqual([theirs]);
+      for (const key of [friends, group]) {
+        expect(client.getQueryData(key)).toEqual({
+          pages: [{ entries: [theirs], nextCursor: 'older' }],
+          pageParams: [null],
+        });
+      }
+      expect(client.getQueryData(chatGroupsKeys.detail('lunch'))).toEqual({
+        members: [],
+      });
+    } finally {
+      error.mockRestore();
+      unmount();
+      client.clear();
+    }
+  });
+
   it('shows no Premium chip on a locked copy and still asks for Premium', () => {
     requirePremium.mockReturnValueOnce(false);
     render(<FeedEntry entry={entryFixture()} />);

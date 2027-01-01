@@ -10,6 +10,10 @@ import '../../../services/http/api_client.dart';
 import '../../../services/http/query.dart';
 import 'local_blocks.dart';
 
+final shareStoppedProvider = Provider.autoDispose.family<Object, String>(
+  (ref, shareId) => Object(),
+);
+
 const Duration _shareRequestTimeout = Duration(seconds: 15);
 
 /// One shared meal, fetched by share id — the thread page's FALLBACK source

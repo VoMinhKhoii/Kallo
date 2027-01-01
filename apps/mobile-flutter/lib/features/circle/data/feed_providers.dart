@@ -353,21 +353,23 @@ class SharedMealFeedNotifier
     });
   }
 
+  void removeShare(String shareId) => _mapShare(shareId, (_) => null);
+
   void _mapShare(
     String shareId,
-    CircleFeedEntry Function(CircleFeedEntry entry) transform,
+    CircleFeedEntry? Function(CircleFeedEntry entry) transform,
   ) {
     final current = state.valueOrNull;
     if (current == null || _withheld) return;
     state = AsyncData(
       SharedMealFeedState(
-        entries:
-            current.entries
-                .map(
-                  (entry) =>
-                      entry.meal.shareId == shareId ? transform(entry) : entry,
-                )
-                .toList(),
+        entries: [
+          for (final entry in current.entries)
+            if (entry.meal.shareId != shareId)
+              entry
+            else if (transform(entry) case final updated?)
+              updated,
+        ],
         nextCursor: current.nextCursor,
         isLoadingMore: current.isLoadingMore,
         loadMoreFailed: current.loadMoreFailed,
