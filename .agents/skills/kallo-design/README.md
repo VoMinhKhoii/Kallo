@@ -38,7 +38,7 @@ The product is bilingual (`en` / `vi`) using `next-intl`. Every string in the ru
 
 **Casing.**
 - **Sentence case** for everything — buttons, links, headings, titles. Never Title Case.
-- **UPPERCASE eyebrows** — small (10px) label strings above sections, letter-spaced 0.2em: `THIS WEEK`, `PROGRESS`, `CONSISTENCY`, `AI NUTRITION ANALYSIS`, `PATTERN ANALYSIS`. This is the only place ALL CAPS appears.
+- **UPPERCASE eyebrows** — small label strings above sections: 10px with 0.2em letter-spacing on public pages, 12px (`text-xs`) in the signed-in app: `THIS WEEK`, `PROGRESS`, `CONSISTENCY`, `AI NUTRITION ANALYSIS`, `PATTERN ANALYSIS`. This is the only place ALL CAPS appears.
 - Buttons read like spoken phrases: *Get started*, *See how it works*, *Log a meal*, *Try again*, *Resume profile*, *Show food ideas*. Never `BUTTON_TEXT`, never `Click here`.
 
 **Vietnamese-English mixing.** This is a Vietnamese product written in English. The example meal in the hero is `2 mực kho mặn + 50gr nạc dăm luộc + 1 chén cơm + canh chua` — Vietnamese diacritics preserved, plus-signs and `gr` units intact. **Never anglicize Vietnamese dish names.** Use `bún chả`, not "rice noodles with grilled pork". Use `mực kho`, not "braised squid".

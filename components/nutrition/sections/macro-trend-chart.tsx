@@ -108,7 +108,7 @@ export function MacroTrendChart({
     // Selecting a column and dismissing the selection are the same gesture at
     // different targets, so the chart keeps its clicks to itself.
     <div
-      className="mt-4 h-[248px] w-full desk:[&_text]:text-xs"
+      className="mt-4 h-[248px] w-full desk:[&_text]:text-[12px]"
       onClick={(event) => event.stopPropagation()}
     >
       <ResponsiveContainer width="100%" height="100%">
