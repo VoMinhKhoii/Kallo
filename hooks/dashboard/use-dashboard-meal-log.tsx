@@ -12,6 +12,11 @@ import {
   type ConsentRefusalNotice,
   useConsentRefusal,
 } from '@/hooks/privacy/use-consent-refusal';
+import type {
+  CheatIntensity,
+  CheatSliderLevels,
+  CheatSliderSpec,
+} from '@/lib/core/types/cheat';
 import { pickLoaderIndex } from '@/lib/core/ui/loaders/registry';
 import { UNDO_WINDOW_MS } from '@/lib/core/ui/undo-toast';
 import {
@@ -22,6 +27,7 @@ import {
   deriveStreamTicker,
   type StreamTickerFrame,
 } from '@/lib/domain/logging/stream-ticker';
+import { PendingMealUnavailable } from '@/lib/domain/meals/save/optimistic-meal';
 import type { AiConsentGate } from '@/lib/domain/privacy/consent-gate';
 
 export interface DashboardMealStream {
@@ -29,7 +35,14 @@ export interface DashboardMealStream {
   ticker: StreamTickerFrame | null;
   loaderIndex: number;
   error: string | null;
+  estimateGone?: boolean;
   consentNotice: ConsentRefusalNotice | null;
+  review?: {
+    spec: CheatSliderSpec;
+    userInput: string;
+    onConfirm: (levels: CheatSliderLevels) => void;
+    onClarify: (answer: string) => void;
+  };
   onRetry: () => void;
   onDismiss: () => void;
 }
@@ -71,10 +84,20 @@ export function useDashboardMealLog({
 }) {
   const t = useTranslations('dashboard');
   const client = useQueryClient();
-  const { mutateAsync: confirm } = useConfirmMeal(userId);
+  const { mutateAsync: confirm } = useConfirmMeal(userId, {
+    inlineErrors: true,
+  });
   const stream = useStreamAnalysis({ aiConsent });
-  const { analyze, reset, status, error, analysisId, result, loggedAt } =
-    stream;
+  const {
+    analyze,
+    reset,
+    status,
+    error,
+    analysisId,
+    result,
+    cheatSpec,
+    loggedAt,
+  } = stream;
   const [{ advance, getSnapshot, subscribe }] = useState(createQuickLog);
   const log = useSyncExternalStore(subscribe, getSnapshot, getSnapshot);
   const [loaderIndex, setLoaderIndex] = useState(0);
@@ -95,7 +118,9 @@ export function useDashboardMealLog({
             attemptId: next.draft.attemptId,
             loggedDate: next.originDate,
             timezoneOffset: next.sentAt.getTimezoneOffset(),
-            mode: 'precise',
+            mode: next.draft.cheatIntensity ? 'cheat' : 'precise',
+            cheatIntensity: next.draft.cheatIntensity,
+            clarifyAnswer: next.clarifyAnswer,
           },
           () => {
             clearRefusal();
@@ -132,8 +157,13 @@ export function useDashboardMealLog({
             ),
           });
         },
-        () =>
-          advance(next, { type: 'failed', message: t('streaming.saveFailed') })
+        (error: unknown) =>
+          advance(
+            next,
+            error instanceof PendingMealUnavailable
+              ? { type: 'unavailable', message: error.message }
+              : { type: 'failed', message: t('streaming.saveFailed') }
+          )
       );
     },
     [
@@ -153,7 +183,14 @@ export function useDashboardMealLog({
 
   useEffect(() => {
     if (log.phase !== 'analyzing') return;
-    if (analysisId && result) {
+    if (
+      status === 'done' &&
+      log.draft.cheatIntensity &&
+      cheatSpec &&
+      (analysisId || cheatSpec.clarifyingQuestion)
+    ) {
+      run({ type: 'estimated', spec: cheatSpec, analysisId, loggedAt });
+    } else if (analysisId && result && !log.draft.cheatIntensity) {
       run({
         type: 'staged',
         analysisId,
@@ -163,8 +200,10 @@ export function useDashboardMealLog({
       });
     } else if (status === 'error' && error !== null) {
       run({ type: 'failed', message: error });
+    } else if (status === 'done') {
+      run({ type: 'failed', message: t('streaming.saveFailed') });
     }
-  }, [analysisId, error, log, loggedAt, result, run, status]);
+  }, [analysisId, cheatSpec, error, log, loggedAt, result, run, status, t]);
 
   const isActive =
     log.phase === 'saving' ||
@@ -183,22 +222,33 @@ export function useDashboardMealLog({
         : deriveStreamTicker(stream),
     loaderIndex,
     error: log.phase === 'failed' ? log.message : null,
+    estimateGone: log.phase === 'failed' && log.estimateGone,
     consentNotice: refusal.notice,
+    review:
+      log.phase === 'review'
+        ? {
+            spec: log.spec,
+            userInput: log.draft.text,
+            onConfirm: (levels) =>
+              run({ type: 'confirmed', levels, mealId: crypto.randomUUID() }),
+            onClarify: (answer) => run({ type: 'answered', answer }),
+          }
+        : undefined,
     onRetry: () => run({ type: 'retried' }),
     onDismiss: () => run({ type: 'dismissed' }),
   };
 
-  const submit = (text: string) =>
+  const submit = (text: string, cheatIntensity?: CheatIntensity) =>
     run({
       type: 'submitted',
-      draft: { text, attemptId: crypto.randomUUID() },
+      draft: { text, cheatIntensity, attemptId: crypto.randomUUID() },
       originDate: todayDate,
       sentAt: new Date(),
     });
   const restoredDraft =
     log.phase === 'idle'
       ? (log.restored?.draft ?? null)
-      : log.phase === 'analyzing' && !isActive
+      : log.phase === 'review' || (log.phase === 'analyzing' && !isActive)
         ? log.draft
         : null;
   return { submit, streaming, restoredDraft };

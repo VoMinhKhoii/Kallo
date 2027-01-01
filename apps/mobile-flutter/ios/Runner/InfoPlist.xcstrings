@@ -1,0 +1,23 @@
+{
+  "sourceLanguage": "en",
+  "strings": {
+    "NSMicrophoneUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kallo starts recording your meal description when you allow access. Tap the checkmark to send the audio to Google Gemini for transcription."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kallo ghi âm lời mô tả bữa ăn ngay khi bạn cho phép. Nhấn dấu tích để Google Gemini chuyển bản ghi âm thành chữ."
+          }
+        }
+      }
+    }
+  },
+  "version": "1.0"
+}

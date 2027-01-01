@@ -1,7 +1,50 @@
 {
+  "voice": {
+    "open": "Describe a meal by voice",
+    "checking": "Checking access…",
+    "plans": "View plans",
+    "waiting": "Waiting for the mic…",
+    "recording": "Recording",
+    "left": "{seconds}s left",
+    "ready": "20 seconds recorded",
+    "info": "Recording and privacy",
+    "disclosure": "Tap the checkmark to send this clip to Google Gemini in the US. Google may keep it to monitor abuse. Kallo only saves clips you share.",
+    "share": "Share this recording for review",
+    "shareHint": "I’m 18 or older. Kallo’s team can review this clip and text for accuracy for up to 7 days. It replaces my last sample. Delete it in Settings → Privacy.",
+    "sharing": "Sharing this recording for review",
+    "send": "Transcribe",
+    "preparing": "Preparing audio…",
+    "sending": "Transcribing…",
+    "sendingShared": "Transcribing… If you close now, you can still delete the sample in Settings → Privacy.",
+    "close": "Close",
+    "copy": "You can copy your text before closing.",
+    "hint": "Edit the transcript",
+    "use": "Add to draft",
+    "cancel": "Cancel",
+    "over": "Shorten the text to fit the 500-character meal limit.",
+    "shared": "Voice sample saved for review.",
+    "notShared": "Couldn’t save the voice sample.",
+    "error": {
+      "permission": "Allow microphone access in your settings, then try again.",
+      "unsupported": "Voice recording isn’t available here. You can type your meal instead.",
+      "recording": "Recording stopped unexpectedly. Please try again.",
+      "changed": "Your meal log changed. No text was added.",
+      "noSpeech": "We couldn’t hear any words. Try again closer to the microphone.",
+      "limit": "You’ve reached the voice limit. Try later or type your meal.",
+      "network": "Voice input isn’t available right now. Try again or type your meal.",
+      "paid": "Voice input requires paid Premium.",
+      "consent": "Allow AI processing in Privacy settings to use voice input."
+    },
+    "sampleTitle": "Voice sample",
+    "sampleHint": "Remove any recording and transcript you shared for accuracy review. Your meals stay in your log.",
+    "remove": "Delete sample",
+    "confirm": "Delete your voice sample?",
+    "removed": "Voice sample cleared.",
+    "removeFailed": "Couldn’t delete the voice sample."
+  },
   "title": "What did you eat?",
+  "composerPlaceholder": "Add a meal…",
   "placeholder": "Describe your meal...",
-  "barcodeScan": "Scan barcode",
   "barcodeProtein": "Protein",
   "barcodeCarbs": "Carbs",
   "barcodeFat": "Fat",
@@ -109,6 +152,7 @@
     "lateNight3Named": "Still up, {name}. Still hungry?"
   },
   "feedArea": {
+    "estimateUnavailable": "This meal may already be saved. Check your log.",
     "savedMeal": "Meal saved",
     "saveError": "Could not save the meal",
     "mealUpdatedToast": "Meal updated",
@@ -276,11 +320,13 @@
   },
   "mode": {
     "normal": "Instant",
-    "normalDescription": "Break a meal into ingredients for a precise estimate",
+    "normalDescription": "Describe a meal in your own words",
     "manual": "Manual",
     "manualDescription": "Pick ingredients and their amounts",
     "cheat": "Cheat meal",
-    "cheatDescription": "Get a quick estimate for a big meal"
+    "cheatDescription": "Get a quick estimate for a big meal",
+    "barcode": "Scan product",
+    "barcodeDescription": "Scan a barcode or a nutrition label"
   },
   "modePicker": {
     "ariaLabel": "Logging mode"

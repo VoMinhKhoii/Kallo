@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../models/logging/scan_outcome.dart';
+import '../../widgets/composer/meal_input.dart';
 import '../../widgets/relog/mention_text_controller.dart';
 import '../../widgets/sheets/manual/manual_log_sheet.dart';
 import '../meal_log_mode.dart';
 import '../relog/scan_purpose.dart';
 import '../relog/scanned_pick.dart';
 import 'composer_actions.dart';
+import 'composer_modes.dart';
 
 /// The sheets the feed composer can open over itself.
 ///
@@ -43,36 +46,26 @@ class FeedSheets {
   /// sheet the user simply closed — a cancel must move nothing.
   final VoidCallback onLogged;
 
+  ComposerModes watchModes(
+    WidgetRef ref,
+    MealInputController input,
+    String Function() currentDate,
+  ) => watchComposerModes(
+    ref,
+    onManual: openManual,
+    onScan: openBarcode,
+    onVoice: () => input.dictate(userId, current: () => currentDate() == date),
+  );
+
   Future<void> openManual() =>
       showManualLogSheet(context, userId: userId, date: date);
 
-  /// The + menu's Scan row: one shot, saved on the spot.
   Future<void> openBarcode() async {
+    final addToDraft =
+        mode == MealLogMode.normal && composer.text.trim().isNotEmpty;
     final outcome = await openScanSheet(
       context,
-      purpose: ScanPurpose.log,
-      userId: userId,
-      date: date,
-    );
-    if (outcome is ScanSaved) onLogged();
-  }
-
-  /// The composer's scan icon. Normal mode splices the product into the
-  /// sentence as a pick; every other mode logs it on the spot.
-  ///
-  /// A pick cannot ride a cheat submit: `planComposerSubmit` only carries refs
-  /// on the normal path, so in cheat mode the reference would be dropped while
-  /// its label survived as prose — the user would watch the scanned product
-  /// turn back into words and be estimated. One shot, saved on the spot, is
-  /// what this icon did in every mode before picks existed; cheat keeps it.
-  Future<void> openBarcodeFromComposer() =>
-      mode == MealLogMode.normal ? openBarcodePick() : openBarcode();
-
-  /// The pick branch itself: the product joins the sentence being typed.
-  Future<void> openBarcodePick() async {
-    final outcome = await openScanSheet(
-      context,
-      purpose: ScanPurpose.pick,
+      purpose: addToDraft ? ScanPurpose.pick : ScanPurpose.log,
       userId: userId,
       date: date,
     );

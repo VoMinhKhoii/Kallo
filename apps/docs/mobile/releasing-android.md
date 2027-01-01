@@ -86,6 +86,15 @@ APK is signed with the debug key and nothing is uploaded.
    user, not used for tracking), the content rating, the target
    audience and the privacy policy URL (`https://kallo.fit/privacy`).
 
+5. Before distributing the voice build, declare **Audio files → Voice or sound
+   recordings** in [Data safety](https://support.google.com/googleplay/android-developer/answer/10787469).
+   Collection is optional, linked to the account, for app functionality and
+   accuracy evaluation (analytics). An adult can allow a review copy for up to
+   seven days, so the feature cannot be declared entirely ephemeral. Verify
+   Google's processor role against Play's service provider exception and check
+   the policy URL. Exercise microphone denial, cancellation and removal in
+   Settings → Preferences on a physical device. See [Meal dictation](../../../docs/VOICE.md).
+
 ## Google sign-in
 
 Android Google sign-in checks the app's signing certificate. Add an **Android** OAuth

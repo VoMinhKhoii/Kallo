@@ -34,6 +34,9 @@ export function CircleMealBar() {
   return (
     <div className="mb-3 shrink-0" inert={!profile}>
       <InlineMealTrigger
+        key={profile?.userId ?? ''}
+        userId={profile?.userId ?? ''}
+        todayDate={todayDate}
         onSubmitMeal={submit}
         streaming={streaming}
         restoredDraft={restoredDraft}

@@ -114,9 +114,9 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   fallback, and a "log it again" list via `/api/v1/meals/cheat-*` on the `/` picker's
   grey band (`widgets/picker/`), filtered on the device by what you type), manual, barcode.
   Instant mode also carries **picks**: typing `/` opens a picker of dishes and meals you
-  have logged before (`/api/v1/meals/relog/candidates`), and the composer's own camera button
-  opens the barcode sheet in PICK mode, which hands the product back instead of logging
-  it. Either becomes tinted text inside the field plus a staged reference. Picks alone
+  have logged before (`/api/v1/meals/relog/candidates`). Choosing **Scan product** in
+  the mode menu with a nonempty Instant draft in the feed adds a scanned barcode
+  to that draft. Either pick becomes tinted text with a staged reference. Picks alone
   stage a deterministic review card (`/api/v1/meals/relog/stage`, no AI); picks alongside
   free text ride the analyze stream as `refs` and are merged server-side. Either way the
   server re-resolves them itself — past meals hold goal-adjusted macros that cannot be
@@ -129,8 +129,9 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   grown, out of the mode's name beside it (`ComposerModeLabel`). At rest the round button shows
   the mode's icon. Growing the field splits it in two: the icon slides out to the name and a +
   takes its place (`bar/mode_split.dart`). Opening the menu leaves the keyboard as it was.
-  Its Scan row still logs in one shot — the camera button composes, every other entry point
-  saves.
+  The camera appears only in this menu. Scanning with an empty draft, in cheat
+  mode or in quick log saves a separate meal. Nutrition label photos always
+  save a separate meal.
   The analysis stream owns one `AnalysisAttempt` with the request and the editable
   draft, including its picks. Retry and consent replay the original request on its
   original day. Cancel stops the stream immediately and returns the draft to an
@@ -190,8 +191,9 @@ privacy, settings}/` — each typically splits into `screens/`, `widgets/`, `dat
   meal_hold_menu.dart`): press and hold any meal card — saved or staged — for the
   same menu. Tap anywhere on a saved meal card with details to show or hide
   the breakdown below the title divider. Saved meals keep macros and calories on one line when possible,
-  hiding all three icons before wrapping the values. Saved cheat meals add a
-  thin tan outline and an approximate calorie total. The time stands alone.
+  hiding all three icons before wrapping the values. Regular meal cards have a
+  thin neutral outline in review and after saving. Saved cheat meals keep their
+  single tan outline and approximate calorie total. The time stands alone.
   Expanding a cheat meal shows the saved slider descriptions and any alcohol
   grams above the macro bar.
   Saved cheat meals offer only Remove, with the same confirmation,

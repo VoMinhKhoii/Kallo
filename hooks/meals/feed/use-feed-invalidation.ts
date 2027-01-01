@@ -5,6 +5,7 @@ import { useCallback } from 'react';
 import type { ChatMessage } from '@/lib/core/types/meal';
 import { dailyMealsKeys, loggingDayKeys } from '@/lib/domain/meals/query-keys';
 import { nutritionKeys } from '@/lib/domain/nutrition/query-keys';
+import { invalidateFeedQueries } from '@/lib/domain/social/feed/feed-cache';
 
 export function useFeedInvalidation(args: {
   userId: string;
@@ -31,7 +32,13 @@ export function useFeedInvalidation(args: {
     });
   }, [messages, userId, queryClient, selectedDate, streamingMsgId]);
 
-  const handleBarcodeSuccess = useCallback(async () => {
+  const handleBarcodeSuccess = useBarcodeSuccess(userId, selectedDate);
+  return { handleAnalysisComplete, handleBarcodeSuccess };
+}
+
+export function useBarcodeSuccess(userId: string, selectedDate: string) {
+  const queryClient = useQueryClient();
+  return useCallback(async () => {
     await Promise.all([
       queryClient.cancelQueries({
         queryKey: loggingDayKeys.byUserDate(userId, selectedDate),
@@ -51,7 +58,6 @@ export function useFeedInvalidation(args: {
       queryKey: nutritionKeys.all,
       refetchType: 'none',
     });
+    invalidateFeedQueries(queryClient);
   }, [userId, queryClient, selectedDate]);
-
-  return { handleAnalysisComplete, handleBarcodeSuccess };
 }

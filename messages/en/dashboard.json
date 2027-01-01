@@ -90,6 +90,7 @@
   "loggedOverTarget": "{logged}/{target}",
   "mealReceiptsHint": "Your meal receipts will show up here",
   "streaming": {
+    "analyzeAgain": "Analyze again",
     "saved": "Meal saved",
     "undo": "Undo",
     "dismiss": "Dismiss",

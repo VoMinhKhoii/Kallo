@@ -30,6 +30,7 @@ import '../data/linked_identities.dart';
 import '../logic/profile_summaries.dart';
 import '../logic/settings_spacing.dart';
 import '../widgets/account/ai_consent_toggle.dart';
+import '../widgets/account/voice_sample_row.dart';
 import '../widgets/account/auto_share_row.dart';
 import '../data/profile_preferences.dart';
 import '../widgets/account/profile_switch_row.dart';
@@ -190,6 +191,7 @@ class _SettingsListState extends ConsumerState<_SettingsList> {
               save: setMealReminders,
             ),
             const AiConsentToggle(),
+            const VoiceSampleRow(),
           ],
         ),
 

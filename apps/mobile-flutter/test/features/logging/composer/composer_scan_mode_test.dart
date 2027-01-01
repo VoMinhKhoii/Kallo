@@ -17,15 +17,6 @@ import '../../../l10n_test_loader.dart';
 import '../scan/fake_scanner_platform.dart';
 import 'package:kallo_mobile/features/logging/logic/relog/scan_purpose.dart';
 
-/// The composer's scan icon means two different things depending on the mode
-/// it is tapped in, and main only ever had one of them.
-///
-/// A scanned PICK rides the composer's submit as a reference. Cheat submits
-/// carry no references — `planComposerSubmit` drops them and sends the sentence
-/// as prose — so a pick made in cheat mode would come back as an ESTIMATE of
-/// the words "TH true milk Sữa tươi (180g)", silently throwing away the exact
-/// product the user had just scanned. Cheat therefore keeps the one-shot log,
-/// which is what the icon did in every mode before picks existed.
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
@@ -50,8 +41,7 @@ void main() {
     addTearDown(composer.dispose);
   });
 
-  /// Tap the composer's scan icon in [mode] and hand back the screen it opened.
-  Future<ScanScreen> tapScanIcon(WidgetTester tester, MealLogMode mode) async {
+  Future<ScanScreen> openScan(WidgetTester tester, MealLogMode mode) async {
     late BuildContext hostContext;
     await tester.pumpWidget(
       ProviderScope(
@@ -88,21 +78,36 @@ void main() {
       composer: composer,
       onLogged: () {},
     );
-    unawaited(sheets.openBarcodeFromComposer());
+    unawaited(sheets.openBarcode());
     await tester.pumpAndSettle();
 
     return tester.widget<ScanScreen>(find.byType(ScanScreen));
   }
 
-  testWidgets('normal mode scans a PICK into the sentence', (tester) async {
-    final branch = await tapScanIcon(tester, MealLogMode.normal);
+  for (final empty in ['', '   ']) {
+    testWidgets(
+      'an Instant draft of length ${empty.length} with no words logs separately',
+      (tester) async {
+        composer.text = empty;
+        final branch = await openScan(tester, MealLogMode.normal);
+        expect(branch.purpose, ScanPurpose.log);
+      },
+    );
+  }
+
+  testWidgets('Scan product adds a pick to an unfinished Instant meal', (
+    tester,
+  ) async {
+    composer.text = 'coffee with ';
+    final branch = await openScan(tester, MealLogMode.normal);
     expect(branch.purpose, ScanPurpose.pick);
   });
 
   testWidgets('cheat mode logs the product on the spot instead', (
     tester,
   ) async {
-    final branch = await tapScanIcon(tester, MealLogMode.cheat);
+    composer.text = 'buffet';
+    final branch = await openScan(tester, MealLogMode.cheat);
     expect(
       branch.purpose,
       ScanPurpose.log,

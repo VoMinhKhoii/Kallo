@@ -2,16 +2,16 @@
 
 import { useTranslations } from 'next-intl';
 import { forwardRef, useState } from 'react';
-import { CheatModePicker } from '@/components/logging/input/composer/cheat-mode-picker';
-import { ComposerBarcode } from '@/components/logging/input/composer/composer-barcode';
-import { ComposerSendButton } from '@/components/logging/input/composer/composer-send-button';
+import { ComposerControls } from '@/components/logging/input/composer/composer-controls';
 import { ComposerTextField } from '@/components/logging/input/composer/composer-text-field';
 import type { MealInputProps } from '@/components/logging/input/composer/meal-input-props';
 import { useMealInputState } from '@/components/logging/input/composer/use-meal-input-state';
 import { useTouchSheet } from '@/components/logging/input/composer/use-touch-sheet';
 import { ManualLoggingControls } from '@/components/logging/input/manual/manual-logging-controls';
 import { ManualSheetLauncher } from '@/components/logging/input/manual/sheet/manual-sheet-launcher';
+import { useVoice } from '@/components/logging/input/voice/voice';
 import { AiConsentRefusedNote } from '@/components/privacy/ai-consent-refused-note';
+import { cn } from '@/lib/core/ui/cn';
 import type { MealInputHandle } from '@/lib/domain/logging/meal-input-handle';
 import type { InputMode } from '@/lib/domain/logging/types';
 
@@ -19,6 +19,7 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
   function MealInput(
     {
       userId,
+      quick,
       consentNotice,
       onSubmit,
       onCancel,
@@ -44,14 +45,16 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
   ) {
     const t = useTranslations('logging');
     const touchSheet = useTouchSheet();
+    const sheetMode = touchSheet || !!quick;
     const [isSheetOpen, setIsSheetOpen] = useState(false);
+    const [editing, setEditing] = useState(false);
     const isManual = mode === 'manual';
     const isCheat = mode === 'cheat';
-    const sheetSave = isManual && touchSheet ? onManualSave : undefined;
+    const sheetSave = isManual && sheetMode ? onManualSave : undefined;
 
     const selectMode = (next: InputMode) => {
       onModeChange?.(next);
-      setIsSheetOpen(next === 'manual' && touchSheet && !!onManualSave);
+      setIsSheetOpen(next === 'manual' && sheetMode && !!onManualSave);
     };
 
     const {
@@ -62,13 +65,15 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
       manualName,
       setManualName,
       canSubmit,
+      insertVoiceText,
       handleChange,
       handleKeyDown,
       handleRowChange,
       handleRowAdd,
       handleRowRemove,
     } = useMealInputState(ref, {
-      userId,
+      draftOwner: quick ? undefined : userId,
+      initialText: quick?.draft,
       selectedDate,
       isManual,
       disabled,
@@ -79,39 +84,71 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
       onTextareaKeyDown,
     });
 
-    const placeholder = isCheat ? t('cheatPlaceholder') : t('placeholder');
+    const expanded = isManual
+      ? !sheetSave
+      : editing || text.length > 0 || Boolean(hasExternalContent);
+    const placeholder = t(
+      isCheat && expanded ? 'cheatPlaceholder' : 'composerPlaceholder'
+    );
+    const { mic, bar } = useVoice({
+      userId,
+      mode,
+      selectedDate,
+      currentText: text,
+      disabled,
+      textareaRef,
+      onInsert: insertVoiceText,
+    });
 
-    const composer = (
-      /* `relative` anchors popupSlot, which opens upward over the feed. */
-      <div className="relative flex flex-col gap-2 rounded-2xl border border-kallo-border/40 bg-card p-3 shadow-[0_4px_20px_color-mix(in_srgb,var(--color-kallo-accent)_6%,transparent)] transition-all duration-300 focus-within:border-kallo-accent/40 focus-within:shadow-[0_4px_20px_color-mix(in_srgb,var(--color-kallo-accent)_12%,transparent)]">
-        {popupSlot}
-
-        {/* Manual mode: DB-backed ingredient rows */}
-        {isManual && !sheetSave && (
-          <ManualLoggingControls
-            disabled={disabled}
-            name={manualName}
-            onNameChange={setManualName}
-            rows={manualRows}
-            onRowChange={handleRowChange}
-            onRowAdd={handleRowAdd}
-            onRowRemove={handleRowRemove}
-            firstSearchRef={manualSearchRef}
-          />
+    return (
+      <>
+        {!bar && !isManual && consentNotice?.draft === text && (
+          <AiConsentRefusedNote onReview={consentNotice.onReview} />
         )}
-
-        {!isManual && aboveSlot}
-
-        <div className="flex items-center gap-2">
-          {!isManual && (
-            <>
-              <label htmlFor="meal-input" className="sr-only">
-                {placeholder}
-              </label>
+        <div className="relative rounded-[26px] bg-card shadow-xs ring-1 ring-kallo-border/60">
+          {!bar && popupSlot}
+          {isManual && !sheetSave && (
+            <div className="px-4 pt-4">
+              <ManualLoggingControls
+                disabled={disabled}
+                name={manualName}
+                onNameChange={setManualName}
+                rows={manualRows}
+                onRowChange={handleRowChange}
+                onRowAdd={handleRowAdd}
+                onRowRemove={handleRowRemove}
+                firstSearchRef={manualSearchRef}
+              />
+            </div>
+          )}
+          {!bar && !isManual && aboveSlot && (
+            <div className="px-4 pt-4 empty:hidden">{aboveSlot}</div>
+          )}
+          {bar}
+          <div
+            hidden={!!bar}
+            inert={!!bar}
+            className={cn(
+              'relative min-h-13 motion-safe:transition-[padding-bottom] motion-safe:duration-400 motion-safe:ease-[cubic-bezier(0.2,0.8,0.2,1)]',
+              !isManual && expanded && 'pb-11'
+            )}
+            onBlur={(event) => {
+              if (
+                !event.currentTarget.contains(event.relatedTarget) &&
+                !event.relatedTarget?.closest?.('[data-composer-menu]')
+              )
+                setEditing(false);
+            }}
+          >
+            {!isManual && (
               <ComposerTextField
+                quick={!!quick}
                 textareaRef={textareaRef}
                 defaultValue={text}
                 placeholder={placeholder}
+                expanded={expanded}
+                hasMode={!!onModeChange}
+                onFocus={() => setEditing(true)}
                 disabled={disabled}
                 onChange={handleChange}
                 onKeyDown={handleKeyDown}
@@ -121,54 +158,34 @@ export const MealInput = forwardRef<MealInputHandle, MealInputProps>(
                 popupListboxId={popupListboxId}
                 popupActiveDescendantId={popupActiveDescendantId}
               />
-              {selectedDate && onBarcodeSuccess && (
-                <ComposerBarcode
-                  selectedDate={selectedDate}
-                  disabled={disabled}
-                  onSuccess={onBarcodeSuccess}
-                />
-              )}
-            </>
-          )}
-
-          {sheetSave ? (
-            <ManualSheetLauncher
-              open={isSheetOpen}
-              onOpenChange={setIsSheetOpen}
-              disabled={disabled}
-              onSave={sheetSave}
-            />
-          ) : (
-            isManual && <div className="flex-1" />
-          )}
-
-          {onModeChange && (
-            <CheatModePicker
+            )}
+            <ComposerControls
+              sendLabel={quick?.sendLabel}
               mode={mode}
-              intensity={cheatIntensity ?? 'medium'}
+              onModeChange={onModeChange && selectMode}
+              cheatIntensity={cheatIntensity}
+              onChangeIntensity={onChangeIntensity}
+              expanded={expanded}
               disabled={disabled}
-              onChangeMode={selectMode}
-              onChangeIntensity={(next) => onChangeIntensity?.(next)}
-            />
-          )}
-          {/* The sheet has its own Save; an idle send beside it would mislead. */}
-          {!sheetSave && (
-            <ComposerSendButton
-              showStop={Boolean(disabled && onCancel)}
+              selectedDate={selectedDate}
+              onBarcodeSuccess={onBarcodeSuccess}
               canSubmit={canSubmit}
               onSubmit={onSubmit}
               onCancel={onCancel}
+              voice={mic}
+              sheet={
+                sheetSave && (
+                  <ManualSheetLauncher
+                    open={isSheetOpen}
+                    onOpenChange={setIsSheetOpen}
+                    disabled={disabled}
+                    onSave={sheetSave}
+                  />
+                )
+              }
             />
-          )}
+          </div>
         </div>
-      </div>
-    );
-    return (
-      <>
-        {!isManual && consentNotice?.draft === text && (
-          <AiConsentRefusedNote onReview={consentNotice.onReview} />
-        )}
-        {composer}
       </>
     );
   }

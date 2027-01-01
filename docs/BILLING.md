@@ -123,7 +123,7 @@ Premium, written as an ordinary `entitlement_grants` row (`source = 'promo'`,
   purchase never deletes it; the furthest-out active grant wins.
 - **complimentary is not paid.** When every active Premium grant is a promo
   and there is no active subscription, the entitlements response carries
-  `complimentary: true`. Features stay unlocked, but every purchase and
+  `complimentary: true`. Features other than voice input stay unlocked, but every purchase and
   activation decision keys on *paid* Premium (`hasPaidPremium` on web and
   mobile), so a welcome user can still check out on `/pricing` or the mobile
   paywall, settings shows an Upgrade action, and a purchase counts as landed
@@ -184,9 +184,18 @@ environments. `premium_settings` and `premium_grant_audit` are server-only
 
 `BILLING_ENFORCEMENT_ENABLED` (default `false`) gates whether the server
 actually blocks. Gating is always *computed*; it is only *enforced* when the
-flag is on. Every gate reads the flag **first**, before any entitlement or
+flag is on. Standard gates read the flag **first**, before any entitlement or
 profile query, so a flag-off deployment costs nothing at the chokepoints and
 cannot lock anyone out through a database failure.
+
+Voice input requires paid Premium even when the standard gate is off.
+`GET` and `POST /api/v1/logging/voice` resolve the server entitlement and reject
+free and complimentary-only accounts with 402 before audio capture or processing.
+Both clients keep the user in the composer on a 402. They offer **View plans**
+only when the account's entitlement response confirms `purchasesEnabled`.
+Opening pricing requires an explicit tap, including after a mid-recording downgrade.
+`DELETE` remains available after downgrade or AI consent withdrawal. See
+[Meal dictation](VOICE.md).
 
 The shared helpers live in `lib/domain/billing/feature-gate.ts`:
 `assertFeatureAccess` throws the locked error, `checkFeatureGate` returns the
@@ -228,17 +237,18 @@ entitled" from "nothing is being enforced yet" without guessing from env.
 | Feature key | What it gates | Server chokepoints |
 |---|---|---|
 | `ai_analysis` | Text meal analysis, including fresh cheat-meal estimates and natural-language refinement | `POST /api/analyze-meal` |
+| `ai_analysis` (paid only) | Dictating a meal | `GET` and `POST /api/v1/logging/voice` |
 | `label_scan` | Nutrition-label OCR scan and the log that follows it | `scanNutritionLabelAction`, `stageOcrMealAction` (`lib/actions/logging/nutrition-ocr.ts`); `POST /api/v1/nutrition-label/scan`, `POST /api/v1/nutrition-label/log` |
 | `micronutrients` | Viewing any nutrient beyond calories/protein/carbohydrate/fat, including fiber and sodium; computation and storage remain complete for every user | `getNutritionOverview` (`stripMicronutrients`, flagged `micronutrientsLocked`); `POST /api/v1/nutrition/candidates`; barcode search (`searchBarcodeProductForViewer`); persisted-meal readers and mutations via `scopeMealResponseForViewer` in `lib/actions/meals/viewer-scope/viewer-scope.ts` (inventory below) |
 | `relog` | Duplicate / log-again, and relog from the slash picker | `duplicateMealAction`, `stageRelogAnalysisAction`, `relogMealItemsAction` (reading the relog candidates stays open; a scan-only submit through `stageRelogAnalysisAction` is NOT gated — barcode carries no key) |
-| `cheat_meal` | Cheat repeat and cheat confirm | `stageCheatRepeatAction`; `assertCheatConfirmAllowed` in `lib/actions/meals/cheat/confirm.ts`, called from `confirmAndSaveMealAction` (reading cheat occasions stays open) |
+| `cheat_meal` | Cheat repeat and cheat confirm | `stageCheatRepeatAction`; `assertCheatConfirmAllowed` in `lib/actions/meals/cheat/confirm.ts`, called from `confirmPendingMealAction` for web and through `confirmAndSaveMealAction` for the API (reading cheat occasions stays open) |
 | `copy_split` | Sending a copy/split offer, and "log this too" from the wall | `shareMealWithFriendsAction`, `logSharedMealAction` |
 | `unlimited_circle` | Creating a group, posting group messages, adding members — plus the free-tier circle caps | `createChatGroup`, `sendChatGroupMessage`, `addChatGroupMembers`, `acceptInvite`; quota helpers in `lib/domain/social/quota/circle-quota.ts` |
 
 Notes the table cannot hold:
 
 - **Persisted meals are scoped only on return.** `loadMealsByDate`,
-  `loadLoggingDay`, `saveManualMealAction`, `confirmAndSaveMealAction`,
+  `loadLoggingDay`, `saveManualMealAction`, `confirmPendingMealAction`,
   `updateMealAction`, `duplicateMealAction`, `relogMealItemsAction`,
   `logSharedMealAction`, `acceptMealShareInviteAction`, and
   `shareMealWithFriendsAction` resolve the viewer's micronutrient gate once,

@@ -67,6 +67,18 @@ recognises, estimated weights, cooking method, ingredient-match confidence,
 alcohol where relevant, the slider positions when you use Cheat meal, and all 28
 nutrient values computed for each meal and each item.
 
+### Voice input
+
+Paid Premium members can dictate a meal. Record only your own voice. A clip lasts
+up to 20 seconds and can pick up background sounds. It stays on your device until
+you tap the checkmark (**Transcribe**). Reaching the time limit stops the
+microphone without sending the recording. You can cancel or type instead.
+We do not use your voice to identify you or make a voiceprint.
+
+Kallo only saves a recording if you open the info icon and choose **Share
+this recording for review** for that clip. Sharing is off by default and
+available only to adults aged 18 or over. Section 7 explains how to delete a sample.
+
 ### Nutrition label photos
 
 The photo of each nutrition label you scan, stored in a private bucket and
@@ -124,11 +136,21 @@ We also record a small set of **usage events**, such as "a meal was saved" or
 "the Premium screen was opened", with the same technical details, to understand
 which features people use and where they get stuck.
 
+For voice input, we measure the step reached, recording length, response time,
+whether you used or edited the text, and error categories. Usage events and
+error reports exclude the audio, transcript and edits.
+
 Neither ever contains your meal descriptions, body measurements, name or email,
 and the addresses are stripped of anything that identifies a shared meal, group
 or invite. We do not record your screen or your keystrokes.
 
 ## 3. What actually reaches the AI model
+
+When you choose **Transcribe**, Kallo sends only the audio and language settings
+to **Google's Gemini Transcribe 1 on Vertex AI in the United States**. You can
+check, change or discard the text in your draft. Transcription does not start
+meal analysis. If you submit the meal, the text you send follows the same rules
+as a typed description, including the diagnostic records in section 7.
 
 When you request a meal analysis, the AI model receives **only**:
 
@@ -170,12 +192,14 @@ We do **not** use your content to train shared AI models.
 
 ### Your permission comes first
 
-Kallo asks for your permission the first time you use AI meal analysis or label
-scanning, **before anything is sent** to the model. If you agreed before this
-policy named Anthropic, the website and updated versions of the app ask you once
-more. You can withdraw your permission at any time with the **AI meal analysis**
+Kallo asks for your permission the first time you use AI meal analysis, voice
+input or label scanning, **before anything is sent** to the model. If your
+permission predates the voice disclosure, the website and updated apps ask you
+again. You still choose whether to send each recording. You can withdraw your
+permission at any time with the **AI meal analysis**
 switch, in **Settings → Privacy** on the web and **Settings → Preferences** in the
-app. After that, AI analysis and label scanning stop, and ingredient search sends
+app. This stops voice input, AI analysis and label scanning, deletes your
+shared voice sample, and ensures ingredient search sends
 nothing to Google. Manual logging keeps working, with ingredient search falling
 back to text matching, and so does barcode scanning.
 
@@ -190,6 +214,7 @@ Kallo uses models from **Anthropic** (Claude) and **Google** (Gemini).
   Gemini model on Google Cloud, which scores whether it describes food and
   whether it is trying to manipulate the AI. If that model can't answer, Claude
   does the check. Text that fails it isn't added to your meals.
+- **Voice recordings** go only to Google for transcription.
 - **Photos you scan** go to Anthropic or Google.
 - **Ingredient names** Kallo finds in a meal, and the ones you search for, go to
   Google's embedding model to find matching foods.
@@ -218,7 +243,9 @@ enterprise service, not the consumer Gemini app. Claude hosted on Google Cloud
 runs on the same service. Under Google Cloud's terms, prompts and responses are
 **not used to train or fine-tune Google's models**.
 
-There are two exceptions when Gemini runs the request:
+Google may temporarily retain data under its [cloud service terms](https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention),
+including audio for abuse monitoring. This can apply even if you choose not to
+share a sample with Kallo. For meal analysis, the following can apply.
 
 - **Caching for up to 24 hours.** Google caches inputs to reduce latency on
   subsequent requests. The cached copy sits in the data centre that served the
@@ -227,13 +254,12 @@ There are two exceptions when Gemini runs the request:
   request as suspicious, Google may retain that prompt to investigate a policy
   violation. That data is still **not** used to train models.
 
-Kallo calls Gemini and Claude through Vertex AI's **global endpoint**, so a request
+For meal analysis, Kallo uses Vertex AI's **global endpoint**, so a request
 may be served from any region Google operates in. Ingredient names go to Google's
 Singapore region. That means the data listed above — and only that data — can leave
 Vietnam while it is being processed. See section 9.
 
-Developer machines and internal scripts use a different connection (Google AI
-Studio) with test data, not your account data.
+Development and tests can use Google AI Studio or Vertex AI with test data.
 
 ## 4. Why we use it
 
@@ -241,6 +267,8 @@ Studio) with test data, not your account data.
 | --- | --- |
 | Authenticate you and keep you signed in | Account, device |
 | Produce nutrition estimates | Meal text, cooking habits, country, nutrition label photos |
+| Transcribe your meal with your permission | Recording, language settings |
+| Check transcription accuracy with your separate permission | Your latest shared recording and transcript, account, consent and expiry |
 | Personalise targets and charts | Profile, body metrics, goal, meal log |
 | Show content you share | Circle, shared meals |
 | Maintain Premium access | Billing data from the provider |
@@ -253,8 +281,8 @@ Studio) with test data, not your account data.
 
 Our legal bases are: **performance of a contract** with you (providing the
 service you signed up for), **legitimate interests** (system safety, abuse
-prevention, quality), **your consent** (for example health-related data and
-optional notifications), and **legal obligations**.
+prevention, quality), **your consent** (including health-related data, voice input,
+optional sample review and notifications), and **legal obligations**.
 
 Some of what you provide — weight, height, eating habits — may count as
 **sensitive personal data** under Vietnamese law. We process it on the basis of
@@ -268,9 +296,9 @@ advertising.
 
 | Provider | Role | Data reached |
 | --- | --- | --- |
-| Supabase | Authentication, database | Account, all app data except uploaded files |
+| Supabase | Authentication, database | Account, app data including any voice sample shared for review, excluding files in object storage |
 | Anthropic (Claude API) | AI meal analysis, reading scanned photos | Meal text, country, cooking habits, language; photos you scan, when Claude reads them |
-| Google Cloud (Vertex AI: Gemini, and Claude as a backup) | AI meal analysis, checking meal text for misuse, reading scanned photos, ingredient search | Meal text, country, cooking habits, language; photos you scan; ingredient search text |
+| Google Cloud (Vertex AI: Gemini, and Claude as a backup) | AI meal analysis, checking meal text for misuse, reading scanned photos, ingredient search, voice transcription | Meal text, country, cooking habits, language, scanned photos, ingredient search text and recordings you send for transcription |
 | Google Cloud (Cloud Run, Cloud Logging) | Application hosting; a copy of the diagnostic records of AI meal analyses, kept for 10 years | Request traffic, server logs; meal text and the AI's answers, stored without your account identifier |
 | Google Cloud Translate | Translating ingredient data | Ingredient names |
 | Cloudflare | Content delivery, attack protection; file storage; diagnostic records of AI meal analyses, kept with no end date (see section 7) | Request metadata, IP address; avatars, feedback screenshots and label photos; meal text and the AI's answers, stored without your account identifier |
@@ -334,6 +362,21 @@ We keep account content while your account is active, and afterwards only for as
 long as needed for security, dispute resolution, legal compliance and backup
 recovery.
 
+**Voice recordings.** Kallo processes the recording in memory and discards it
+after transcription unless you opt in to review for that recording. If you opt
+in, we keep at most one sample linked to your account in our Singapore database
+for **up to seven days**. It includes the audio, the text shown before your
+edits, the time and version of your consent and the expiry time. The Kallo team
+may listen and compare the two to check transcription accuracy. We do not use
+samples to train models or share them with other users.
+
+Sharing a new sample replaces the previous one. You can delete the sample at any
+time in **Settings → Privacy** on the web or **Settings → Preferences** in the
+app, even after your subscription ends. Withdrawing AI permission, changing your
+profile age to under 18 or deleting your account also removes it. Deleting a
+sample leaves saved meals intact. Deleting a meal does not remove a separately
+shared sample.
+
 You can delete your account in **Settings**. Deletion runs as a scheduled job
 that also erases your customer record at the billing provider and, if you signed
 in with Apple in the iOS app, revokes Kallo's access at Apple.
@@ -383,6 +426,8 @@ you live. Specifically:
   is processed outside Vietnam.
 - **The database**, operated by Supabase, is also in Singapore, next to the
   application servers.
+- **Voice transcription** sends the clip via Singapore to Google's US
+  multi-region on Vertex AI. Shared review samples are stored in Singapore.
 - **AI meal analysis and photo reading** may be processed outside Vietnam.
   Anthropic may process requests in the United States, Europe, Asia or Australia,
   and stores data in the United States. Requests to Gemini, and to Claude on Google
@@ -428,7 +473,9 @@ web and **Settings → Account** in the app, gives you a machine-readable JSON
 copy straight away: your account and sign-in details, profile, meal and weight
 history, Circle profile, friendships, the content you shared or wrote in the
 Circle and in chats, notifications, registered devices (with device tokens
-shortened), feedback, billing records, and recent app activity. Files you
+shortened), feedback, billing records, and recent app activity. Any active voice
+sample is included with its transcript, consent and expiry details, and the
+recording as a Base64-encoded WAV. Files you
 uploaded, such as a profile photo or a feedback screenshot, are listed by
 storage location rather than included; label photos are listed with their
 identifier, date and linked meal. Other people's messages and reactions, and
@@ -504,7 +551,7 @@ California law, that we have collected in the preceding twelve (12) months.
 | E. Biometric information | Fingerprints, voiceprints | No |
 | F. Internet or network activity | Server logs, in-app actions | Yes |
 | G. Geolocation data | Device location | No |
-| H. Audio, visual and sensory information | Avatar, feedback screenshots, nutrition label photos | Yes |
+| H. Audio, visual and sensory information | Avatar, feedback screenshots, nutrition label photos, voice recordings | Yes |
 | I. Professional or employment information | Job title, work history | No |
 | J. Education information | Student records | No |
 | K. Inferences drawn from collected data | Calorie and macro targets, nutrition trends | Yes |

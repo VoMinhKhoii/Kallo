@@ -7,6 +7,7 @@ import { toast } from 'sonner';
 import { ManualMealTotals } from '@/components/logging/input/manual/manual-meal-totals';
 import { ResponsiveSheetHeader } from '@/components/shared/responsive-sheet-header';
 import { Drawer, DrawerContent, DrawerTitle } from '@/components/ui/drawer';
+import { preventComposingEscape } from '@/lib/core/ui/input-composition';
 import type { ManualSheetItem } from '@/lib/domain/logging/manual-display';
 import {
   ingredientName,
@@ -83,7 +84,8 @@ export function ManualMealSheet({
     >
       <DrawerContent
         aria-describedby={undefined}
-        className="max-h-[90dvh] rounded-t-[34px] border-kallo-border border-t bg-kallo-track font-sans-display text-kallo-text data-[vaul-drawer-direction=bottom]:max-h-[90dvh] data-[vaul-drawer-direction=bottom]:rounded-t-[34px] [&>div:first-child]:hidden"
+        onEscapeKeyDown={preventComposingEscape}
+        className="max-h-[90dvh] rounded-t-[34px] border-kallo-border border-t bg-kallo-track mx-auto w-full sm:max-w-lg font-sans-display text-kallo-text data-[vaul-drawer-direction=bottom]:max-h-[90dvh] data-[vaul-drawer-direction=bottom]:rounded-t-[34px] [&>div:first-child]:hidden"
       >
         <DrawerTitle className="sr-only">{t('title')}</DrawerTitle>
         {/* The grabber is drawn over the header, as on iOS: vaul's own handle
