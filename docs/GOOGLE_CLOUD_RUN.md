@@ -377,7 +377,7 @@ to the running container (80 at a time) until the new one is ready, so only
 a container already at its limit makes them wait for the new one. Holding containers in startup a few
 seconds longer bills that startup CPU. If a deploy's candidate hits the 15 s
 hold without loading, CPU is throttled between smoke check requests. The smoke
-check fails the deploy if the index never becomes ready.
+check fails the deploy if the index is not ready within 60 seconds.
 
 - **Rollback.** Moving traffic back to an older revision keeps that
   revision's build. Redeploying an older commit rebuilds from today's database
@@ -1038,8 +1038,9 @@ The sender (`lib/ai/pipeline/telemetry/cloud-trace/ingest-sink.ts`) never
 blocks or fails an analysis: it queues, keeps one POST per request in flight
 with later lines batched behind it, bounds each POST at 3 s, and on any failure
 logs `[trace-ingest] dropped trace <id>` once and drops the rest of that trace.
-No retries. Scale-down can still drop queued lines (usually only the `final`
-event). The dashboard then falls back to the stdout copy, and the final
+No retries. In prod, CPU is throttled once a response ends, so lines still
+queued then (usually only the `final` event) can stall until the next request
+or be lost. The dashboard then falls back to the stdout copy, and the final
 status lives in `pipeline_requests` anyway.
 
 Nutrition reads no longer start a full-table warm automatically. A cold

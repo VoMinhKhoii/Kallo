@@ -340,9 +340,9 @@ jobs:
             echo "exists=false" >> "$GITHUB_OUTPUT"
             echo "First deploy of $SERVICE_NAME — the first revision will serve traffic directly."
           fi
-      # The startup probe follows the CHECKED-OUT commit: one without /api/startupz (a redeploy
-      # of an older commit) gets Cloud Run's default TCP probe, set explicitly
-      # because a deploy that omits the flag inherits the service's current
+      # The probe follows the CHECKED-OUT commit: one without /api/startupz
+      # (a redeploy of an older commit) gets Cloud Run's default TCP probe, set
+      # explicitly because a deploy that omits the flag inherits the current
       # probe and an older image would 404 it and never start. The HTTP probe
       # names no port, so it follows the container's. The route answers 200 by
       # STARTUP_HOLD_MS (15 s) whatever the build does, well inside the
