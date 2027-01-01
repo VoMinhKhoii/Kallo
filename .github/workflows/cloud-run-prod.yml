@@ -341,8 +341,9 @@ jobs:
             echo "First deploy of $SERVICE_NAME — the first revision will serve traffic directly."
           fi
       # A new container loads its card search build before it takes traffic:
-      # keep startup readiness tied to index availability even with CPU
-      # between requests (docs/GOOGLE_CLOUD_RUN.md, "Card search artifact"). The probe
+      # Cloud Run gives a starting container full CPU and a serving one none
+      # between requests, and loads at that throttled CPU timed out every
+      # attempt (docs/GOOGLE_CLOUD_RUN.md, "Card search artifact"). The probe
       # follows the CHECKED-OUT commit: one without /api/startupz (a redeploy
       # of an older commit) gets Cloud Run's default TCP probe, set explicitly
       # because a deploy that omits the flag inherits the service's current
@@ -388,8 +389,7 @@ jobs:
           # (pipeline Phase 2, Deliverables 1-3), so cold requests stay fast.
           #
           # A second CPU gives image encodes room alongside request handling.
-          # Instance billing keeps GC and signing-key refreshes running between
-          # requests and bills idle time until scale-down. Benchmark under
+          # --cpu-throttling bills only while requests run. Benchmark under
           # representative load before changing concurrency.
           #
           # --set-secrets below: referencing a Secret Manager secret that does
@@ -440,7 +440,7 @@ jobs:
             --service-account=${{ vars.GCP_RUNTIME_SERVICE_ACCOUNT }}
             --memory=2Gi
             --cpu=2
-            --no-cpu-throttling
+            --cpu-throttling
             --concurrency=80
             --timeout=60
             --min-instances=0
