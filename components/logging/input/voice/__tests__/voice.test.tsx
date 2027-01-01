@@ -183,6 +183,25 @@ it('hides the microphone in manual mode with Premium', () => {
   expect(screen.queryByRole('button', { name: 'open' })).toBeNull();
 });
 
+it('still opens the paywall when the plan loads as Free after the tap', async () => {
+  const access = Promise.withResolvers<Response>();
+  calls.send.mockReturnValueOnce(access.promise);
+  const client = new QueryClient();
+  const meal = (mode: 'normal' | 'manual') => (
+    <QueryClientProvider client={client}>
+      <MealInput userId={userId} mode={mode} onSubmit={calls.submit} />
+    </QueryClientProvider>
+  );
+  const { rerender } = render(meal('normal'));
+  await press('open');
+  guard(true);
+  rerender(meal('manual'));
+  expect(calls.paywall).not.toHaveBeenCalled();
+  await act(async () => access.resolve(new Response(null, { status: 402 })));
+  await waitFor(() => expect(calls.paywall).toHaveBeenCalledOnce());
+  expect(calls.start).not.toHaveBeenCalled();
+});
+
 it('opens the paywall when the server refuses before recording', async () => {
   calls.send.mockResolvedValueOnce(new Response(null, { status: 402 }));
   mount();

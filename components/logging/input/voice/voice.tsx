@@ -52,7 +52,9 @@ export function useVoice({
   useResetOnReveal(() => setSource(null));
   const allowed = !!userId && mode !== 'manual';
   const active =
-    source && allowed && source.userId === userId && source.mode === mode;
+    source &&
+    source.userId === userId &&
+    (sells || (allowed && source.mode === mode));
   if (source && !active) setSource(null);
 
   useLayoutEffect(() => {
