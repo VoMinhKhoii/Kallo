@@ -9,6 +9,7 @@ import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/features/onboarding/data/profile_row.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
+import 'package:kallo_mobile/features/circle/data/page_reads/circle_page_reads.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/feed_action_button.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/feed_day_group.dart';
 import 'package:kallo_mobile/features/circle/logic/circle_spacing.dart';
@@ -628,7 +629,12 @@ void main() {
       ],
       nextCursor: null,
     );
-    await pump(tester, _StaticThread(state: state));
+    final overrides = [
+      emptyFriendsActionProvider.overrideWith(
+        (_) => FriendFeedAction.addFriend,
+      ),
+    ];
+    await pump(tester, _StaticThread(state: state), overrides: overrides);
     expect(find.text('Today'), findsOneWidget);
     expect(find.text('Yesterday'), findsOneWidget);
     await pump(
@@ -636,6 +642,7 @@ void main() {
       const _StaticThread(
         state: SharedMealFeedState(entries: [], nextCursor: null),
       ),
+      overrides: overrides,
     );
     expect(find.text('No shared meals yet'), findsOneWidget);
     expect(find.text('Add friend'), findsOneWidget);

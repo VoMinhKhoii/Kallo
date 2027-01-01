@@ -80,7 +80,12 @@ void pushOverShell(
   // The race is also unproven: it could not be made to fail under
   // `flutter test`, and `push_over_shell_test.dart` pins the stack shape every
   // caller depends on.
-  if (!_shellRoots.contains(at)) router.go(base);
+  final fromCircleThread =
+      path == '/logging' &&
+      at.startsWith('/circle/') &&
+      router.routerDelegate.currentConfiguration.matches.first.route
+          is StatefulShellRoute;
+  if (!_shellRoots.contains(at) && !fromCircleThread) router.go(base);
   router.push(path);
 }
 

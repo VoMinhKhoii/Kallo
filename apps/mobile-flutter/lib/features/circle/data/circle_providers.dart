@@ -372,12 +372,14 @@ Future<ShareResult> setMealShareVisibility(
   required String mealId,
   required String visibility, // 'circle' | 'private'
 }) async {
-  final api = ref.read(apiClientProvider);
+  final container = ProviderScope.containerOf(ref.context, listen: false);
+  final api = container.read(apiClientProvider);
   final json = await api.post<Map<String, dynamic>>('/api/v1/groups/shares', {
     'mealId': mealId,
     'visibility': visibility,
   });
-  ref.invalidate(circleFeedProvider);
+  container.invalidate(circleFeedProvider);
+  container.invalidate(sharedMealFeedProvider);
   return (
     visibility: json['visibility'] as String? ?? visibility,
     shareId: json['shareId'] as String?,
