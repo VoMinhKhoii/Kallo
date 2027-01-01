@@ -6,6 +6,7 @@ import { CompactWeightLog } from '@/components/dashboard/current/compact-weight-
 import { DashboardSectionState } from '@/components/dashboard/dashboard-section-state';
 import { ResponsiveModal } from '@/components/shared/responsive-modal';
 import { useWeightSummary } from '@/hooks/weight/use-weight-summary';
+import { PROGRESS_RANGE } from '@/lib/domain/dashboard/progress/progress';
 import { getTodayDateString } from '@/lib/domain/dashboard/today';
 
 interface QuickWeightSheetProps {
@@ -28,7 +29,7 @@ export function QuickWeightSheet({
 }: QuickWeightSheetProps) {
   const t = useTranslations('dashboard');
   const tAdd = useTranslations('app.addSheet');
-  const summary = useWeightSummary('30d', { enabled: open });
+  const summary = useWeightSummary(PROGRESS_RANGE, { enabled: open });
 
   return (
     <ResponsiveModal

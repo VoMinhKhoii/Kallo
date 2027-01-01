@@ -9,6 +9,13 @@
  * exists to prevent.
  */
 
+import type { QueryClient } from '@tanstack/react-query';
+
+export function invalidateMealDates(client: QueryClient) {
+  void client.invalidateQueries({ queryKey: ['meal-dates'] });
+  void client.invalidateQueries({ queryKey: ['dashboard', 'heatmapData'] });
+}
+
 export const loggingDayKeys = {
   all: ['logging-day'] as const,
   // 3-element key. NOTE: this is intentionally a PREFIX of byUserDateOffset and

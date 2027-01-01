@@ -867,8 +867,8 @@ format it client-side.
 **Under and "to confirm" look the same on Home.** A low day the person has not
 confirmed and one they have are both a pale green circle. The "2 days to
 confirm" row does the asking, tapping a waiting day opens its sheet, and the
-screen reader label ends in "needs confirming". Web still draws the older
-heatmap (`components/dashboard/progress/heatmap-colors.ts`).
+screen reader label ends in "needs confirming". Web uses the same marks in
+`components/dashboard/progress/days/day-mark.tsx`.
 
 ### Home's Progress section
 

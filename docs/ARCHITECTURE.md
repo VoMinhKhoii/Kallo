@@ -224,7 +224,7 @@ another domain module is a smell worth a second look.
 | `barcode/` | Open Food Facts and USDA lookup and decode (unit, micronutrients, photo), cached per barcode in `vietnamese_food_composition` and re-fetched once when a row predates `BARCODE_DATA_VERSION`; `providers/zero-macros.ts` sets a missing protein/carbs/fat to 0 when the label's listed macros account for its calories to within 5 kcal per 100g (never for a blank carbohydrate line beside listed fiber, which proves it is not zero, and never for any blank when polyols are listed — OFF `polyols_100g`, FDC nutrient 299, read for this decision only and never persisted; a refresh clears a stored 0 macro the provider now leaves blank); `premium-scope.ts` strips micronutrients from the search response for non-Premium viewers (never from what is saved); `image/` the product-photo proxy helpers behind `/api/v1/barcode/image/{code}`; plus `meal-item.ts`, the one builder both the one-shot scan and a composer barcode pick produce their frozen meal item with, and `errors.ts`, the `BarcodeServiceError` + `BARCODE_*` envelope mapping every surface refuses an uncached scan through |
 | `billing/` | `revenuecat/` (the purchase side, incl. its `webhook/` intake), `entitlement/` (the grant side) and `activation/` (the browser's bounded recovery loops for a purchase the server has not projected); `entitlements-client.ts` is the browser's read of the contract |
 | `cheat/` | cheat-meal slider math |
-| `dashboard/` | dashboard aggregations |
+| `dashboard/` | dashboard aggregations and `progress/` for calendar periods, daily marks and dated weight readings |
 | `docs/` | in-app docs loader, toc, nav, search |
 | `ingredients/` | `search/` — the food-composition picker: recents, lexical + semantic arms, rank fusion, then `card-enrichment.ts` attaching each row's display fields in one query; `display/` — those fields from the row's food card: clean English name, a raw/cooked label only where the card says so, brand, and the vessel family its amount ruler offers |
 | `launch/` | the marketing launch engine run by the 15-minute tick: lucky numbers, the two Premium missions, the prize, and their emails (`store.ts` reads and writes, `outbox.ts` claims and renders emails, `tick.ts` runs one pass) — `docs/LAUNCH.md` |
@@ -326,7 +326,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `auth/email-code/` | email sign-in, code-only: the email step (asks for a code), the code step (enter it, resend, change address) and the Turnstile slot both share | ok |
 | `auth/request-config/` | the auth dialog's request-time inputs (runtime Google client ID and Turnstile site key, `?auth=`/`?next=` intent) streamed into prerendered pages | ok |
 | `billing/` | the Premium guard (locked features link to `/pricing`), `subscription/` (manage the plan) and `activation/` (what shows while a purchase lands) | ok |
-| `dashboard/` | dashboard sections and charts | split |
+| `dashboard/` | `today/` for meals and dials, `progress/` for the shared Month and 90 days controls, `days/` and `weight-chart/`, and `heatmap-day/` for day review | split |
 | `design-system/` | style-guide showcase — a dev tool, not product UI | split |
 | `docs/` | MDX docs chrome | ok |
 | `groups/` | circle shell, feeds, sharing, friends | split |

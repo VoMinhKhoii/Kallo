@@ -82,7 +82,7 @@ function MealRow({ meal }: { meal: MealEntry }) {
   const composition = compositionFromGrams(grams);
 
   return (
-    <div className="flex flex-col gap-1 py-3">
+    <div className="flex flex-col gap-1 py-3 @[650px]/home:py-1.5">
       <div className="flex items-baseline justify-between gap-3">
         {/* Capitalised at the render site, as the Flutter MealBlock does: the
             label is the user's raw composer input, and it has to stay raw for

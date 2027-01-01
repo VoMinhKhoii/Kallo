@@ -207,7 +207,7 @@ When in doubt, **mimic these specific files from the source repo** — they are 
 | **Sidebar** | `components/app/navigation/desktop-sidebar.tsx` | `components/app/navigation/sidebar/sidebar.module.css` aligns the toggle, nav icons and avatar. The active row uses the `bg-kallo-hover` wash with semibold text. Section labels are 10px medium, 0.06em tracked. |
 | **Onboarding** | `components/onboarding/wizard-shell.tsx` | The `rounded-[28px]` modal on `bg-[#2C2416]/20 backdrop-blur-sm` overlay. Footer pinned with skip+next, `bg-[#2C2416]` dark CTA (NOT umber, this is the one place the espresso-as-CTA shows up). Step indicator at the top, gradient scroll fade at the bottom. |
 | **Logging feed** | `components/logging/feed/feed-area.tsx`, `components/logging/feed/persisted/persisted-meal-card.tsx`, `components/logging/input/composer/meal-input.tsx` | The 40px-deep left indent for the timeline. The `top:2 -left-[43px]` dot + `-left-10 w-px` rail. Curly-quoted meal text in Lora 17. Empty state's three-suggestion-chip pattern. The meal-input bar's focus-within tan-tinted shadow. |
-| **Adherence heatmap** | `components/dashboard/progress/adherence-heatmap.tsx` + `heatmap-colors.ts` | The 5-step diverging warm scale, the ResizeObserver-driven cell sizing, the `font-mono` "85% on track" stat, the gradient-bar legend at the bottom, the staggered fade-in (0.16s with reduced-motion fallback). |
+| **Progress** | `components/dashboard/progress/progress.tsx` and `components/dashboard/progress/days/day-mark.tsx` | One period and selection for both cards. Month joins days on target into green strips. The 90-day grid uses squares and a small dot for unlogged days. |
 | **Circle feed** | `components/groups/feed/feed-entry.tsx`, `components/groups/thread-feed.tsx`, `components/groups/share-thread/share-replies.tsx` | Threads-anatomy posts, newest-first: 36px `ProfileAvatar` (Google picture, letter-on-`#E8E6DC`-disc fallback) · bold 15px name + 15px muted relative time · 15px content · 11px `P: 26g` macros with bold 13px kcal · quiet action row (`action`-tier glyphs, 14px counts). Replies reuse the exact meal anatomy minus numbers/actions. Hairline day separators, hidden scrollbars. |
 | **Invite dialog** | `components/groups/add-friend-dialog.tsx` + `invite/*` | `bg-kallo-surface` panel, `#E8E6DC` border, serif title. Tab track `bg-[#E8E6DC]/60` with the active tab as a white pill (`shadow-sm` + hairline ring). In-place editing (pencil → inline input, bottom hairline darkens on focus, inline Save). Copy buttons get a 2s check + "Copied" success state. |
 | **Surface states** | `components/shared/surface-state/surface-state.tsx` | Every empty, error, 404 and offline surface composes this: Koboyo illustration in ink → Lora 24 title → 14px muted line → one `ink` button (near-black fill, cream label; the `ink` variant of `components/ui/button.tsx`). Errors get `role="alert"`; `compact` is the in-card size. No bare one-line empties, no icon-on-a-disc. |
@@ -263,7 +263,7 @@ The icon allowance for this product is: `ArrowRight` (CTAs), `ArrowUp` (meal sub
 
 ### 4. Pill + icon combos with destructive coloring
 
-The `<span class="bg-destructive/10 text-destructive"><TrendingDown />Behind</span>` pattern in `progress-story.tsx` is the worst offender — it lights up red on a warm cream background, screams "you failed", and uses an icon to do it. The Kallo voice for the same situation is the dashboard's own copy: *"The trend is softer than the plan right now."* — Lora italic, no pill, no icon, no color.
+Use neutral wording for changes in weight. The Progress card uses a short label such as “Down 0.4 kg” and a subtle background that reflects the person’s goal.
 
 ### 5. Card opacity gymnastics
 
@@ -281,7 +281,7 @@ The logging timeline writes `P: 38g  C: 72g  F: 14g` — letter, colon, space, v
 
 ### 8. Type-size and radius zoo on one card
 
-`progress-story.tsx` packs `text-[9px]`, `text-[11px]`, `text-xs`, `text-sm`, `font-mono text-xs`, `text-3xl` AND `rounded-xl`, `rounded-[1.25rem]`, `rounded-[1.5rem]`, `rounded-full` into a single component. Pick **one type scale per card** (e.g. 11/13/24 + mono caption) and **one radius family** (e.g. inside 1.5rem outer = 1.25rem inner; nothing else).
+Keep one type scale and one radius family per card. See `components/dashboard/progress/progress-figure.tsx` for a single large value with a quieter unit and action.
 
 ---
 
@@ -328,7 +328,7 @@ When you add a feature that doesn't exist yet (Workouts, Sleep, Mood, Reminders,
    - **Pattern-level** (reuse when applicable): trust-line separator (` · `), Lora-italic verdict, eyebrow-when-needed, whole-number estimates, hairline borders over shadows.
    - **Component-level** (avoid blind reuse): the meal-input box, the timeline rail, the persisted-meal-card. These are *meal-shaped*. If your feature isn't a meal, build the equivalent component fresh in the same tokens.
 
-4. **Borrow analogies, not implementations.** A "Today's session" dashboard widget should *recall* TodayDock (eyebrow + big tabular figure + one accent ring + a short subline) without being its sibling component. A weekly volume view should *recall* AdherenceHeatmap (5-step warm scale, ResizeObserver sizing, mono "85% on track" stat) without literally importing it.
+4. **Borrow the layout that fits.** A session summary can use Today’s big tabular figure, one accent ring and a short label. A weekly volume view can use the Progress calendar’s week columns and interactive legend.
 
 5. **Apply the icon allowance.** Pick one Lucide glyph for the feature in the nav rail (Workouts → `dumbbell`; Sleep → `moon`; Reminders → `bell`). Inside the feature, the icon allowance is the same eight: `ArrowRight`, `ArrowUp`, `Sparkles`, `Flame`, `Check`, `ChevronDown`, plus the two nav glyphs. **No trend arrows. No medals. No fire emojis.**
 

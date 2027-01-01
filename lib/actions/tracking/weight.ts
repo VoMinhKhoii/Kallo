@@ -191,8 +191,8 @@ export async function loadWeightSummaryAction(input: {
     .limit(1);
 
   const profileWeight = toNumber(profile.weightKg);
-  const currentWeight =
-    toNumber(latestOverall?.weightKg) ?? profileWeight ?? 65;
+  const latestWeight = toNumber(latestOverall?.weightKg);
+  const currentWeight = latestWeight ?? profileWeight ?? 65;
   const todayWeightRow = rows.find((row) => row.loggedDate === todayDate);
   const todayWeight = toNumber(todayWeightRow?.weightKg);
   // Logged points, kept as parallel arrays: `weights` stays a bare number[]
@@ -240,6 +240,7 @@ export async function loadWeightSummaryAction(input: {
     weights,
     weightDates,
     currentWeight,
+    currentWeightDate: latestWeight === null ? null : latestOverall.loggedDate,
     todayWeight,
     weightPlaceholder: currentWeight,
     daysLogged: rows.length,

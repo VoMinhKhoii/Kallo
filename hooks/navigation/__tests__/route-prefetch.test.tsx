@@ -9,6 +9,7 @@ const meals = vi.hoisted(() => ({
   fetchMealDateSummaries: vi.fn(async () => []),
 }));
 const dashboard = vi.hoisted(() => ({
+  fetchCalorieAdherenceHeatmap: vi.fn(async () => ({ cells: [] })),
   fetchWeightSummary: vi.fn(async () => ({})),
 }));
 const http = vi.hoisted(() => ({ request: vi.fn(async () => ({})) }));
@@ -59,8 +60,11 @@ describe('nav intent prefetch', () => {
 
     await vi.waitFor(() => {
       expect(meals.fetchMealsByDate).toHaveBeenCalledTimes(1);
+      expect(dashboard.fetchCalorieAdherenceHeatmap).toHaveBeenCalledWith(
+        expect.objectContaining({ range: '90d' })
+      );
       expect(dashboard.fetchWeightSummary).toHaveBeenCalledWith(
-        expect.objectContaining({ range: '30d' })
+        expect.objectContaining({ range: '90d' })
       );
     });
   });

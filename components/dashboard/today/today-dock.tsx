@@ -37,25 +37,12 @@ export function TodayDock({
     fat: nutrition.fat.target,
   };
 
-  // The day as one family of round marks beside the meals behind them. ONE
-  // composition at every width: the card used to draw a stacked full-size
-  // cluster below 1280 and a compact side-by-side one above it — different
-  // sizes, a different ratio between them and a different layout for the same
-  // information, so the dock never settled into a shape. Now only the CONTAINER
-  // changes at the breakpoint; the strip sizes its own marks from the column it
-  // lands in.
-  //
-  // The gauge column is deliberately bounded at 44%: four arcs cannot fill a
-  // 1300px card without becoming enormous, so the width is better spent on the
-  // meal rows, whose macro figures were crowded into a 360px side column.
-  // A percentage rather than an `fr` pair, because the share is the point and
-  // the strip measures whatever it lands in.
   return (
     <motion.section
       animate={{ opacity: 1, y: 0 }}
       aria-label={t('today')}
       className={cn(
-        'flex min-h-0 flex-col gap-5 transition-[border-color,box-shadow] duration-200 md:gap-4 md:rounded-2xl md:border md:border-kallo-border/60 md:bg-card md:p-4 md:shadow-kallo-text/[0.03] md:shadow-sm md:hover:border-kallo-accent/50 md:hover:shadow-kallo-text/[0.06] md:hover:shadow-md xl:grid xl:h-full xl:grid-cols-[44%_minmax(0,1fr)] xl:gap-5 xl:overflow-hidden',
+        'flex min-h-0 flex-col gap-5 transition-[border-color,box-shadow] duration-200 md:gap-4 md:rounded-2xl md:border md:border-kallo-border/60 md:bg-card md:p-4 md:shadow-kallo-text/[0.03] md:shadow-sm md:hover:border-kallo-accent/50 md:hover:shadow-kallo-text/[0.06] md:hover:shadow-md @[650px]/home:grid @[650px]/home:h-full @[650px]/home:grid-cols-[minmax(322px,44%)_minmax(0,1fr)] @[650px]/home:gap-5 @[650px]/home:overflow-hidden',
         isStreaming && 'md:border-kallo-accent/60'
       )}
       initial={{ opacity: 0, y: 10 }}
@@ -82,7 +69,7 @@ export function TodayDock({
 
       {/* The meals behind those numbers. A hairline separates them: horizontal
           when stacked, vertical when the list sits beside the dials. */}
-      <div className="min-h-0 border-kallo-border/50 md:border-t md:pt-4 xl:overflow-hidden xl:border-t-0 xl:border-l xl:pt-0 xl:pl-5">
+      <div className="min-h-0 border-kallo-border/50 md:border-t md:pt-4 @[650px]/home:overflow-hidden @[650px]/home:border-t-0 @[650px]/home:border-l @[650px]/home:pt-0 @[650px]/home:pl-5">
         <MealList meals={meals} />
       </div>
     </motion.section>

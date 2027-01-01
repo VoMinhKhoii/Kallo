@@ -3,7 +3,10 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useSharingChoice } from '@/hooks/social/sharing/use-sharing-choice';
 import type { MealShareInvite } from '@/lib/actions/meal-sharing/types';
-import { loggingDayKeys } from '@/lib/domain/meals/query-keys';
+import {
+  invalidateMealDates,
+  loggingDayKeys,
+} from '@/lib/domain/meals/query-keys';
 import { trackInviteOutcome } from '@/lib/domain/notifications/invite-outcomes/invite-outcomes';
 import {
   acceptMealShareInvite,
@@ -54,7 +57,7 @@ export function useAcceptMealShareInvite() {
       queryClient.invalidateQueries({ queryKey: mealShareInvitesKeys.all });
       queryClient.invalidateQueries({ queryKey: loggingDayKeys.all });
       queryClient.invalidateQueries({ queryKey: circleFeedKeys.all });
-      queryClient.invalidateQueries({ queryKey: ['meal-dates'] });
+      invalidateMealDates(queryClient);
     },
   });
 }

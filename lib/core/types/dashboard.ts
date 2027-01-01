@@ -1,13 +1,6 @@
 import type { WeightSummaryData } from '@/lib/core/types/weight';
 import type { Goal } from '@/lib/domain/onboarding/types';
 
-export type WeightRange = '30d' | '90d';
-export type TimeRange = WeightRange;
-/**
- * The heatmap's window: `'year'` is the calendar year; `'<N>d'` is the last N
- * days ending today. `'30d'` and `'90d'` are the presets every client knows;
- * the web dashboard asks for longer spans when its card fits more weeks.
- */
 export type HeatmapRange = 'year' | `${number}d`;
 export type HeatmapCellStatus =
   'logged' | 'partial' | 'unlogged' | 'future' | 'outside';
@@ -28,7 +21,6 @@ export interface HeatmapCell {
   /** Kcal logged that day. Null when nothing was logged. */
   calories: number | null;
   status: HeatmapCellStatus;
-  /** A cheat meal was logged this day. Only installed apps still read it. */
   hasCheatMeal?: boolean;
   skipped?: true;
 }

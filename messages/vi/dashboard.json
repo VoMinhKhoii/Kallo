@@ -11,7 +11,41 @@
   "recentMeals": "Bữa ăn gần đây",
   "viewAll": "Xem tất cả",
   "progress": "Tiến trình",
-  "consistency": "Độ đều đặn",
+  "progressView": {
+    "views": {
+      "month": "Tháng",
+      "ninetyDays": "90 ngày"
+    },
+    "earlier": {
+      "month": "Tháng trước",
+      "ninetyDays": "90 ngày trước"
+    },
+    "later": {
+      "month": "Tháng sau",
+      "ninetyDays": "90 ngày sau"
+    },
+    "marks": {
+      "onTarget": "Đạt mục tiêu",
+      "under": "Thiếu",
+      "over": "Vượt"
+    },
+    "counts": {
+      "onTarget": "ngày đạt mục tiêu",
+      "under": "ngày thiếu",
+      "over": "ngày vượt"
+    },
+    "toConfirm": "{count} ngày chờ xác nhận",
+    "weight": {
+      "empty": "Không có lần cân nào trong khoảng này.",
+      "down": "Giảm {amount} kg",
+      "up": "Tăng {amount} kg",
+      "flat": "Ổn định"
+    },
+    "period": "Khoảng thời gian",
+    "calendar": "Calo theo ngày",
+    "clear": "Bỏ chọn {date}",
+    "historyError": "Chưa tải được các ngày trước."
+  },
   "weeklyAverage": "Trung bình tuần",
   "target": "Mục tiêu",
   "save": "Lưu",
@@ -20,20 +54,9 @@
   "todayLoading": "Đang tải bữa ăn hôm nay…",
   "todayLoadError": "Bữa ăn hôm nay chưa tải được, vui lòng thử lại.",
   "progressLoadError": "Xu hướng cân nặng chưa tải được, vui lòng thử lại.",
-  "heatmapLoadError": "Phần độ đều đặn chưa tải được",
-  "loadingWeightTrend": "Đang tải xu hướng cân nặng…",
-  "now": "Hiện tại",
-  "start": "Bắt đầu",
-  "projected": "Dự kiến",
-  "insufficientWeightData": "Đã ghi ngày đầu tiên — ghi lại vào ngày mai để vẽ xu hướng.",
-  "noWeightData": "Ghi cân nặng đầu tiên để bắt đầu theo dõi xu hướng.",
-  "weightChartAria": "Xu hướng cân nặng trong khoảng thời gian đã chọn, kèm đường dự báo chấm khi có đủ dữ liệu.",
-  "offTrack": "Lệch kế hoạch",
+  "heatmapLoadError": "Chưa tải được lượng calo theo ngày.",
+  "weightChartAria": "Cân nặng trong khoảng thời gian đã chọn. Dùng phím mũi tên để xem từng lần cân.",
   "mealsLogged": "Đã ghi {count}",
-  "ranges": {
-    "days": "{count} ngày",
-    "year": "Năm"
-  },
   "units": {
     "kg": "kg"
   },
@@ -62,18 +85,10 @@
     "partial": "Chờ xác nhận",
     "skipped": "Đã bỏ qua",
     "future": "Ngày trong tương lai",
-    "outside": "Ngoài khoảng đang xem",
-    "onTarget": "Đúng mục tiêu",
-    "noData": "Không có dữ liệu",
-    "overTarget": "Vượt mục tiêu",
-    "nearlyFull": "Gần đủ",
-    "light": "Ăn nhẹ",
-    "veryLight": "Ăn rất ít",
     "kcal": "{calories, number} kcal",
     "dayDialog": {
       "addMissed": "Thêm bữa còn thiếu",
       "total": "Tổng",
-      "todayNote": "Bạn có thể xác nhận hôm nay khi ngày kết thúc.",
       "loadError": "Chưa tải được bữa ăn của ngày này.",
       "skip": "Bỏ qua",
       "askNote": "Không hoàn tác được. Bỏ qua thì ngày này không được tính.",

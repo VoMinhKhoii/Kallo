@@ -11,7 +11,7 @@ Kallo is an AI-powered Vietnamese meal tracker. Users describe meals in natural 
 ## Owner rulings for web and mobile
 
 - **One number per meal.** People see a single figure; the low and high bounds behind it are internal. Copy never says that Kallo shows a range (owner, 2026-12-03), and sample data uses whole numbers (`780 kcal`), never decimals.
-- **No mono in a form.** A typed number uses the app font with `tabular-nums` (owner, 2026-12-02); the `font-mono` weight field is older, so do not copy it. On a phone, keep one row per nutrient: name on the left, value on the right, unit muted.
+- **No mono in a form.** A typed number uses the app font with `tabular-nums` (owner, 2026-12-02). See `components/dashboard/current/compact-weight-log.tsx`. On a phone, keep one row per nutrient: name on the left, value on the right, unit muted.
 - **Action icons under a meal card** sit on the left on web and on the right in the app, for the thumb (owner, 2026-10-14). Do not unify them.
 - **Count before you show it.** Containers, pills, icons and helper sentences are what made a native-looking screen feel heavy (owner, 2026-09-27). Cut each one the screen works without.
 - **Decide what stays fixed before drawing variants.** Derive related sizes and positions from one layout rule. When a selection grows, measure the rendered glyph centres and the nearest visible edges across states and widths, including curves. For production controls, turn that check into a test and confirm it fails with a small deliberate offset.
@@ -58,7 +58,7 @@ When in doubt, pattern-match against these specific files. They are the hand-des
 - `components/app/navigation/desktop-sidebar.tsx` — the rail
 - `components/onboarding/wizard-shell.tsx` — the onboarding modal pattern
 - `components/logging/feed/feed-area.tsx`, `components/logging/feed/persisted/persisted-meal-card.tsx` and `components/logging/input/composer/meal-input.tsx` — the full logging surface
-- `components/dashboard/progress/adherence-heatmap.tsx` + `heatmap-colors.ts` — the consistency map
+- `components/dashboard/progress/progress.tsx` and `components/dashboard/progress/days/day-mark.tsx` — paired weight and calendar cards
 
 Skim `README.md → Canonical surfaces` for what each one teaches.
 

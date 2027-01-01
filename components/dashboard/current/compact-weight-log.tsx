@@ -110,7 +110,7 @@ export function CompactWeightLog({
             aria-invalid={Boolean(errors.weightKg)}
             aria-describedby={errorId}
             className={cn(
-              'h-11 rounded-xl border-kallo-border bg-card pr-10 font-mono text-base shadow-none transition-colors hover:border-kallo-accent/50',
+              'h-11 rounded-xl border-kallo-border bg-card pr-10 font-sans-display text-base tabular-nums shadow-none transition-colors hover:border-kallo-accent/50',
               // Half-strength at rest so focus (the Input's full-strength invalid
               // border) still reads as a change: the border is the only focus cue.
               errors.weightKg &&

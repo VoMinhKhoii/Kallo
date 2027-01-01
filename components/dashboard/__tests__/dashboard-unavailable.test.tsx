@@ -54,34 +54,12 @@ vi.mock('@/components/dashboard/today/meal-trigger', () => ({
 vi.mock('@/components/dashboard/today/today-dock', () => ({
   TodayDock: () => <p>today ready</p>,
 }));
-vi.mock('@/components/dashboard/progress/progress-story', () => ({
-  ProgressStory: ({ weightSummary }: { weightSummary?: unknown }) => (
-    <p>{weightSummary ? 'weight ready' : 'weight waiting'}</p>
-  ),
+vi.mock('@/components/dashboard/progress/weight-chart/weight-chart', () => ({
+  WeightChart: () => <p>weight ready</p>,
 }));
-vi.mock('@/components/dashboard/progress/adherence-heatmap', () => ({
-  AdherenceHeatmap: () => <p>heatmap ready</p>,
+vi.mock('@/components/dashboard/progress/days/days', () => ({
+  Days: () => <p>heatmap ready</p>,
 }));
-
-const observed = new Set<Element>();
-class MeasuringObserver {
-  private nodes: Element[] = [];
-  constructor(private readonly callback: ResizeObserverCallback) {}
-  observe(node: Element) {
-    this.nodes.push(node);
-    observed.add(node);
-    this.callback(
-      [
-        { target: node, contentRect: { width: 360, height: 200 } },
-      ] as unknown as ResizeObserverEntry[],
-      this as unknown as ResizeObserver
-    );
-  }
-  unobserve() {}
-  disconnect() {
-    for (const node of this.nodes) observed.delete(node);
-  }
-}
 
 const profile = {
   userId: 'user-1',
@@ -107,13 +85,10 @@ function renderShell() {
 
 beforeEach(() => {
   vi.resetAllMocks();
-  observed.clear();
-  vi.stubGlobal('ResizeObserver', MeasuringObserver);
   for (const read of reads) read.mockRejectedValue(new Error('down'));
 });
 afterEach(() => {
   onlineManager.setOnline(true);
-  vi.unstubAllGlobals();
 });
 
 it('shows one page failure and reads every section again once', async () => {
@@ -137,21 +112,19 @@ it('shows one page failure and reads every section again once', async () => {
 
   await act(async () => {
     answers[0].resolve([]);
-    answers[1].resolve({ weights: [] });
-    answers[2].resolve({});
+    answers[1].resolve({ weights: [], weightDates: [] });
+    answers[2].resolve({ cells: [] });
   });
   expect(await screen.findByText('today ready')).toBeInTheDocument();
   expect(screen.getByText('weight ready')).toBeInTheDocument();
   expect(screen.getByText('heatmap ready')).toBeInTheDocument();
   expect(screen.queryByText('pageErrorTitle')).toBeNull();
-  expect(observed.size).toBe(2);
-  for (const node of observed) expect(node.isConnected).toBe(true);
 });
 
 it('returns to section errors once one section answers', async () => {
   renderShell();
   await screen.findByText('pageErrorTitle');
-  mocks.weight.mockResolvedValue({ weights: [] });
+  mocks.weight.mockResolvedValue({ weights: [], weightDates: [] });
   fireEvent.click(screen.getByRole('button', { name: 'retry' }));
 
   expect(await screen.findByText('weight ready')).toBeInTheDocument();
@@ -180,8 +153,8 @@ it('shows the page failure when opened offline and loads on reconnect', async ()
   expect(retry).toBeDisabled();
 
   mocks.meals.mockResolvedValue([]);
-  mocks.weight.mockResolvedValue({ weights: [] });
-  mocks.heatmap.mockResolvedValue({});
+  mocks.weight.mockResolvedValue({ weights: [], weightDates: [] });
+  mocks.heatmap.mockResolvedValue({ cells: [] });
   act(() => onlineManager.setOnline(true));
   expect(await screen.findByText('today ready')).toBeInTheDocument();
   expect(await screen.findByText('weight ready')).toBeInTheDocument();

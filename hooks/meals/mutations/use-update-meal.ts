@@ -3,7 +3,11 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { updateMealAction } from '@/lib/actions/meals/mutate-meal';
 import type { LoggingDayData, PersistedMeal } from '@/lib/actions/meals/types';
-import { dailyMealsKeys, loggingDayKeys } from '@/lib/domain/meals/query-keys';
+import {
+  dailyMealsKeys,
+  invalidateMealDates,
+  loggingDayKeys,
+} from '@/lib/domain/meals/query-keys';
 import {
   upsertById,
   upsertMealIntoList,
@@ -61,7 +65,7 @@ export function useUpdateMeal(userId: string, originDate: string) {
       queryClient.invalidateQueries({
         queryKey: dailyMealsKeys.byDate(originDate),
       });
-      queryClient.invalidateQueries({ queryKey: ['meal-dates'] });
+      invalidateMealDates(queryClient);
     },
   });
 }

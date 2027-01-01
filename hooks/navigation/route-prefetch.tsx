@@ -7,6 +7,8 @@ import { dailyMealsQueryOptions } from '@/hooks/meals/queries/use-daily-meals';
 import { loggingDayQueryOptions } from '@/hooks/meals/queries/use-logging-day';
 import { useRegional } from '@/hooks/regional/use-regional';
 import { weightSummaryQueryOptions } from '@/hooks/weight/use-weight-summary';
+import { heatmapQueryOptions } from '@/lib/domain/dashboard/heatmap-query';
+import { PROGRESS_RANGE } from '@/lib/domain/dashboard/progress/progress';
 import { getTodayDateString } from '@/lib/domain/dashboard/today';
 import { nutritionOverviewQueryOptions } from '@/lib/domain/nutrition/nutrition-client';
 
@@ -22,7 +24,10 @@ function useRoutePrefetch(userId: string | undefined) {
       switch (href) {
         case '/dashboard':
           void queryClient.prefetchQuery(dailyMealsQueryOptions(today));
-          void queryClient.prefetchQuery(weightSummaryQueryOptions('30d'));
+          void queryClient.prefetchQuery(
+            weightSummaryQueryOptions(PROGRESS_RANGE)
+          );
+          void queryClient.prefetchQuery(heatmapQueryOptions(PROGRESS_RANGE));
           break;
         case '/logging':
           void queryClient.prefetchQuery(
