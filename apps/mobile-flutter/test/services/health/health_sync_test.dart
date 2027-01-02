@@ -279,6 +279,20 @@ void main() {
       ]);
     });
 
+    test(
+      'still owes the first month of typed weights until writing is allowed',
+      () async {
+        phone.access['weightOut'] = 'denied';
+        await turnOn(HealthKind.weight);
+        expect((await store.load(_user)).owed, {HealthKind.weight});
+
+        phone.access['weightOut'] = 'granted';
+        now = now.add(kHealthCatchUpInterval);
+        await sync.catchUp(_user);
+        expect((await store.load(_user)).owed, isEmpty);
+      },
+    );
+
     test('still brings weights in when writing is refused', () async {
       phone.access['weightOut'] = 'denied';
       phone.readings = [reading(DateTime(2027, 1, 1, 7), 70)];

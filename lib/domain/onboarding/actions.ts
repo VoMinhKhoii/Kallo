@@ -13,6 +13,7 @@ import {
 } from '@/lib/domain/onboarding/screen-update';
 import { floorSubmittedTarget } from '@/lib/domain/onboarding/tdee';
 import { hasCircleOptIn } from '@/lib/domain/social/shares/auto-share';
+import { typedWeight } from '@/lib/domain/weight/typed-weight';
 import { getRequestUser } from '@/lib/infra/auth/session';
 import { db } from '@/lib/infra/db/client';
 import { meals, userProfiles } from '@/lib/infra/db/schema';
@@ -77,8 +78,7 @@ export async function saveProfileSettings(data: Record<string, unknown>) {
   const floored = floorSubmittedTarget(data);
 
   const updateObj = {
-    weightKg: String(data.weightKg),
-    weightTypedAt: new Date(),
+    ...typedWeight(data.weightKg as number),
     heightCm: data.heightCm as number,
     age: data.age as number,
     biologicalSex: data.biologicalSex as string,

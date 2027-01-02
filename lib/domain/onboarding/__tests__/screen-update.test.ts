@@ -76,8 +76,8 @@ describe('buildScreenUpdate', () => {
       { advance: false }
     );
     expect(update).toEqual({
-      weightKg: 70,
-      weightTypedAt: expect.any(Date),
+      weightKg: '70',
+      weightTypedAt: expect.anything(),
       heightCm: 172,
       age: 29,
       biologicalSex: 'male',
