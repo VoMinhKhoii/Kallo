@@ -3,6 +3,7 @@
 import { getUtcDayRangeForLocalDate } from '@/lib/core/date/local-day';
 import type { WeekStart } from '@/lib/core/regional/regional';
 import { checkFeatureGate } from '@/lib/domain/billing/feature-gate';
+import { loadProfileWeight } from '@/lib/domain/weight/current-weight';
 import { requireAuthAndProfile } from '@/lib/infra/auth/session';
 import {
   getNutritionPeriod,
@@ -90,33 +91,35 @@ async function buildOverview({
   const previousBounds = getUtcBounds(previous, timezoneOffset);
   const calorieTarget = nullableNumber(profile.calorieTarget);
 
-  const [rows, previousDayTotals, dayCount, marks] = await Promise.all([
-    fetchOverviewRows({
-      userId,
-      startDate: period.startDate,
-      endDate: period.endDate,
-      startAt: bounds.startAt,
-      exclusiveEndAt: bounds.exclusiveEndAt,
-      timezoneOffset,
-    }),
-    fetchDailyCalorieTotals({
-      userId,
-      startDate: previous.startDate,
-      endDate: previous.endDate,
-      startAt: previousBounds.startAt,
-      exclusiveEndAt: previousBounds.exclusiveEndAt,
-      timezoneOffset,
-    }),
-    loggedDaysLast30,
-    // Days the user attested were fully logged. Stored as local date strings,
-    // so they compare directly against the rows' `localDate` keys.
-    fetchDayCompletionMarks(userId, previous.startDate, period.endDate),
-  ]);
+  const [rows, previousDayTotals, dayCount, marks, weightKg] =
+    await Promise.all([
+      fetchOverviewRows({
+        userId,
+        startDate: period.startDate,
+        endDate: period.endDate,
+        startAt: bounds.startAt,
+        exclusiveEndAt: bounds.exclusiveEndAt,
+        timezoneOffset,
+      }),
+      fetchDailyCalorieTotals({
+        userId,
+        startDate: previous.startDate,
+        endDate: previous.endDate,
+        startAt: previousBounds.startAt,
+        exclusiveEndAt: previousBounds.exclusiveEndAt,
+        timezoneOffset,
+      }),
+      loggedDaysLast30,
+      // Days the user attested were fully logged. Stored as local date strings,
+      // so they compare directly against the rows' `localDate` keys.
+      fetchDayCompletionMarks(userId, previous.startDate, period.endDate),
+      loadProfileWeight(userId),
+    ]);
   const markedDates = new Set(marks);
 
   const overview = mapOverviewRowsToDto({
     rows,
-    profile,
+    profile: { ...profile, weightKg },
     requestedRange,
     resolvedRange,
     loggedDaysLast30: dayCount,

@@ -16,28 +16,8 @@ import {
 } from 'drizzle-orm';
 import type { WeightReading } from '@/lib/api/contracts/health-sync/health-sync';
 import type { WeightLogInput } from '@/lib/core/validation/weight';
-import {
-  findCurrentWeight,
-  saveProfileWeight,
-  type WeighedPerson,
-} from '@/lib/domain/weight/current-weight';
-import { type AppTransaction, db } from '@/lib/infra/db/client';
+import { db } from '@/lib/infra/db/client';
 import { bodyWeightLog } from '@/lib/infra/db/schema';
-
-async function withProfileOnCurrent(
-  person: WeighedPerson,
-  change: (tx: AppTransaction) => Promise<number>
-): Promise<number> {
-  return db.transaction(async (tx) => {
-    const before = await findCurrentWeight(tx, person);
-    const changed = await change(tx);
-    const after = await findCurrentWeight(tx, person);
-    if (changed > 0 && after && (before?.imported || after.imported)) {
-      await saveProfileWeight(tx, person.userId, after.weightKg);
-    }
-    return changed;
-  });
-}
 
 export async function loadTypedWeights(
   userId: string,
@@ -65,15 +45,15 @@ export async function loadTypedWeights(
 }
 
 export async function importWeights(
-  person: WeighedPerson,
+  userId: string,
   readings: WeightReading[]
 ): Promise<number> {
-  return withProfileOnCurrent(person, async (tx) => {
+  return db.transaction(async (tx) => {
     const moved = await tx
       .delete(bodyWeightLog)
       .where(
         and(
-          eq(bodyWeightLog.userId, person.userId),
+          eq(bodyWeightLog.userId, userId),
           inArray(
             bodyWeightLog.healthReadingId,
             readings.map((reading) => reading.healthReadingId)
@@ -93,7 +73,7 @@ export async function importWeights(
       .insert(bodyWeightLog)
       .values(
         readings.map((reading) => ({
-          userId: person.userId,
+          userId,
           loggedDate: reading.loggedDate,
           weightKg: String(reading.weightKg),
           healthReadingId: reading.healthReadingId,
@@ -131,20 +111,17 @@ export async function importWeights(
 }
 
 export async function removeImportedWeights(
-  person: WeighedPerson,
+  userId: string,
   healthReadingIds: string[]
 ): Promise<number> {
-  return withProfileOnCurrent(person, async (tx) => {
-    const removed = await tx
-      .delete(bodyWeightLog)
-      .where(
-        and(
-          eq(bodyWeightLog.userId, person.userId),
-          inArray(bodyWeightLog.healthReadingId, healthReadingIds)
-        )
+  const removed = await db
+    .delete(bodyWeightLog)
+    .where(
+      and(
+        eq(bodyWeightLog.userId, userId),
+        inArray(bodyWeightLog.healthReadingId, healthReadingIds)
       )
-      .returning({ loggedDate: bodyWeightLog.loggedDate });
-
-    return removed.length;
-  });
+    )
+    .returning({ loggedDate: bodyWeightLog.loggedDate });
+  return removed.length;
 }

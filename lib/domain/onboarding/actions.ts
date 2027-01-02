@@ -13,6 +13,7 @@ import {
 } from '@/lib/domain/onboarding/screen-update';
 import { floorSubmittedTarget } from '@/lib/domain/onboarding/tdee';
 import { hasCircleOptIn } from '@/lib/domain/social/shares/auto-share';
+import { currentProfileWeight } from '@/lib/domain/weight/current-weight';
 import { typedWeight } from '@/lib/domain/weight/typed-weight';
 import { getRequestUser } from '@/lib/infra/auth/session';
 import { db } from '@/lib/infra/db/client';
@@ -29,6 +30,7 @@ export async function getOnboardingProfile() {
   const [row] = await db
     .select({
       ...getTableColumns(userProfiles),
+      weightKg: currentProfileWeight,
       hasMeals: sql<boolean>`exists (select 1 from ${meals} where ${meals.userId} = ${user.id})`,
     })
     .from(userProfiles)

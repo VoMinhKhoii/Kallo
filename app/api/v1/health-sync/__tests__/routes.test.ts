@@ -29,8 +29,7 @@ import * as meals from '@/app/api/v1/health-sync/meals/route';
 import * as steps from '@/app/api/v1/health-sync/steps/route';
 import * as weights from '@/app/api/v1/health-sync/weights/route';
 
-const typedAt = new Date('2026-06-15T03:00:00Z');
-const person = { userId: 'user-1', typedAt };
+const userId = 'user-1';
 
 const request = (path: string, method = 'GET', body?: unknown) =>
   new NextRequest(`http://localhost/api/v1/health-sync/${path}`, {
@@ -41,8 +40,8 @@ const request = (path: string, method = 'GET', body?: unknown) =>
 beforeEach(() => {
   vi.clearAllMocks();
   domain.session.mockResolvedValue({
-    user: { id: person.userId },
-    profile: { weightTypedAt: typedAt },
+    user: { id: userId },
+    profile: {},
   });
 });
 
@@ -53,7 +52,7 @@ describe('health sync routes, with what the app sends', () => {
       request('meals?from=2026-12-03T17:00:00.000Z&to=2027-01-02T17:00:00.000Z')
     );
     expect(await response.json()).toEqual({ meals: [{ id: 'm1' }] });
-    expect(domain.loadHealthMeals).toHaveBeenCalledWith(person.userId, {
+    expect(domain.loadHealthMeals).toHaveBeenCalledWith(userId, {
       from: new Date('2026-12-03T17:00:00Z'),
       to: new Date('2027-01-02T17:00:00Z'),
     });
@@ -81,13 +80,13 @@ describe('health sync routes, with what the app sends', () => {
       request('weights', 'POST', { readings: [reading] })
     );
     expect(await saved.json()).toEqual({ changed: 1 });
-    expect(domain.importWeights).toHaveBeenCalledWith(person, [reading]);
+    expect(domain.importWeights).toHaveBeenCalledWith(userId, [reading]);
 
     const removed = await weights.DELETE(
       request('weights', 'DELETE', { healthReadingIds: ['a', 'b'] })
     );
     expect(await removed.json()).toEqual({ changed: 2 });
-    expect(domain.removeImportedWeights).toHaveBeenCalledWith(person, [
+    expect(domain.removeImportedWeights).toHaveBeenCalledWith(userId, [
       'a',
       'b',
     ]);
@@ -97,7 +96,7 @@ describe('health sync routes, with what the app sends', () => {
     const days = [{ date: '2027-01-02', steps: 640 }];
     const response = await steps.POST(request('steps', 'POST', { days }));
     expect(response.status).toBe(200);
-    expect(domain.recordSteps).toHaveBeenCalledWith(person.userId, days);
+    expect(domain.recordSteps).toHaveBeenCalledWith(userId, days);
   });
 
   it('answers 400 to a window it cannot read, and touches nothing', async () => {
