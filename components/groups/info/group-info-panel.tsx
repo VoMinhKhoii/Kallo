@@ -4,6 +4,7 @@ import { ChevronDown, Pencil } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { type ReactNode, useState } from 'react';
 import { toast } from 'sonner';
+import { DisbandGroupButton } from '@/components/groups/info/disband-group-button';
 import { GroupAddPeople } from '@/components/groups/info/group-add-people';
 import { GroupLeaveButton } from '@/components/groups/info/group-leave-button';
 import { GroupMembersList } from '@/components/groups/info/group-members-list';
@@ -137,6 +138,9 @@ export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
       <div className="mt-auto shrink-0 border-kallo-border border-t pt-2">
         <GroupLeaveButton groupId={group.id} />
       </div>
+      {isOwner && group.kind === 'group' && (
+        <DisbandGroupButton key={group.id} group={group} />
+      )}
     </div>
   );
 }

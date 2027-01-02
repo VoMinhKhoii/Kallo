@@ -94,6 +94,15 @@ export const GROUP_PATHS: Record<string, PathItem> = {
   },
 
   '/api/v1/chat-groups/{groupId}': {
+    delete: authed({
+      operationId: 'disbandChatGroup',
+      summary: 'Delete a named group for everyone',
+      description:
+        'Only the current owner can permanently delete a group, including its messages and member list. Personal logs, Circle shares, friendships and direct chats are unchanged.',
+      tags: TAGS,
+      parameters: [groupId],
+      ok: wrap({ deleted: { type: 'boolean', enum: [true] } }),
+    }),
     get: authed({
       operationId: 'getChatGroup',
       summary: 'One group',

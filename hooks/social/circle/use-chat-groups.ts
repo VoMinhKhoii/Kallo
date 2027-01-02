@@ -6,6 +6,8 @@ import {
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import { useProtectedRead } from '@/hooks/pagination/use-protected-read';
 import type {
   ChatGroupDetail,
@@ -15,6 +17,7 @@ import type {
 import {
   addGroupMembers,
   createChatGroup,
+  disbandGroup,
   fetchChatGroup,
   fetchGroupMealFeed,
   fetchMyChatGroups,
@@ -22,7 +25,10 @@ import {
   removeGroupMember,
   renameGroup,
 } from '@/lib/domain/social/chat/client';
-import { chatGroupsKeys } from '@/lib/domain/social/query-keys';
+import {
+  chatGroupsKeys,
+  shareThreadKeys,
+} from '@/lib/domain/social/query-keys';
 
 export function useMyChatGroups() {
   const timezoneOffset = new Date().getTimezoneOffset();
@@ -39,6 +45,33 @@ export function useCreateChatGroup() {
       createChatGroup(input),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: chatGroupsKeys.all });
+    },
+  });
+}
+
+export function useDisbandChatGroup(groupId: string) {
+  const client = useQueryClient();
+  const t = useTranslations('groups.info');
+  return useMutation({
+    mutationFn: () => disbandGroup(groupId),
+    onSuccess: async () => {
+      const detail = { queryKey: chatGroupsKeys.detail(groupId) };
+      const lists = { queryKey: chatGroupsKeys.lists() };
+      await Promise.all([
+        client.cancelQueries(detail),
+        client.cancelQueries(lists),
+      ]);
+      toast.dismiss('delete-group-' + groupId);
+      client.removeQueries(detail);
+      client.removeQueries({ queryKey: shareThreadKeys.all });
+      client.setQueriesData<ChatGroupIdentity[]>(lists, (current) =>
+        current?.filter((g) => g.id !== groupId)
+      );
+      void client.invalidateQueries(lists);
+    },
+    onError: (error) => {
+      console.error('Could not delete group', error);
+      toast.error(t('disbandError'), { id: 'delete-group-' + groupId });
     },
   });
 }

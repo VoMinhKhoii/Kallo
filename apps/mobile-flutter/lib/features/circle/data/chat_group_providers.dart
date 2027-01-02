@@ -13,6 +13,7 @@ import '../../dashboard/data/dashboard_providers.dart'
 import 'local_blocks.dart';
 import 'feed_providers.dart' show sharedMealFeedProvider;
 import 'read_state/group_read_state.dart';
+import 'share_entry_provider.dart';
 
 const Duration _groupRequestTimeout = Duration(seconds: 15);
 
@@ -70,6 +71,17 @@ final chatGroupDetailProvider = FutureProvider.autoDispose
       });
       return group;
     });
+
+Future<void> disbandGroup(ProviderContainer container, String groupId) async {
+  final api = container.read(apiClientProvider);
+  await api
+      .delete<Map<String, dynamic>>(
+        '/api/v1/chat-groups/${Uri.encodeComponent(groupId)}',
+      )
+      .timeout(_groupRequestTimeout);
+  container.invalidate(chatGroupsProvider);
+  container.invalidate(sharedMealEntryProvider);
+}
 
 Future<String> createChatGroup(
   ProviderContainer container, {
