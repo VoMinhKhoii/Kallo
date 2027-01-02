@@ -40,7 +40,7 @@ export const SOURCES = {
   malaysiaBmi: {
     label:
       'Ministry of Health Malaysia, Management of Obesity (2023), adult BMI classification',
-    href: 'https://www2.moh.gov.my/moh/resources/Penerbitan/CPG/Endocrine/CPG_Management_of_Obesity_%28Second_Edition%29_2023.pdf',
+    href: 'https://mems.my/wp-content/uploads/2023/06/230518_MEMS_CPG-Management-Obesity_FA8-Digital.pdf',
   },
   singaporeBmi: {
     label: 'HealthHub Singapore, How to Eat Right to Feel Right',
