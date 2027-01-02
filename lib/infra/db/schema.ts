@@ -40,6 +40,9 @@ export const userProfiles = pgTable(
 
     // Screen 2: Body Metrics
     weightKg: decimal('weight_kg', { precision: 5, scale: 2 }),
+    weightTypedAt: timestamp('weight_typed_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
     heightCm: smallint('height_cm'),
     age: smallint('age'),
     biologicalSex: text('biological_sex'),

@@ -20,6 +20,7 @@ import { buildWeightTrendSummary } from '@/lib/domain/dashboard/weight-trend';
 import {
   findCurrentWeight,
   saveProfileWeight,
+  weighedPerson,
 } from '@/lib/domain/weight/current-weight';
 import { requireAuthAndProfile } from '@/lib/infra/auth/session';
 import { db } from '@/lib/infra/db/client';
@@ -93,14 +94,11 @@ export async function logWeightAction(input: {
         weightKg: bodyWeightLog.weightKg,
       });
 
-    await saveProfileWeight(
+    const current = await findCurrentWeight(
       tx,
-      user.id,
-      await findCurrentWeight(tx, {
-        userId: user.id,
-        joinedAt: profile.createdAt,
-      })
+      weighedPerson(user.id, profile)
     );
+    if (current) await saveProfileWeight(tx, user.id, current.weightKg);
 
     return {
       success: true as const,
@@ -131,14 +129,11 @@ export async function deleteWeightLogAction(input: { loggedDate: string }) {
       );
     }
 
-    await saveProfileWeight(
+    const current = await findCurrentWeight(
       tx,
-      user.id,
-      await findCurrentWeight(tx, {
-        userId: user.id,
-        joinedAt: profile.createdAt,
-      })
+      weighedPerson(user.id, profile)
     );
+    await saveProfileWeight(tx, user.id, current?.weightKg ?? null);
 
     return { success: true as const, loggedDate: deleted.loggedDate };
   });
@@ -170,13 +165,13 @@ export async function loadWeightSummaryAction(input: {
     )
     .orderBy(bodyWeightLog.loggedDate);
 
-  const latestWeight = await findCurrentWeight(db, {
-    userId: user.id,
-    joinedAt: profile.createdAt,
-  });
+  const latestWeight = await findCurrentWeight(
+    db,
+    weighedPerson(user.id, profile)
+  );
 
   const profileWeight = toNumber(profile.weightKg);
-  const currentWeight = toNumber(latestWeight) ?? profileWeight ?? 65;
+  const currentWeight = toNumber(latestWeight?.weightKg) ?? profileWeight ?? 65;
   const todayWeightRow = rows.find((row) => row.loggedDate === todayDate);
   const todayWeight = toNumber(todayWeightRow?.weightKg);
   // Logged points, kept as parallel arrays: `weights` stays a bare number[]

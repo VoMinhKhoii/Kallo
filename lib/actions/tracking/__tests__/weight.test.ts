@@ -33,7 +33,7 @@ const {
       weightKg: '70.0',
       goal: 'cutting',
       regionalProfile: 'mien_bac',
-      createdAt: new Date('2026-01-01T00:00:00.000Z'),
+      weightTypedAt: new Date('2026-01-01T00:00:00.000Z'),
     },
     mockDbSelect,
     mockDbInsert,
