@@ -14,7 +14,9 @@ it('evicts an opened post and the group only after a successful transfer', async
   const post = shareThreadKeys.detail('post');
   const feed = chatGroupsKeys.feed('lunch');
   const other = chatGroupsKeys.feed('other');
+  const list = chatGroupsKeys.list(0);
   for (const key of [post, feed, other]) client.setQueryData(key, 'visible');
+  client.setQueryData(list, []);
   const { result } = renderHook(useLeaveChatGroup, {
     wrapper: ({ children }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -28,6 +30,8 @@ it('evicts an opened post and the group only after a successful transfer', async
   });
   expect(client.getQueryData(post)).toBe('visible');
   expect(client.getQueryData(feed)).toBe('visible');
+  for (const key of [post, list])
+    expect(client.getQueryState(key)?.isInvalidated).toBe(true);
   await act(async () => {
     await leave();
   });

@@ -1,6 +1,7 @@
 'use client';
 
 import {
+  type QueryClient,
   useInfiniteQuery,
   useMutation,
   useQuery,
@@ -50,6 +51,13 @@ export function useCreateChatGroup() {
   });
 }
 
+function rereadGroup(client: QueryClient, groupId: string) {
+  const detail = { queryKey: chatGroupsKeys.detail(groupId), exact: true };
+  void client.invalidateQueries(detail);
+  void client.invalidateQueries({ queryKey: chatGroupsKeys.lists() });
+  void client.invalidateQueries({ queryKey: shareThreadKeys.all });
+}
+
 export function useDisbandChatGroup(groupId: string) {
   const client = useQueryClient();
   const t = useTranslations('groups.info');
@@ -73,11 +81,7 @@ export function useDisbandChatGroup(groupId: string) {
     onError: (error) => {
       console.error('Could not delete group', error);
       toast.error(t('disbandError'), { id: 'delete-group-' + groupId });
-      void client.invalidateQueries({
-        queryKey: chatGroupsKeys.detail(groupId),
-        exact: true,
-      });
-      void client.invalidateQueries({ queryKey: chatGroupsKeys.lists() });
+      rereadGroup(client, groupId);
     },
   });
 }
@@ -104,12 +108,7 @@ export function useLeaveChatGroup() {
       groupId: string;
       newOwnerUserId?: string;
     }) => leaveGroup(groupId, newOwnerUserId),
-    onError: (_error, { groupId }) => {
-      queryClient.invalidateQueries({
-        queryKey: chatGroupsKeys.detail(groupId),
-        exact: true,
-      });
-    },
+    onError: (_error, { groupId }) => rereadGroup(queryClient, groupId),
     onSuccess: (_data, { groupId }) => {
       queryClient.cancelQueries({ queryKey: chatGroupsKeys.detail(groupId) });
       queryClient.removeQueries({ queryKey: chatGroupsKeys.detail(groupId) });

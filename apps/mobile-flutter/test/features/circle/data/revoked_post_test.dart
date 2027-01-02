@@ -23,6 +23,8 @@ void main() {
     'stopping a share from Log':
         (ref, _) =>
             setMealShareVisibility(ref, mealId: 'm1', visibility: 'private'),
+    'a refused delete': (_, container) => disbandGroup(container, 'lunch'),
+    'a refused exit': (_, container) => leaveChatGroup(container, 'lunch'),
   };
 
   for (final MapEntry(key: name, value: write) in writes.entries) {
@@ -33,6 +35,9 @@ void main() {
         if (request.method == 'GET' && request.path == post) {
           if (!allowed) throw ApiError('NOT_FOUND', 404, false, 'gone');
           return {'entry': entryJson('post')};
+        }
+        if (name.startsWith('a refused')) {
+          throw ApiError('NOT_FOUND', 404, false, 'gone');
         }
         return <String, dynamic>{};
       });
@@ -58,7 +63,7 @@ void main() {
       expect(reads(), 1);
 
       allowed = false;
-      await write(ref, container);
+      await write(ref, container).onError<ApiError>((_, _) {});
       await tester.pumpAndSettle();
       expect(reads(), 2);
       expect(container.read(sharedMealEntryProvider('post')).value, isNull);

@@ -663,11 +663,46 @@ void main() {
       await tester.pumpAndSettle();
       await tester.tap(find.text('Delete group'));
       await tester.pumpAndSettle();
-      api.handler = (_) async => throw ApiError('OFFLINE', 0, false, 'offline');
+      api.handler = (_) async => throw Exception('offline');
       await tester.tap(find.text('Delete for everyone'));
       await tester.pumpAndSettle();
       expect(find.text('Team lunch'), findsOneWidget);
     });
+
+    for (final (status, code) in [
+      (400, 'VALIDATION_FAILED'),
+      (404, 'NOT_FOUND'),
+    ]) {
+      testWidgets('an exit refused with $status reads the group again', (
+        tester,
+      ) async {
+        final api = _api(groups: [_group('g1', 'Team lunch')]);
+        await _pump(tester, api, tab: CircleManageTab.circle);
+        final answer = api.handler;
+        api.handler = (request) {
+          if (request.method == 'GET') return answer(request);
+          throw ApiError(code, status, false, 'refused');
+        };
+        int reads(String path) =>
+            api.requests
+                .where((r) => r.method == 'GET' && r.path.startsWith(path))
+                .length;
+        await tester.tap(_more('Team lunch'));
+        await tester.pumpAndSettle();
+        final lists = reads('/api/v1/chat-groups?');
+        final details = reads('/api/v1/chat-groups/g1');
+        await tester.tap(find.text('Leave group'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Leave group').last);
+        await tester.pumpAndSettle();
+        expect(reads('/api/v1/chat-groups?'), lists + 1);
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(CircleManageScreen)),
+        );
+        await container.read(chatGroupDetailProvider('g1').future);
+        expect(reads('/api/v1/chat-groups/g1'), details + 1);
+      });
+    }
 
     testWidgets('a group just left is off until the list drops it', (
       tester,
