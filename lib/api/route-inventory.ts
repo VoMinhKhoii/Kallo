@@ -128,6 +128,7 @@ export const routeInventory = {
     'none-cheap',
   ],
   'api/v1/groups/friends/remove/route.ts': ['session', true, 'none-cheap'],
+  'api/v1/groups/friends/requests/route.ts': ['session', true, 'friendRequest'],
   'api/v1/groups/friends/route.ts': ['session', false, 'none-cheap'],
   'api/v1/groups/friends/unblock/route.ts': ['session', true, 'friendBlock'],
   'api/v1/groups/invite/[slug]/route.ts': ['none', false, 'inviteLookupIp'],

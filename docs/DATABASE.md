@@ -136,7 +136,9 @@ inviter's standing consent to connect. Two tables keep that consent honest:
 
 - `friend_removals` — `removeFriend` deletes the edge and inserts (remover →
   removed) in one transaction under the pair lock (`lockPairSql`). Under the
-  same lock, `acceptInvite` refuses the removed person with the invalid-link
+  same lock, `respondToFriendRequest` refuses to send or accept a request
+  while either direction has a removal. Only the viewer's own removal is
+  included in group details. `acceptInvite` refuses the removed person with the invalid-link
   404, and the invite preview answers it the same way (`getFriendshipStatus`
   returns `'blocked'`). The row is deleted only when the remover accepts the
   removed person's link. Exported under `social.friendRemovals` (the user's own

@@ -88,6 +88,7 @@ describe('useRemoveFriend', () => {
       expect.arrayContaining([
         ['friends'],
         ['circle-feed'],
+        ['chat-groups'],
         ['friends-feed-read-marker'],
       ])
     );

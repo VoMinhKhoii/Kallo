@@ -4,7 +4,7 @@ import { useFriends } from '@/hooks/social/circle/use-friends';
 import { keptQueryData } from '@/lib/core/errors/kept-query-data';
 
 export function useFriendRoster() {
-  const query = useFriends();
+  const query = useFriends({ staleTime: 0 });
   const kept = keptQueryData(query);
   const refreshFailed = kept.data !== undefined && query.isError;
 

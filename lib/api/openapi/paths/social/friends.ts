@@ -1,3 +1,4 @@
+import { friendRequestBodySchema } from '@/lib/api/contracts/social/friend-requests';
 import { blockTargetBodySchema } from '@/lib/api/contracts/social/moderation';
 import {
   authed,
@@ -61,7 +62,8 @@ export const FRIEND_PATHS: Record<string, PathItem> = {
     get: authed({
       operationId: 'listFriends',
       summary: 'People the caller is connected to',
-      description: 'Accepted connections only. Blocked edges are not listed.',
+      description:
+        'Accepted connections and pending requests. Only a pending request has a direction. Blocked edges are not listed.',
       tags: TAGS,
       ok: {
         type: 'object',
@@ -88,6 +90,27 @@ export const FRIEND_PATHS: Record<string, PathItem> = {
     }),
   },
 
+  '/api/v1/groups/friends/requests': {
+    post: authed({
+      operationId: 'respondToFriendRequest',
+      summary: 'Send a friend request or answer one',
+      description:
+        'Send a request to another current member of a named group. Only the recipient can accept or decline. Only the sender can cancel. Replies require the current pending friendship id. A request grants no friend feed or direct chat access. Acceptance checks both friend limits and starts a new sharing window. Rate limited by friendRequest.',
+      tags: TAGS,
+      body: fromZod(friendRequestBodySchema),
+      ok: {
+        type: 'object',
+        required: ['status'],
+        properties: {
+          status: {
+            type: 'string',
+            enum: ['pending', 'accepted', 'dismissed'],
+          },
+        },
+      },
+      extraErrors: PAYLOAD_TOO_LARGE_ERROR,
+    }),
+  },
   '/api/v1/groups/friends/feed': {
     get: authed({
       operationId: 'getFriendsFeed',

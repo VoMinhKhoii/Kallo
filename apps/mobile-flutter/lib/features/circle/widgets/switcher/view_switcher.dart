@@ -139,7 +139,7 @@ class _ViewSwitcherState extends ConsumerState<ViewSwitcher>
     }
     final friends = <CircleProfile>[
       for (final friend
-          in ref.watch(visibleCircleFriendsProvider).valueOrNull ?? const [])
+          in ref.watch(readableCircleFriendsProvider).valueOrNull ?? const [])
         if (friend.isAccepted) friend.profile,
     ];
     return (faces: friends, total: friends.length);

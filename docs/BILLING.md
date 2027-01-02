@@ -249,6 +249,9 @@ entitled" from "nothing is being enforced yet" without guessing from env.
 
 Notes the table cannot hold:
 
+- **Direct friend requests.** `respondToFriendRequest` applies
+  `assertFriendCapacity` to both people at acceptance, just like `acceptInvite`.
+  Pending requests do not count against either friend's allowance.
 - **Persisted meals are scoped only on return.** `loadMealsByDate`,
   `loadLoggingDay`, `saveManualMealAction`, `confirmPendingMealAction`,
   `updateMealAction`, `duplicateMealAction`, `relogMealItemsAction`,

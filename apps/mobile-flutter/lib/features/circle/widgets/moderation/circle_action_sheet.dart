@@ -35,6 +35,7 @@ class CircleSheetAction<T> {
 Future<T?> showCircleActionSheet<T>(
   BuildContext context, {
   String? title,
+  String? message,
   required List<CircleSheetAction<T>> actions,
 }) => showCupertinoModalPopup<T>(
   context: context,
@@ -49,6 +50,7 @@ Future<T?> showCircleActionSheet<T>(
                   overflow: TextOverflow.ellipsis,
                   style: dashMeta(),
                 ),
+        message: message == null ? null : Text(message, style: dashMeta()),
         actions: [
           for (final action in actions)
             CupertinoActionSheetAction(

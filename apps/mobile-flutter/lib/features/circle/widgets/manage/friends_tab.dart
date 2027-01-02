@@ -13,9 +13,10 @@ import '../states/circle_error.dart';
 import '../states/friend_list_skeleton.dart';
 import '../states/manage_tab_state.dart';
 import 'blocked_link_row.dart';
+import 'friend_requests.dart';
 import 'friend_row.dart';
 import 'manage_list.dart';
-import '../../data/local_blocks.dart';
+import '../../data/requests/friend_requests.dart';
 
 /// The Friends tab: everyone in the viewer's circle, then — once someone has
 /// been blocked — one quiet row into the blocked list.
@@ -48,7 +49,7 @@ class FriendsTab extends ConsumerWidget {
             : null;
 
     return ref
-        .watch(visibleCircleFriendsProvider)
+        .watch(friendRequestRosterProvider)
         .when(
           skipLoadingOnRefresh: true,
           loading: () => _loadingWith(blockedRow),
@@ -65,7 +66,8 @@ class FriendsTab extends ConsumerWidget {
               for (final member in members)
                 if (member.isAccepted) member.profile,
             ];
-            if (friends.isEmpty) {
+            final pending = pendingFriendRequests(members);
+            if (friends.isEmpty && pending.isEmpty) {
               return _stateWith(
                 blockedRow,
                 (height) => KalloSurfaceState(
@@ -84,6 +86,7 @@ class FriendsTab extends ConsumerWidget {
             }
             return ManageList(
               children: [
+                if (pending.isNotEmpty) FriendRequests(pending: pending),
                 for (final friend in friends)
                   FriendRow(key: ValueKey(friend.userId), profile: friend),
                 if (blockedRow != null) ...[

@@ -145,6 +145,7 @@ class CircleScreen extends ConsumerWidget {
   }
 
   Future<void> _refresh(WidgetRef ref, String? selected) async {
+    if (selected == null) ref.invalidate(circleFriendsProvider);
     ref.invalidate(mealShareInvitesProvider);
     ref.invalidate(circleFeedProvider);
     if (selected != null) {

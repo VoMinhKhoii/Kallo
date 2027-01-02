@@ -20,7 +20,7 @@ import {
 } from '@/lib/domain/social/moderation/blocks';
 import { hasRemoved } from '@/lib/domain/social/moderation/removals';
 import { assertFriendCapacity } from '@/lib/domain/social/quota/circle-quota';
-import { db as defaultDb } from '@/lib/infra/db/client';
+import { type AppTransaction, db as defaultDb } from '@/lib/infra/db/client';
 import {
   circleEvents,
   friendRemovals,
@@ -150,12 +150,8 @@ export async function acceptInvite(
             sql`${friendships.status} <> 'blocked'`
           )
         );
-      await tx.insert(circleEvents).values({
-        actorId,
-        type: 'friend_accepted',
-        refId: existing[0].id,
-      });
-      await notifyInviterOfJoin(
+      await recordFriendAcceptance(
+        tx,
         notify,
         actorId,
         inviter.userId,
@@ -180,12 +176,8 @@ export async function acceptInvite(
         .returning({ id: friendships.id });
 
       if (inserted[0]) {
-        await tx.insert(circleEvents).values({
-          actorId,
-          type: 'friend_accepted',
-          refId: inserted[0].id,
-        });
-        await notifyInviterOfJoin(
+        await recordFriendAcceptance(
+          tx,
           notify,
           actorId,
           inviter.userId,
@@ -224,17 +216,18 @@ function invalidInvite() {
   return Errors.notFound('Liên kết mời không hợp lệ.');
 }
 
-// Tell the inviter their link landed — the one signal the Locket-style
-// instant-connect flow would otherwise swallow. Called only on the two paths
-// that actually establish the accepted edge; the race-reconcile path stays
-// silent because the concurrent writer that won the insert already notified —
-// and, having queued nothing, it pushes nothing.
-function notifyInviterOfJoin(
+export async function recordFriendAcceptance(
+  tx: AppTransaction,
   notify: ScopedNotify,
   actorId: string,
   inviterId: string,
   friendshipId: string
 ): Promise<void> {
+  await tx.insert(circleEvents).values({
+    actorId,
+    type: 'friend_accepted',
+    refId: friendshipId,
+  });
   return notify([
     {
       recipientId: inviterId,

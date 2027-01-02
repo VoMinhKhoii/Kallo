@@ -48,24 +48,30 @@ class ChatGroupIdentity {
 /// A flat public identity plus its role within a chat group.
 class ChatGroupMember extends CircleProfile {
   const ChatGroupMember({
+    this.removedByMe = false,
     required super.userId,
     required super.handle,
     required this.role,
+    this.blockedByMe = false,
     super.displayName,
     super.avatarSeed,
     super.avatarUrl,
   });
 
+  final bool removedByMe;
   final String role;
+  final bool blockedByMe;
 
   factory ChatGroupMember.fromJson(Map<String, dynamic> json) =>
       ChatGroupMember(
+        removedByMe: json['removedByMe'] == true,
         userId: json['userId'] as String,
         handle: json['handle'] as String? ?? '',
         displayName: json['displayName'] as String?,
         avatarSeed: json['avatarSeed'] as String?,
         avatarUrl: json['avatarUrl'] as String?,
         role: json['role'] as String,
+        blockedByMe: json['blockedByMe'] == true,
       );
 }
 

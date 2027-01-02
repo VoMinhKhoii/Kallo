@@ -211,12 +211,22 @@ const chatGroupDetail = object({
   members: array(
     object({
       userId: uuid,
+      removedByMe: {
+        type: 'boolean',
+        description:
+          'The viewer previously removed this person. Reconnecting requires accepting the other person’s invite link.',
+      },
       handle: { type: 'string' },
       displayName: nullableString,
       avatarSeed: nullableString,
       avatarUrl: { type: ['string', 'null'], format: 'uri' },
       hasCustomAvatar: { type: 'boolean' },
       role: { type: 'string' },
+      blockedByMe: {
+        type: 'boolean',
+        description:
+          'Whether the viewer blocked this member. A block in the opposite direction is private.',
+      },
     })
   ),
   myRole: { type: 'string', enum: ['owner', 'member'] },

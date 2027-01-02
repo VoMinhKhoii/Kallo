@@ -73,6 +73,7 @@ export const APP_ROUTE_PATTERNS = [
   '/api/v1/groups/friends/feed',
   '/api/v1/groups/friends/read-marker',
   '/api/v1/groups/friends/remove',
+  '/api/v1/groups/friends/requests',
   '/api/v1/groups/friends/unblock',
   '/api/v1/groups/invite/[slug]',
   '/api/v1/groups/invite/accept',
