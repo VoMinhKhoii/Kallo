@@ -99,6 +99,7 @@ class _ShareLinkState extends State<ShareLink> {
                 child: CupertinoButton(
                   minimumSize: const Size.square(KalloIcons.hit),
                   padding: EdgeInsets.zero,
+                  alignment: Alignment.centerRight,
                   onPressed: _copy,
                   child: Icon(
                     LucideIcons.copy300,

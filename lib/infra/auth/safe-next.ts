@@ -5,7 +5,7 @@
 import { locales } from '@/i18n/config';
 
 const SAFE_NEXT_RE = new RegExp(
-  `^/(${locales.join('|')})(/[\\w\\-./?&=%#]*)?$`
+  `^/(?:(?:${locales.join('|')})(?:/[\\w\\-./?&=%#]*)?|i/\\w+)$`
 );
 
 export function safeNextPath(raw: string | null | undefined): string | null {

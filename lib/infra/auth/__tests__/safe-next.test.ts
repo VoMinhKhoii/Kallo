@@ -12,6 +12,12 @@ describe('safeNextPath', () => {
     }
   });
 
+  it('accepts a short invite, which carries no locale', () => {
+    expect(safeNextPath('/i/7kq2mxp9wb')).toBe('/i/7kq2mxp9wb');
+    expect(safeNextPath('/i/')).toBeNull();
+    expect(safeNextPath('/i/7kq2mxp9wb/more')).toBeNull();
+  });
+
   it('refuses a path outside the configured locales', () => {
     expect(safeNextPath('/fr/logging')).toBeNull();
     expect(safeNextPath('/english')).toBeNull();

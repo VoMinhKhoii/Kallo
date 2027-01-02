@@ -8,8 +8,8 @@ const nameSize = (name: string) => {
 
 const NOTE = {
   display: 'block',
-  maxWidth: 1000,
-  fontSize: 46,
+  maxWidth: 1040,
+  fontSize: 56,
   lineHeight: 1.3,
   lineClamp: 2,
   color: OG_COLORS.textMuted,

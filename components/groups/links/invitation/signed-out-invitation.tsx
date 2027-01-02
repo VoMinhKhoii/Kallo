@@ -27,6 +27,20 @@ export function SignedOutInvitation({
   const [tried, setTried] = useState(false);
   const appUrl = openAppUrl(device, initial.kind, inviteRef, returnUrl);
   const signIn = () => openDialog('sign-up');
+  const store = (label: string) => (
+    <a href={APP_STORE_URL} className={tried ? undefined : QUIET}>
+      {label}
+    </a>
+  );
+  const openApp = (
+    <a
+      href={appUrl ?? undefined}
+      className={tried ? QUIET : undefined}
+      onClick={() => setTimeout(() => setTried(true), OPEN_ATTEMPT_MS)}
+    >
+      {t('openApp')}
+    </a>
+  );
 
   return (
     <>
@@ -39,24 +53,9 @@ export function SignedOutInvitation({
           {device === 'iphone' && appUrl ? (
             <>
               <Button asChild className={PRIMARY}>
-                {tried ? (
-                  <a href={APP_STORE_URL}>{t('appStore')}</a>
-                ) : (
-                  <a
-                    href={appUrl}
-                    onClick={() =>
-                      setTimeout(() => setTried(true), OPEN_ATTEMPT_MS)
-                    }
-                  >
-                    {t('openApp')}
-                  </a>
-                )}
+                {tried ? store(t('appStore')) : openApp}
               </Button>
-              {!tried && (
-                <a href={APP_STORE_URL} className={QUIET}>
-                  {t('getApp')}
-                </a>
-              )}
+              {tried ? openApp : store(t('getApp'))}
               <button type="button" className={QUIET} onClick={signIn}>
                 {t('web')}
               </button>

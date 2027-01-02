@@ -139,11 +139,13 @@ describe('signed out', () => {
     );
     fireEvent.click(open);
     await act(async () => vi.advanceTimersByTime(1500));
-    expect(screen.queryByRole('link', { name: 'openApp' })).toBeNull();
-    expect(screen.getByRole('link', { name: 'appStore' })).toHaveAttribute(
-      'href',
-      APP_STORE_URL
-    );
+    const links = screen.getAllByRole('link');
+    expect(links.map((link) => link.textContent)).toEqual([
+      'appStore',
+      'openApp',
+    ]);
+    expect(links[0]).toHaveAttribute('href', APP_STORE_URL);
+    expect(links[1]).toHaveAttribute('href', `nham://invite/${code}`);
     await press('web');
     expect(openDialog).toHaveBeenCalledOnce();
   });
