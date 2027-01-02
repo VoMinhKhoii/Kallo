@@ -236,6 +236,11 @@ final class HealthProbeTests: XCTestCase {
     let id = allow ? "UIA.Health.Allow.Button" : "UIA.Health.DoNotAllow.Button"
     var taps = 0
     for _ in 0..<12 {
+      let everything = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "All Recorded Data")).firstMatch
+      if allow, everything.exists, everything.isHittable {
+        everything.tap()
+        Thread.sleep(forTimeInterval: 1)
+      }
       let named = app.buttons[id].firstMatch
       let button = named.exists ? named : find(allow ? allowButton : denyButton, in: authorizationRoots(app))
       if button.exists, button.isHittable {
