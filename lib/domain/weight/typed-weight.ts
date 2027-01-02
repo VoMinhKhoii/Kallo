@@ -1,12 +1,14 @@
 import { and, desc, eq, isNull, sql } from 'drizzle-orm';
+import { currentProfileWeight } from '@/lib/domain/weight/current-weight';
 import type { AppDb } from '@/lib/infra/db/client';
 import { bodyWeightLog, userProfiles } from '@/lib/infra/db/schema';
 
 export function typedWeight(weightKg: number) {
   const typed = sql`${String(weightKg)}::numeric(5, 2)`;
+  const isNew = sql`(user_profiles.weight_kg is null or ${currentProfileWeight} <> ${typed})`;
   return {
-    weightKg: String(weightKg),
-    weightTypedAt: sql`CASE WHEN ${userProfiles.weightKg} IS DISTINCT FROM ${typed} THEN now() ELSE ${userProfiles.weightTypedAt} END`,
+    weightKg: sql`case when ${isNew} then ${typed} else user_profiles.weight_kg end`,
+    weightTypedAt: sql`case when ${isNew} then now() else user_profiles.weight_typed_at end`,
   };
 }
 

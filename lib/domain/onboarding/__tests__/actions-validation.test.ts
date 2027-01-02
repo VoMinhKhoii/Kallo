@@ -218,7 +218,7 @@ describe('profile write validation', () => {
       { advance: false }
     );
     expect(set).toHaveBeenLastCalledWith({
-      weightKg: '70',
+      weightKg: expect.anything(),
       weightTypedAt: expect.anything(),
       heightCm: 170,
       age: 30,
