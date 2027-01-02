@@ -104,6 +104,21 @@ void main() {
       ]);
     });
 
+    test('sends the first month later when turning on failed', () async {
+      server.duringMeals = () => throw const SocketException('offline');
+      await turnOn(HealthKind.meals);
+      server.duringMeals = null;
+      for (var visit = 0; visit < 2; visit++) {
+        now = now.add(kHealthCatchUpInterval);
+        await sync.catchUp(_user);
+      }
+      expect(server.windows.map((window) => window.$1), [
+        DateTime(2026, 12, 4),
+        DateTime(2026, 12, 4),
+        DateTime(2026, 12, 27),
+      ]);
+    });
+
     test('skips a meal that has no numbers', () async {
       server.saved = [_saved('legacy', 1, const {})];
       await turnOn(HealthKind.meals);
@@ -223,7 +238,9 @@ void main() {
         phone.weights['${_weight}2026-12-26'] = 70;
         await store.update(
           _user,
-          (s) => s.withKind(HealthKind.weight, enabled: true),
+          (s) => s
+              .withKind(HealthKind.weight, enabled: true)
+              .withFirstWindowSent(HealthKind.weight),
         );
         await sync.catchUp(_user);
         expect(phone.weights, {'${_weight}2026-12-26': 70.0});

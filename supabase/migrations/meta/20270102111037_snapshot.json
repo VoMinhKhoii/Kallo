@@ -1,5 +1,5 @@
 {
-  "id": "fe1f841e-a014-496f-aee7-822d997a0dec",
+  "id": "9b1d49a4-3c8a-4164-a0d7-c1037ded6212",
   "prevId": "c48b40c3-e508-486e-b82c-6ef83cc3efc5",
   "version": "7",
   "dialect": "postgresql",
@@ -7666,6 +7666,13 @@
           "type": "numeric(5, 2)",
           "primaryKey": false,
           "notNull": false
+        },
+        "weight_typed_at": {
+          "name": "weight_typed_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
         },
         "height_cm": {
           "name": "height_cm",

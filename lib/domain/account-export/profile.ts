@@ -15,6 +15,7 @@ function pickProfileExport(row: typeof userProfiles.$inferSelect) {
     userId: row.userId,
     // Body metrics
     weightKg: row.weightKg,
+    weightTypedAt: row.weightTypedAt,
     heightCm: row.heightCm,
     age: row.age,
     biologicalSex: row.biologicalSex,

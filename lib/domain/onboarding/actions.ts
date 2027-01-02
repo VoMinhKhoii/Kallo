@@ -78,6 +78,7 @@ export async function saveProfileSettings(data: Record<string, unknown>) {
 
   const updateObj = {
     weightKg: String(data.weightKg),
+    weightTypedAt: new Date(),
     heightCm: data.heightCm as number,
     age: data.age as number,
     biologicalSex: data.biologicalSex as string,

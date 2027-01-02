@@ -29,8 +29,8 @@ import * as meals from '@/app/api/v1/health-sync/meals/route';
 import * as steps from '@/app/api/v1/health-sync/steps/route';
 import * as weights from '@/app/api/v1/health-sync/weights/route';
 
-const joinedAt = new Date('2026-06-15T03:00:00Z');
-const person = { userId: 'user-1', joinedAt };
+const typedAt = new Date('2026-06-15T03:00:00Z');
+const person = { userId: 'user-1', typedAt };
 
 const request = (path: string, method = 'GET', body?: unknown) =>
   new NextRequest(`http://localhost/api/v1/health-sync/${path}`, {
@@ -42,7 +42,7 @@ beforeEach(() => {
   vi.clearAllMocks();
   domain.session.mockResolvedValue({
     user: { id: person.userId },
-    profile: { createdAt: joinedAt },
+    profile: { weightTypedAt: typedAt },
   });
 });
 

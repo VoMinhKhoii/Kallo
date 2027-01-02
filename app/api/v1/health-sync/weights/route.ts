@@ -11,6 +11,7 @@ import {
   loadTypedWeights,
   removeImportedWeights,
 } from '@/lib/domain/health-sync/weights';
+import { weighedPerson } from '@/lib/domain/weight/current-weight';
 import { requireAuthAndProfile } from '@/lib/infra/auth/session';
 
 export async function GET(req: NextRequest) {
@@ -31,7 +32,7 @@ export async function POST(req: NextRequest) {
     const { user, profile } = await requireAuthAndProfile();
     const { readings } = importWeightsSchema.parse(await readJsonBody(req));
     const changed = await importWeights(
-      { userId: user.id, joinedAt: profile.createdAt },
+      weighedPerson(user.id, profile),
       readings
     );
     return Response.json({ changed });
@@ -47,7 +48,7 @@ export async function DELETE(req: NextRequest) {
       await readJsonBody(req)
     );
     const changed = await removeImportedWeights(
-      { userId: user.id, joinedAt: profile.createdAt },
+      weighedPerson(user.id, profile),
       healthReadingIds
     );
     return Response.json({ changed });

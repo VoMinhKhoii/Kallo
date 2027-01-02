@@ -46,78 +46,81 @@ class HealthSync {
       return _queue;
     }
     _caughtUp = (userId: userId, at: now());
-    return _sync(userId, HealthKind.values.toSet(), days: kHealthRecentDays);
+    return _sync(userId, HealthKind.values);
   }
 
   Future<void> afterWrite(String userId, HealthKind kind, String date) {
     final day = DateTime.parse(date);
-    return _enqueue(userId, {kind}, day, day);
+    return _enqueue(() => _run(userId, kind, day, day));
   }
 
   Future<void> turnOn(String userId, HealthKind kind) async {
     await _store.update(userId, (s) => s.withKind(kind, enabled: true));
-    unawaited(_sync(userId, {kind}, days: kHealthFirstDays));
+    unawaited(_sync(userId, [kind]));
   }
 
   Future<void> turnOff(String userId, HealthKind kind) =>
       _store.update(userId, (s) => s.withKind(kind, enabled: false));
 
-  Future<void> _sync(
-    String userId,
-    Set<HealthKind> kinds, {
-    required int days,
-  }) {
+  Future<void> _sync(String userId, List<HealthKind> kinds) {
     final today = now();
-    return _enqueue(
-      userId,
-      kinds,
-      DateTime(today.year, today.month, today.day - (days - 1)),
-      DateTime(today.year, today.month, today.day),
-    );
+    return _enqueue(() async {
+      final owed = (await _store.load(userId)).owed;
+      for (final kind in kinds) {
+        final isFirst = owed.contains(kind);
+        final days = isFirst ? kHealthFirstDays : kHealthRecentDays;
+        final sent = await _run(
+          userId,
+          kind,
+          DateTime(today.year, today.month, today.day - (days - 1)),
+          DateTime(today.year, today.month, today.day),
+        );
+        if (isFirst && sent) {
+          await _store.update(userId, (s) => s.withFirstWindowSent(kind));
+        }
+      }
+    });
   }
 
-  Future<void> _enqueue(
-    String userId,
-    Set<HealthKind> kinds,
-    DateTime first,
-    DateTime last,
-  ) =>
+  Future<void> _enqueue(Future<void> Function() work) =>
       _queue = _queue.then((_) async {
         try {
-          await _run(userId, kinds, first, last);
+          await work();
         } catch (error) {
           debugPrint('health sync failed: ${error.runtimeType}');
         }
       });
 
-  Future<void> _run(
+  Future<bool> _run(
     String userId,
-    Set<HealthKind> kinds,
+    HealthKind kind,
     DateTime first,
     DateTime last,
   ) async {
-    final on = kinds.intersection((await _store.load(userId)).on);
-    if (on.isEmpty) return;
+    if (!(await _store.load(userId)).on.contains(kind)) return false;
     final access = await _channel.access();
     final steps = <Future<void> Function()>[
-      if (on.contains(HealthKind.meals) && access.meals.mayUse)
+      if (kind == HealthKind.meals && access.meals.mayUse)
         () => _sendMeals(userId, first, last),
-      if (on.contains(HealthKind.weight)) ...[
-        if (access.weightIn.mayUse) () => _bringWeights(userId),
-        if (access.weightOut.mayUse) () => _sendWeights(userId, first, last),
-      ],
-      if (on.contains(HealthKind.steps) && access.steps.mayUse)
+      if (kind == HealthKind.weight && access.weightIn.mayUse)
+        () => _bringWeights(userId),
+      if (kind == HealthKind.weight && access.weightOut.mayUse)
+        () => _sendWeights(userId, first, last),
+      if (kind == HealthKind.steps && access.steps.mayUse)
         () => _recordSteps(userId, first, last),
     ];
+    var sent = steps.isNotEmpty;
     for (final step in steps) {
       try {
         await step();
-      } on _Stopped {
-        continue;
       } catch (error) {
-        debugPrint('health sync step failed: ${error.runtimeType}');
+        sent = false;
+        if (error is! _Stopped) {
+          debugPrint('health sync step failed: ${error.runtimeType}');
+        }
       }
     }
+    return sent;
   }
 
   Future<void> _sendMeals(String userId, DateTime first, DateTime last) async {
