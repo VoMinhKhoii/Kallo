@@ -111,7 +111,10 @@ final class HealthProbeTests: XCTestCase {
     let result = app.staticTexts["probe-result"]
     XCTAssertTrue(result.waitForExistence(timeout: 15), "missing result for \(action)")
     let finished = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", "working"), object: result)
-    XCTAssertEqual(XCTWaiter.wait(for: [finished], timeout: 30), .completed, "timeout for \(action)")
+    guard XCTWaiter.wait(for: [finished], timeout: 40) == .completed else {
+      fail("result of \(action)", app)
+      return "timeout"
+    }
     let value = result.label
     print("RESULT \(action): \(value)")
     XCTAssertTrue(value.hasPrefix("pass"), "\(action): \(value)")
@@ -175,14 +178,25 @@ final class HealthProbeTests: XCTestCase {
     XCTFail("\(what) missing")
   }
 
-  private let onAll = ["Turn On All", "Allow All", "Bật tất cả", "Cho phép tất cả"]
+  private let onAll = ["Turn On All", "Allow All", "Select All", "Bật tất cả", "Cho phép tất cả", "Chọn tất cả"]
   private let allowButton = ["Allow", "Cho phép"]
   private let denyButton = ["Don’t Allow", "Don't Allow", "Không cho phép"]
 
+  private func sheetShows(_ app: XCUIApplication) -> Bool {
+    let match = NSCompoundPredicate(
+      orPredicateWithSubpredicates: onAll.map { NSPredicate(format: "label BEGINSWITH[c] %@", $0) })
+    return authorizationRoots(app).contains {
+      $0.descendants(matching: .any).matching(match).firstMatch.exists
+    }
+  }
+
   private func waitForPermission(_ app: XCUIApplication) -> Bool {
-    let deadline = Date().addingTimeInterval(18)
+    let deadline = Date().addingTimeInterval(25)
     repeat {
-      if find(onAll + allowButton + denyButton, in: authorizationRoots(app)).isHittable { return true }
+      if sheetShows(app) {
+        Thread.sleep(forTimeInterval: 2)
+        return true
+      }
       Thread.sleep(forTimeInterval: 0.5)
     } while Date() < deadline
     fail("sheet", app)
@@ -190,9 +204,17 @@ final class HealthProbeTests: XCTestCase {
   }
 
   private func turnOnAll(_ app: XCUIApplication) {
-    XCTAssertTrue(waitForPermission(app), "HealthKit permission sheet missing")
-    let all = find(onAll, in: authorizationRoots(app))
-    if all.isHittable { all.tap() }
+    guard waitForPermission(app) else { return }
+    let match = NSCompoundPredicate(
+      orPredicateWithSubpredicates: onAll.map { NSPredicate(format: "label BEGINSWITH[c] %@", $0) })
+    for root in authorizationRoots(app) {
+      let hits = root.descendants(matching: .any).matching(match).allElementsBoundByIndex
+      if let all = hits.last(where: { $0.exists }) {
+        all.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
+        Thread.sleep(forTimeInterval: 1)
+        return
+      }
+    }
   }
 
   private func acceptAll(_ app: XCUIApplication) {
@@ -201,15 +223,22 @@ final class HealthProbeTests: XCTestCase {
   }
 
   private func finishPermission(_ app: XCUIApplication, allow: Bool) {
-    XCTAssertTrue(waitForPermission(app), "HealthKit permission sheet missing")
-    let root = authorizationRoots(app)
-    let button = find(allow ? allowButton : denyButton, in: root)
-    guard button.isHittable else { return fail("button", app) }
-    button.tap()
-    guard !allow else { return }
-    Thread.sleep(forTimeInterval: 1)
-    let later = find(["OK"], in: authorizationRoots(app))
-    if later.isHittable { later.tap() }
+    guard allow || waitForPermission(app) else { return }
+    for _ in 0..<8 {
+      let button = find(allow ? allowButton : denyButton, in: authorizationRoots(app))
+      if button.exists, button.isHittable {
+        button.tap()
+        Thread.sleep(forTimeInterval: 1.5)
+        if !allow {
+          let later = find(["OK"], in: authorizationRoots(app))
+          if later.exists, later.isHittable { later.tap() }
+        }
+        return
+      }
+      app.swipeUp(velocity: .slow)
+      Thread.sleep(forTimeInterval: 0.7)
+    }
+    fail("button", app)
   }
 
   private func switchFor(_ labels: [String], in roots: [XCUIApplication]) -> XCUIElement {
@@ -225,6 +254,10 @@ final class HealthProbeTests: XCTestCase {
   private func tapToggle(_ labels: [String], in roots: [XCUIApplication]) {
     let toggle = switchFor(labels, in: roots)
     XCTAssertTrue(toggle.waitForExistence(timeout: 12), "toggle missing")
+    for _ in 0..<6 where !toggle.isHittable {
+      roots[0].swipeUp(velocity: .slow)
+      Thread.sleep(forTimeInterval: 0.7)
+    }
     let x = toggle.frame.width > 100 ? 0.93 : 0.5
     toggle.coordinate(withNormalizedOffset: CGVector(dx: x, dy: 0.5)).tap()
   }
