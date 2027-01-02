@@ -99,7 +99,7 @@ jobs:
           curl --fail --retry 15 --retry-connrefused --silent http://127.0.0.1:8765/config
           xcodebuild test-without-building "${args[@]}" "${test_args[@]}" \
             -resultBundlePath "$RUNNER_TEMP/health-probe.xcresult" 2>&1 \
-            | tee "$OUT/xcodebuild.txt" | grep -E 'CHECK|RESULT|Test Case|error:|Executed|TEST'
+            | tee "$OUT/xcodebuild.txt" | grep -E 'CHECK|RESULT|STEP|Test Case|error:|Executed|TEST'
       - name: Export screenshots
         if: always()
         run: |

@@ -182,9 +182,15 @@ final class HealthProbeTests: XCTestCase {
   private let allowButton = ["Allow", "Cho phép"]
   private let denyButton = ["Don’t Allow", "Don't Allow", "Không cho phép"]
 
-  private func sheetShows(_ app: XCUIApplication) -> Bool {
-    let match = NSCompoundPredicate(
+  private var anyAll: NSPredicate {
+    NSCompoundPredicate(
       orPredicateWithSubpredicates: onAll.map { NSPredicate(format: "label BEGINSWITH[c] %@", $0) })
+  }
+
+  private func sheetShows(_ app: XCUIApplication) -> Bool {
+    let match = NSCompoundPredicate(orPredicateWithSubpredicates: [
+      anyAll, NSPredicate(format: "identifier IN %@", ["UIA.Health.Allow.Button", "UIA.Health.DoNotAllow.Button"]),
+    ])
     return authorizationRoots(app).contains {
       $0.descendants(matching: .any).matching(match).firstMatch.exists
     }
@@ -205,15 +211,18 @@ final class HealthProbeTests: XCTestCase {
 
   private func turnOnAll(_ app: XCUIApplication) {
     guard waitForPermission(app) else { return }
-    let match = NSCompoundPredicate(
-      orPredicateWithSubpredicates: onAll.map { NSPredicate(format: "label BEGINSWITH[c] %@", $0) })
     for root in authorizationRoots(app) {
-      let hits = root.descendants(matching: .any).matching(match).allElementsBoundByIndex
+      let hits = root.descendants(matching: .any).matching(anyAll).allElementsBoundByIndex
       if let all = hits.last(where: { $0.exists }) {
         all.coordinate(withNormalizedOffset: CGVector(dx: 0.3, dy: 0.5)).tap()
         Thread.sleep(forTimeInterval: 1)
         return
       }
+    }
+    let single = app.switches.matching(NSPredicate(format: "identifier BEGINSWITH %@", "UIA.Health.")).allElementsBoundByIndex
+    for toggle in single where toggle.exists && toggle.value as? String == "0" {
+      toggle.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+      Thread.sleep(forTimeInterval: 0.5)
     }
   }
 
@@ -224,16 +233,24 @@ final class HealthProbeTests: XCTestCase {
 
   private func finishPermission(_ app: XCUIApplication, allow: Bool) {
     guard allow || waitForPermission(app) else { return }
-    for _ in 0..<8 {
-      let button = find(allow ? allowButton : denyButton, in: authorizationRoots(app))
+    let id = allow ? "UIA.Health.Allow.Button" : "UIA.Health.DoNotAllow.Button"
+    var taps = 0
+    for _ in 0..<12 {
+      let named = app.buttons[id].firstMatch
+      let button = named.exists ? named : find(allow ? allowButton : denyButton, in: authorizationRoots(app))
       if button.exists, button.isHittable {
         button.tap()
-        Thread.sleep(forTimeInterval: 1.5)
+        taps += 1
+        Thread.sleep(forTimeInterval: 2)
         if !allow {
           let later = find(["OK"], in: authorizationRoots(app))
           if later.exists, later.isHittable { later.tap() }
+          return
         }
-        return
+        if !sheetShows(app) { return }
+        shot("sheet-step-\(taps + 1)")
+        for text in app.staticTexts.allElementsBoundByIndex.prefix(30) { print("STEP \(taps + 1): \(text.label)") }
+        continue
       }
       app.swipeUp(velocity: .slow)
       Thread.sleep(forTimeInterval: 0.7)
