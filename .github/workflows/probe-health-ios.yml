@@ -5,6 +5,7 @@ on:
     branches: [probe/health-ios]
 
 permissions:
+  actions: read
   contents: read
 
 concurrency:
@@ -17,6 +18,7 @@ env:
 
 jobs:
   ios-build:
+    if: false
     runs-on: xcode-27
     timeout-minutes: 40
     steps:
@@ -55,10 +57,11 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
-        if: needs.ios-build.result == 'success'
         with:
           name: kallo-probe-app
           path: ${{ runner.temp }}
+          run-id: 53280854531
+          github-token: ${{ github.token }}
       - name: Boot the simulator
         run: |
           set -o pipefail
@@ -96,7 +99,7 @@ jobs:
           curl --fail --retry 15 --retry-connrefused --silent http://127.0.0.1:8765/config
           xcodebuild test-without-building "${args[@]}" "${test_args[@]}" \
             -resultBundlePath "$RUNNER_TEMP/health-probe.xcresult" 2>&1 \
-            | tee "$OUT/xcodebuild.txt" | grep -E 'CHECK|Test Case|error:|Executed|TEST'
+            | tee "$OUT/xcodebuild.txt" | grep -E 'CHECK|RESULT|Test Case|error:|Executed|TEST'
       - name: Export screenshots
         if: always()
         run: |

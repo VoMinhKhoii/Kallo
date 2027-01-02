@@ -113,6 +113,7 @@ final class HealthProbeTests: XCTestCase {
     let finished = XCTNSPredicateExpectation(predicate: NSPredicate(format: "label != %@", "working"), object: result)
     XCTAssertEqual(XCTWaiter.wait(for: [finished], timeout: 30), .completed, "timeout for \(action)")
     let value = result.label
+    print("RESULT \(action): \(value)")
     XCTAssertTrue(value.hasPrefix("pass"), "\(action): \(value)")
     return value
   }
@@ -162,7 +163,16 @@ final class HealthProbeTests: XCTestCase {
   }
 
   private func authorizationRoots(_ app: XCUIApplication) -> [XCUIApplication] {
-    [app, springboard, health]
+    let service = XCUIApplication(bundleIdentifier: "com.apple.HealthPrivacyService")
+    return [app, service, springboard, health].filter { $0.state == .runningForeground }
+  }
+
+  private func fail(_ what: String, _ app: XCUIApplication) {
+    shot("missing-\(what)")
+    for root in authorizationRoots(app) {
+      print("DUMP \(what)\n\(root.debugDescription)\nEND DUMP")
+    }
+    XCTFail("\(what) missing")
   }
 
   private let onAll = ["Turn On All", "Allow All", "Bật tất cả", "Cho phép tất cả"]
@@ -175,6 +185,7 @@ final class HealthProbeTests: XCTestCase {
       if find(onAll + allowButton + denyButton, in: authorizationRoots(app)).isHittable { return true }
       Thread.sleep(forTimeInterval: 0.5)
     } while Date() < deadline
+    fail("sheet", app)
     return false
   }
 
@@ -193,8 +204,12 @@ final class HealthProbeTests: XCTestCase {
     XCTAssertTrue(waitForPermission(app), "HealthKit permission sheet missing")
     let root = authorizationRoots(app)
     let button = find(allow ? allowButton : denyButton, in: root)
-    XCTAssertTrue(button.isHittable, app.debugDescription)
+    guard button.isHittable else { return fail("button", app) }
     button.tap()
+    guard !allow else { return }
+    Thread.sleep(forTimeInterval: 1)
+    let later = find(["OK"], in: authorizationRoots(app))
+    if later.isHittable { later.tap() }
   }
 
   private func switchFor(_ labels: [String], in roots: [XCUIApplication]) -> XCUIElement {
