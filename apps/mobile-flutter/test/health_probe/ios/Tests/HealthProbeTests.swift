@@ -190,6 +190,7 @@ final class HealthProbeTests: XCTestCase {
   private func sheetShows(_ app: XCUIApplication) -> Bool {
     let match = NSCompoundPredicate(orPredicateWithSubpredicates: [
       anyAll, NSPredicate(format: "identifier IN %@", ["UIA.Health.Allow.Button", "UIA.Health.DoNotAllow.Button"]),
+      NSPredicate(format: "label IN %@", denyButton),
     ])
     return authorizationRoots(app).contains {
       $0.descendants(matching: .any).matching(match).firstMatch.exists
