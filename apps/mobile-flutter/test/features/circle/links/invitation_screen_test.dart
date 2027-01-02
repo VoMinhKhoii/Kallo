@@ -5,6 +5,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
+import 'package:kallo_mobile/features/circle/data/links/invites.dart';
 import 'package:kallo_mobile/features/circle/logic/circle_deep_links.dart';
 import 'package:kallo_mobile/features/circle/screens/invitation_screen.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
@@ -77,6 +78,52 @@ Future<ProviderContainer> show(
     tester.element(find.byType(InvitationScreen)),
     listen: false,
   );
+}
+
+Future<Future<void> Function()> showWithLinks(
+  WidgetTester tester,
+  FakeApiClient api,
+) async {
+  final messenger =
+      TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
+  const messages = MethodChannel('com.llfbandit.app_links/messages');
+  const events = EventChannel('com.llfbandit.app_links/events');
+  late MockStreamHandlerEventSink stream;
+  messenger.setMockMethodCallHandler(messages, (_) async => null);
+  messenger.setMockStreamHandler(
+    events,
+    MockStreamHandler.inline(
+      onListen: (_, sink) {
+        stream = sink;
+      },
+    ),
+  );
+  final router = _router(
+    (state) => CircleDeepLinkListener(
+      child: InvitationScreen(
+        key: ValueKey(state.matchedLocation),
+        inviteRef: state.pathParameters['slug']!,
+      ),
+    ),
+  );
+  addTearDown(() async {
+    router.dispose();
+    await tester.pump();
+    messenger.setMockStreamHandler(events, null);
+    messenger.setMockMethodCallHandler(messages, null);
+  });
+  await pumpCircleRouter(
+    tester,
+    router,
+    api: api,
+    decodeAssets: true,
+    overrides: [routerProvider.overrideWithValue(router)],
+  );
+  return () async {
+    stream.success('https://kallo.fit/i/$code');
+    await tester.pump();
+    await tester.pumpAndSettle();
+  };
 }
 
 Future<void> tap(WidgetTester tester, String label) async {
@@ -273,55 +320,65 @@ void main() {
   });
 
   testWidgets('reopening the same link refreshes it', (tester) async {
-    final messenger =
-        TestDefaultBinaryMessengerBinding.instance.defaultBinaryMessenger;
-    const messages = MethodChannel('com.llfbandit.app_links/messages');
-    const events = EventChannel('com.llfbandit.app_links/events');
-    late MockStreamHandlerEventSink stream;
-    messenger.setMockMethodCallHandler(messages, (_) async => null);
-    messenger.setMockStreamHandler(
-      events,
-      MockStreamHandler.inline(
-        onListen: (_, sink) {
-          stream = sink;
-        },
-      ),
-    );
     var status = 'open';
     final api = FakeApiClient((_) => group(status));
-    final router = _router(
-      (state) => CircleDeepLinkListener(
-        child: InvitationScreen(
-          key: ValueKey(state.matchedLocation),
-          inviteRef: state.pathParameters['slug']!,
-        ),
-      ),
-    );
-    addTearDown(() async {
-      router.dispose();
-      await tester.pump();
-      messenger.setMockStreamHandler(events, null);
-      messenger.setMockMethodCallHandler(messages, null);
-    });
-    await pumpCircleRouter(
-      tester,
-      router,
-      api: api,
-      decodeAssets: true,
-      overrides: [routerProvider.overrideWithValue(router)],
-    );
+    final reopen = await showWithLinks(tester, api);
     final container = ProviderScope.containerOf(
       tester.element(find.byType(InvitationScreen)),
       listen: false,
     );
     expect(find.text('Join'), findsOneWidget);
     status = 'joined';
-    stream.success('https://kallo.fit/i/$code');
-    await tester.pump();
-    await tester.pumpAndSettle();
+    await reopen();
     expect(find.text('Open group'), findsOneWidget);
     expect(api.requests, hasLength(2));
     expect(container.read(pendingInviteSlugProvider), isNull);
+  });
+
+  for (final (refusal, words) in [
+    (409, 'is full'),
+    (404, 'This link is unavailable'),
+  ]) {
+    testWidgets('reopening the link clears "$words"', (tester) async {
+      final api = FakeApiClient((r) {
+        if (r.method == 'GET') return group('open');
+        throw ApiError('X', refusal, false, 'refused');
+      });
+      final reopen = await showWithLinks(tester, api);
+      await tap(tester, 'Join');
+      expect(find.text(words), findsOneWidget);
+      await reopen();
+      expect(find.text(words), findsNothing);
+      expectPage(['Alex invited you to', 'Lunch club'], 'Join');
+    });
+  }
+
+  test('joining again drops posts from the earlier membership', () async {
+    var shareId = 'earlier';
+    final container = makeContainer(
+      FakeApiClient(
+        (r) => switch (r.path) {
+          '/api/v1/chat-groups/lunch/feed' => pageJson([
+            entryJson(shareId),
+          ], null),
+          '$path/accept' => group('joined'),
+          _ => unexpectedRequest(r),
+        },
+      ),
+    );
+    Future<String> post() async {
+      final feed = sharedMealFeedProvider('lunch');
+      final reader = container.listen(feed, (_, _) {});
+      final state = await container.read(feed.future);
+      reader.close();
+      return state.entries.single.meal.shareId;
+    }
+
+    expect(await post(), 'earlier');
+    shareId = 'later';
+    expect(await post(), 'earlier');
+    await acceptInvitation(container, code);
+    expect(await post(), 'later');
   });
 
   test('reads every link shape and nothing else', () {

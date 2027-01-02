@@ -2,6 +2,7 @@
 // every query must carry an explicit actor predicate (see ./types.ts).
 
 import { eq } from 'drizzle-orm';
+import { inviteCodeSchema } from '@/lib/api/contracts/social/invites';
 import { Errors } from '@/lib/core/errors/catalog';
 import {
   handleSchema,
@@ -54,6 +55,8 @@ export async function upsertPublicProfile(
   if (existing[0] && existing[0].userId !== actorId) {
     throw Errors.conflict('Handle này đã được sử dụng.');
   }
+  if (!existing[0] && inviteCodeSchema.safeParse(handle).success)
+    throw Errors.validationFailed('Handle này đã được giữ chỗ.');
 
   // Seed the warm-palette avatar/swatch from the handle when the caller does
   // not supply one, so every claimed profile renders a stable, distinct color.

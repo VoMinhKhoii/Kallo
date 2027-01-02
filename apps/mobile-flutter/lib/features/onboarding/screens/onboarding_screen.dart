@@ -55,7 +55,7 @@ class OnboardingScreen extends ConsumerWidget {
           // The forced first-run wizard is the only route on the stack, and
           // the flag must be set BEFORE the go or the redirect re-forces it.
           ref.read(onboardingForceDismissedProvider.notifier).state = true;
-          context.go('/dashboard');
+          context.go('/');
         },
       ),
     );
