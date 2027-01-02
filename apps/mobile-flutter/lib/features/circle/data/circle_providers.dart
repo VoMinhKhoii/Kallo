@@ -12,7 +12,6 @@ import 'dart:typed_data';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../services/auth/session_provider.dart';
-import '../../../services/health/health_writes.dart';
 import '../../../services/http/api_client.dart';
 import '../../../services/http/query.dart';
 import '../../../models/social/circle.dart';
@@ -356,7 +355,6 @@ Future<void> shareMealWithFriends(
   // The dashboard reads its ring off a separate bundle/day cache — invalidate
   // it too or the Today card + week-strip ring keep the pre-split total.
   DashboardCache.forgetAll();
-  HealthWrites.meal();
   container.invalidate(dashboardBundleProvider);
   container.invalidate(olderDaysProvider);
   container.invalidate(dashboardDayProvider);

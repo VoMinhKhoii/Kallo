@@ -25,12 +25,11 @@ extension HealthStore {
           start: at, end: at, metadata: Self.metadata(id: id, version: version))
       )
     }
-    guard weights.isEmpty || store.authorizationStatus(for: Self.weight) == .sharingAuthorized
+    guard !weights.isEmpty else { return }
+    guard store.authorizationStatus(for: Self.weight) == .sharingAuthorized
     else { throw HealthFailure.noAccess }
-    for (id, weight) in weights {
-      try await deleteWeights([id])
-      try await store.save(weight)
-    }
+    try await deleteWeights(weights.map(\.0))
+    try await store.save(weights.map(\.1))
   }
 
   func deleteWeights(_ ids: [String]) async throws {

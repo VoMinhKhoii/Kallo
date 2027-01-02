@@ -2,11 +2,11 @@ import 'dart:async';
 
 import 'package:flutter/foundation.dart';
 
-import '../../../services/health/health_channel.dart';
-import '../../../services/health/health_models.dart';
-import '../../../shared/logic/display_format.dart' show todayDateString;
-import '../data/health_api.dart';
-import '../data/health_settings_store.dart';
+import '../../shared/logic/display_format.dart' show todayDateString;
+import 'health_api.dart';
+import 'health_channel.dart';
+import 'health_models.dart';
+import 'health_settings_store.dart';
 
 const Duration kHealthCatchUpInterval = Duration(minutes: 5);
 const int kHealthRecentDays = 7;
@@ -20,7 +20,6 @@ class HealthSync {
     required HealthApi api,
     required HealthSettingsStore store,
     required this.signedInUserId,
-    required this.onWeightsImported,
     this.now = DateTime.now,
   }) : _channel = channel,
        _api = api,
@@ -30,7 +29,7 @@ class HealthSync {
   final HealthApi _api;
   final HealthSettingsStore _store;
   final String? Function() signedInUserId;
-  final void Function(String userId) onWeightsImported;
+  void Function(String userId)? onWeightsImported;
   final DateTime Function() now;
 
   Future<void> _queue = Future.value();
@@ -50,8 +49,7 @@ class HealthSync {
     return _sync(userId, HealthKind.values.toSet(), days: kHealthRecentDays);
   }
 
-  Future<void> afterWrite(String userId, HealthKind kind, String? date) {
-    if (date == null) return _sync(userId, {kind}, days: kHealthRecentDays);
+  Future<void> afterWrite(String userId, HealthKind kind, String date) {
     final day = DateTime.parse(date);
     return _enqueue(userId, {kind}, day, day);
   }
@@ -112,9 +110,10 @@ class HealthSync {
         () => _recordSteps(userId, first, last),
     ];
     for (final step in steps) {
-      if (!_stillSignedIn(userId)) return;
       try {
         await step();
+      } on _Stopped {
+        continue;
       } catch (error) {
         debugPrint('health sync step failed: ${error.runtimeType}');
       }
@@ -122,29 +121,26 @@ class HealthSync {
   }
 
   Future<void> _sendMeals(String userId, DateTime first, DateTime last) async {
+    Future<T> go<T>(Future<T> Function() call) =>
+        _ifStillWanted(userId, HealthKind.meals, call);
     final to = _dayAfter(last);
-    final meals = await _api.meals(first, to);
-    if (!_stillSignedIn(userId)) return;
+    final meals = await go(() => _api.meals(first, to));
+    final written = await go(() => _channel.ownMeals(first, to));
     final prefix = _prefix(userId, 'meal');
-    final written = await _channel.ownMeals(first, to);
     final wanted = {
       for (final meal in meals)
         if (meal.nutrients.isNotEmpty) '$prefix${meal.id}': meal,
     };
-    final gone = _gone(written.keys, wanted.keys, prefix);
-    final changed = [
-      for (final MapEntry(key: id, value: meal) in wanted.entries)
-        if ((written[id] ?? -1) < meal.version)
-          (
-            id: id,
-            version: meal.version,
-            name: meal.name,
-            at: meal.at,
-            nutrients: meal.nutrients,
-          ),
+    final gone = [
+      for (final id in written.keys)
+        if (id.startsWith(prefix) && !wanted.containsKey(id)) id,
     ];
-    if (gone.isNotEmpty) await _channel.deleteMeals(gone);
-    if (changed.isNotEmpty) await _channel.saveMeals(changed);
+    final changed = {
+      for (final MapEntry(key: id, value: meal) in wanted.entries)
+        if ((written[id] ?? -1) < meal.version) id: meal,
+    };
+    if (gone.isNotEmpty) await go(() => _channel.deleteMeals(gone));
+    if (changed.isNotEmpty) await go(() => _channel.saveMeals(changed));
   }
 
   Future<void> _sendWeights(
@@ -152,15 +148,22 @@ class HealthSync {
     DateTime first,
     DateTime last,
   ) async {
-    final typed = await _api.typedWeights(
-      todayDateString(first),
-      todayDateString(last),
-    );
-    if (!_stillSignedIn(userId)) return;
+    Future<T> go<T>(Future<T> Function() call) =>
+        _ifStillWanted(userId, HealthKind.weight, call);
+    final from = todayDateString(first);
+    final to = todayDateString(last);
+    final typed = await go(() => _api.typedWeights(from, to));
+    final written = await go(() => _channel.ownWeights(first, _dayAfter(last)));
     final prefix = _prefix(userId, 'weight');
-    final written = await _channel.ownWeights(first, _dayAfter(last));
     final wanted = {for (final entry in typed) '$prefix${entry.date}': entry};
-    final gone = _gone(written.keys, wanted.keys, prefix);
+    bool asked(String id) =>
+        id.startsWith(prefix) &&
+        id.compareTo('$prefix$from') >= 0 &&
+        id.compareTo('$prefix$to') <= 0;
+    final gone = [
+      for (final id in written.keys)
+        if (asked(id) && !wanted.containsKey(id)) id,
+    ];
     final changed = [
       for (final MapEntry(key: id, value: entry) in wanted.entries)
         if (((written[id] ?? 0) - entry.kg).abs() > 0.005)
@@ -171,45 +174,38 @@ class HealthSync {
             kg: entry.kg,
           ),
     ];
-    if (gone.isNotEmpty) await _channel.deleteWeights(gone);
-    if (changed.isNotEmpty) await _channel.saveWeights(changed);
+    if (gone.isNotEmpty) await go(() => _channel.deleteWeights(gone));
+    if (changed.isNotEmpty) await go(() => _channel.saveWeights(changed));
   }
 
   Future<void> _bringWeights(String userId) async {
+    Future<T> go<T>(Future<T> Function() call) =>
+        _ifStillWanted(userId, HealthKind.weight, call);
     final current = now();
+    final since = current.subtract(kHealthWeightHistory);
     final cursor = (await _store.load(userId)).weightCursor;
-    final found = await _channel.weights(
-      since: current.subtract(kHealthWeightHistory),
-      cursor: cursor,
+    final found = await go(
+      () => _channel.weights(since: since, cursor: cursor),
     );
     if (cursor == null && found.readings.isEmpty) return;
     final latest = <String, WeightReading>{};
     for (final reading in found.readings) {
       if (reading.kg < 30 || reading.kg > 300) continue;
-      if (reading.at.isAfter(current)) continue;
+      if (reading.at.isBefore(since) || reading.at.isAfter(current)) continue;
       final day = todayDateString(reading.at);
       final kept = latest[day];
       if (kept == null || reading.at.isAfter(kept.at)) latest[day] = reading;
     }
-    if (!_stillSignedIn(userId)) return;
     var changed = 0;
     final deleted = found.deleted;
     for (var i = 0; i < deleted.length; i += kHealthRemovalBatch) {
-      changed += await _api.removeWeights(
-        deleted.skip(i).take(kHealthRemovalBatch).toList(),
-      );
+      final ids = deleted.skip(i).take(kHealthRemovalBatch).toList();
+      changed += await go(() => _api.removeWeights(ids));
     }
     if (latest.isNotEmpty) {
-      changed += await _api.importWeights([
-        for (final MapEntry(key: day, value: reading) in latest.entries)
-          (
-            date: day,
-            kg: double.parse(reading.kg.toStringAsFixed(2)),
-            id: reading.id,
-          ),
-      ]);
+      changed += await go(() => _api.importWeights(latest));
     }
-    if (changed > 0) onWeightsImported(userId);
+    if (changed > 0) onWeightsImported?.call(userId);
     await _store.update(userId, (s) => s.withCursor(found.cursor));
   }
 
@@ -218,15 +214,23 @@ class HealthSync {
     DateTime first,
     DateTime last,
   ) async {
-    final days = await _channel.steps(
-      todayDateString(first),
-      todayDateString(last),
+    Future<T> go<T>(Future<T> Function() call) =>
+        _ifStillWanted(userId, HealthKind.steps, call);
+    final days = await go(
+      () => _channel.steps(todayDateString(first), todayDateString(last)),
     );
-    if (days.isEmpty || !_stillSignedIn(userId)) return;
-    await _api.recordSteps(days);
+    if (days.isNotEmpty) await go(() => _api.recordSteps(days));
   }
 
-  bool _stillSignedIn(String userId) => signedInUserId() == userId;
+  Future<T> _ifStillWanted<T>(
+    String userId,
+    HealthKind kind,
+    Future<T> Function() call,
+  ) async {
+    final wanted = (await _store.load(userId)).on.contains(kind);
+    if (!wanted || signedInUserId() != userId) throw const _Stopped();
+    return call();
+  }
 
   DateTime _weighedAt(String date) {
     final day = DateTime.parse(date);
@@ -240,13 +244,8 @@ class HealthSync {
 
   static String _prefix(String userId, String kind) =>
       'kallo:${userId.substring(0, 8)}:$kind:';
+}
 
-  static List<String> _gone(
-    Iterable<String> written,
-    Iterable<String> wanted,
-    String prefix,
-  ) => [
-    for (final id in written.toSet().difference(wanted.toSet()))
-      if (id.startsWith(prefix)) id,
-  ];
+class _Stopped implements Exception {
+  const _Stopped();
 }

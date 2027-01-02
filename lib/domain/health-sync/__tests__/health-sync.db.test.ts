@@ -56,10 +56,16 @@ async function weightLog(userId: string) {
   `.then((rows) => rows.map(({ day, kg, reading }) => [day, kg, reading]));
 }
 
-const reading = (loggedDate: string, weightKg: number, id = loggedDate) => ({
+const reading = (
+  loggedDate: string,
+  weightKg: number,
+  id = loggedDate,
+  time = '07:00'
+) => ({
   loggedDate,
   weightKg,
   healthReadingId: id,
+  measuredAt: `${loggedDate}T${time}:00.000Z`,
 });
 
 async function profileWeight(userId: string) {
@@ -104,7 +110,12 @@ describe.skipIf(!local)('importing weights', () => {
     expect(await importWeights(owner, [reading(day, 72.004, 'a')])).toBe(1);
     expect(await importWeights(owner, [reading(day, 72.004, 'a')])).toBe(0);
     expect(await importWeights(owner, [reading(day, 71.8, 'a')])).toBe(1);
-    expect(await importWeights(owner, [reading(day, 71.5, 'b')])).toBe(1);
+    expect(await importWeights(owner, [reading(day, 71.5, 'b', '20:00')])).toBe(
+      1
+    );
+    expect(await importWeights(owner, [reading(day, 73, 'c', '12:00')])).toBe(
+      0
+    );
     expect(await weightLog(owner.userId)).toEqual([[day, '71.50', 'b']]);
   });
 
@@ -112,9 +123,14 @@ describe.skipIf(!local)('importing weights', () => {
     const owner = await person('70');
     await importWeights(owner, [reading('2025-09-01', 80)]);
 
-    expect(await weightLog(owner.userId)).toHaveLength(1);
+    await importWeights(owner, [reading('2026-06-15', 79, 'b', '02:59')]);
+
+    expect(await weightLog(owner.userId)).toHaveLength(2);
     expect(await profileWeight(owner.userId)).toBe(70);
     expect(await findCurrentWeight(db, owner)).toBeNull();
+
+    await importWeights(owner, [reading('2026-06-15', 71, 'c', '03:01')]);
+    expect(await profileWeight(owner.userId)).toBe(71);
   });
 
   it('leaves the profile on a newer typed weight', async () => {
@@ -154,11 +170,12 @@ describe.skipIf(!local)('removing weights deleted on the phone', () => {
     expect(await weightLog(stranger.userId)).toHaveLength(1);
   });
 
-  it('keeps the typed current weight when only old history goes', async () => {
+  it('never leaves the profile without a weight', async () => {
     const owner = await person('70');
-    await importWeights(owner, [reading('2025-09-01', 80, 'old')]);
-    expect(await removeImportedWeights(owner, ['old'])).toBe(1);
-    expect(await profileWeight(owner.userId)).toBe(70);
+    await importWeights(owner, [reading('2026-07-02', 71, 'only')]);
+    expect(await removeImportedWeights(owner, ['only'])).toBe(1);
+    expect(await weightLog(owner.userId)).toEqual([]);
+    expect(await profileWeight(owner.userId)).toBe(71);
   });
 });
 

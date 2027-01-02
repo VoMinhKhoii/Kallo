@@ -54,13 +54,14 @@ Future<String> acceptMealShareInvite(
   // A newly-logged meal must also heal the dashboard's Today + week-strip ring,
   // which read off a separate bundle/day cache.
   DashboardCache.forgetAll();
-  HealthWrites.meal();
   container.invalidate(dashboardBundleProvider);
   container.invalidate(olderDaysProvider);
   container.invalidate(dashboardDayProvider);
   container.invalidate(circleFeedProvider);
   final meal = json['meal'] as Map<String, dynamic>?;
-  return meal?['loggedAt'] as String? ?? '';
+  final loggedAt = meal?['loggedAt'] as String?;
+  if (loggedAt != null) HealthWrites.mealAt(loggedAt);
+  return loggedAt ?? '';
 }
 
 /// Take a CHEAT invite (`POST /api/v1/groups/invites/accept-cheat`).

@@ -75,7 +75,7 @@ export const EXPORT_SCHEMAS: Record<string, JsonSchema> = {
       ),
       weights: list(
         object(columns(bodyWeightLog)),
-        '`healthReadingId` is set for a weight read from Apple Health or Health Connect, and null for one typed in Kallo.'
+        '`healthReadingId` and `healthMeasuredAt` are set for a weight read from Apple Health or Health Connect, and null for one typed in Kallo.'
       ),
       dailySteps: list(
         object(columns(dailySteps, ['localDate', 'steps', 'updatedAt'])),

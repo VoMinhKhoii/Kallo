@@ -11,11 +11,14 @@ import androidx.health.connect.client.PermissionController
 import io.flutter.embedding.engine.plugins.activity.ActivityPluginBinding
 import io.flutter.plugin.common.PluginRegistry
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 
 internal class HealthPermissionPrompt :
   PluginRegistry.RequestPermissionsResultListener, PluginRegistry.ActivityResultListener {
   private var binding: ActivityPluginBinding? = null
   private var pending: CompletableDeferred<Unit>? = null
+  private val turn = Mutex()
 
   fun attach(activityBinding: ActivityPluginBinding) {
     binding = activityBinding
@@ -31,9 +34,8 @@ internal class HealthPermissionPrompt :
   }
 
   @Suppress("DEPRECATION")
-  suspend fun request(permissions: Set<String>) {
+  suspend fun request(permissions: Set<String>) = turn.withLock {
     val activity = activity()
-    check(pending == null)
     val completion = CompletableDeferred<Unit>()
     pending = completion
     try {

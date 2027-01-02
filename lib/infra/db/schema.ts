@@ -588,6 +588,7 @@ export const bodyWeightLog = pgTable(
     loggedDate: date('logged_date').notNull(),
     weightKg: numeric('weight_kg', { precision: 5, scale: 2 }).notNull(),
     healthReadingId: text('health_reading_id'),
+    healthMeasuredAt: timestamp('health_measured_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),

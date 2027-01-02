@@ -30,6 +30,7 @@ describe('health sync bodies', () => {
       loggedDate: '2026-12-01',
       weightKg: 70,
       healthReadingId: 'a',
+      measuredAt: '2026-12-01T00:30:00.000Z',
     };
     expect(
       importWeightsSchema.safeParse({ readings: [reading, reading] }).success

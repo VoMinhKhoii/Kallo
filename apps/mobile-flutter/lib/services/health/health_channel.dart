@@ -37,12 +37,12 @@ class HealthChannel {
       entry['id'] as String: entry['version'] as int,
   };
 
-  Future<void> saveMeals(List<HealthMeal> meals) =>
+  Future<void> saveMeals(Map<String, HealthMeal> meals) =>
       channel.invokeMethod<void>('saveMeals', {
         'meals': [
-          for (final meal in meals)
+          for (final MapEntry(key: id, value: meal) in meals.entries)
             {
-              'id': meal.id,
+              'id': id,
               'version': meal.version,
               'name': meal.name,
               'at': meal.at.millisecondsSinceEpoch,

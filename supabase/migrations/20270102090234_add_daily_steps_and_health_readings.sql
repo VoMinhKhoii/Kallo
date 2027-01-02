@@ -8,6 +8,7 @@ CREATE TABLE "daily_steps" (
 );
 --> statement-breakpoint
 ALTER TABLE "body_weight_log" ADD COLUMN "health_reading_id" text;--> statement-breakpoint
+ALTER TABLE "body_weight_log" ADD COLUMN "health_measured_at" timestamp with time zone;--> statement-breakpoint
 ALTER TABLE "daily_steps" ADD CONSTRAINT "daily_steps_user_id_users_id_fk" FOREIGN KEY ("user_id") REFERENCES "auth"."users"("id") ON DELETE cascade ON UPDATE no action;--> statement-breakpoint
 ALTER TABLE "daily_steps" ENABLE ROW LEVEL SECURITY;--> statement-breakpoint
 REVOKE ALL ON "daily_steps" FROM anon, authenticated;--> statement-breakpoint
