@@ -5,6 +5,7 @@ import 'package:kallo_mobile/features/dashboard/logic/progress/progress_history.
 import 'package:kallo_mobile/features/dashboard/logic/progress/square_grid.dart';
 import 'package:kallo_mobile/features/dashboard/logic/progress/weight_load.dart';
 import 'package:kallo_mobile/features/dashboard/logic/progress/weight_trend.dart';
+import 'package:kallo_mobile/features/dashboard/widgets/progress/weight/weight_card.dart';
 import 'package:kallo_mobile/models/profile/heatmap.dart';
 import 'package:kallo_mobile/models/profile/weight.dart';
 import 'package:kallo_mobile/models/trend.dart';
@@ -445,6 +446,34 @@ void main() {
       expect(page(12).change, isNull);
       expect(page(11).change, isNull);
     });
+  });
+
+  test('an older reading stays on the line, not in the figure', () {
+    final history = ProgressHistory(
+      todayDate: progressToday,
+      heatmap: heatmapOf(tidyWeeks),
+      recentWeights: weightsOf(const [
+        (date: '2026-12-10', kg: 75),
+        (date: '2026-12-20', kg: 74),
+      ], recent: true).copyWith(currentWeight: 70),
+      olderWeights: weightsOf(const [
+        (date: '2026-11-10', kg: 76),
+      ], recent: false),
+    );
+    final latest = history.weightPage(
+      ProgressView.month,
+      DaySpan.monthOf(_day(12, 1)),
+    );
+    expect(latest.points.last.kg, 74);
+    expect(latest.change, isNull);
+    expect(WeightCard.figureOf(latest, null, isLatest: true), '70.0');
+    expect(WeightCard.figureOf(latest, _day(12, 20), isLatest: true), '74.0');
+
+    final before = history.weightPage(
+      ProgressView.month,
+      DaySpan.monthOf(_day(11, 1)),
+    );
+    expect(WeightCard.figureOf(before, null, isLatest: false), '76.0');
   });
 
   test('today\'s weights win over an older copy of the same days', () {

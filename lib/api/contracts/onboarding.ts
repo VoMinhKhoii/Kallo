@@ -69,7 +69,7 @@ export type OnboardingScreenInput = z.infer<typeof onboardingScreenSchema>;
 export const profileSettingsSchema = z.object({
   // body metrics (lib/onboarding/schemas.ts → bodyMetricsSchema)
   biologicalSex: bodyMetricsSchema.shape.biologicalSex,
-  weightKg: bodyMetricsSchema.shape.weightKg,
+  weightKg: bodyMetricsSchema.shape.weightKg.optional(),
   heightCm: bodyMetricsSchema.shape.heightCm,
   age: bodyMetricsSchema.shape.age,
   activityLevel: bodyMetricsSchema.shape.activityLevel,

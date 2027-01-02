@@ -314,6 +314,22 @@ void main() {
     ]);
   });
 
+  test('reading the settings during a write never finds them empty', () async {
+    await store.update(
+      _user,
+      (s) => s.withKind(HealthKind.meals, enabled: true),
+    );
+    var writing = true;
+    final writes = Future.wait([
+      for (var i = 0; i < 200; i++)
+        store.update(_user, (s) => s.withCursor('$i')),
+    ]).whenComplete(() => writing = false);
+    while (writing) {
+      expect((await store.load(_user)).on, {HealthKind.meals});
+    }
+    await writes;
+  });
+
   test('turning a part off stops a sync that is already running', () async {
     phone.steps = [
       {'date': '2027-01-02', 'steps': 640},

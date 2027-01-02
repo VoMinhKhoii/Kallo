@@ -78,7 +78,9 @@ class HealthSettingsStore {
       final next = change(await load(userId));
       final file = await _file(userId);
       await file.parent.create(recursive: true);
-      await file.writeAsString(jsonEncode(next.toJson()), flush: true);
+      final draft = File('${file.path}.new');
+      await draft.writeAsString(jsonEncode(next.toJson()), flush: true);
+      await draft.rename(file.path);
     });
     _pending = write.catchError((_) {});
     return write;

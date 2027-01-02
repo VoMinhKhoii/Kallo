@@ -53,6 +53,7 @@ export function useProfileForm(profile: ProfileInput) {
     defaultValues,
     mode: 'onBlur',
   });
+  const { dirtyFields } = form.formState;
 
   useEffect(() => {
     form.reset(defaultValues, { keepDirtyValues: true });
@@ -91,7 +92,7 @@ export function useProfileForm(profile: ProfileInput) {
     startTransition(async () => {
       try {
         await saveProfileSettings({
-          weightKg: values.weightKg,
+          ...(dirtyFields.weightKg && { weightKg: values.weightKg }),
           heightCm: values.heightCm,
           age: values.age,
           biologicalSex: values.biologicalSex,

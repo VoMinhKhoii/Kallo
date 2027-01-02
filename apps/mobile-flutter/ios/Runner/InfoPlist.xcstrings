@@ -24,13 +24,13 @@
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kallo saves the calories and nutrients of your meals, and the weights you type in Kallo, to Apple Health."
+            "value": "Kallo saves the calories and nutrients of your meals, and the weights you log in Kallo, to Apple Health."
           }
         },
         "vi": {
           "stringUnit": {
             "state": "translated",
-            "value": "Kallo lưu calo và dưỡng chất của bữa ăn, cùng cân nặng bạn nhập trong Kallo, vào Apple Health."
+            "value": "Kallo lưu calo và dưỡng chất của bữa ăn, cùng cân nặng bạn ghi trong Kallo, vào Apple Health."
           }
         }
       }

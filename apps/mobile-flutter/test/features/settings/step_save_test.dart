@@ -93,6 +93,28 @@ void main() {
     },
   );
 
+  test('posts the weight only when it was changed', () async {
+    final session = _session(SettingsStep.aboutYou);
+    final saver = container.read(settingsStepSaverProvider);
+
+    session.answers.age = session.answers.age! + 1;
+    session.changed();
+    await saver.save(session);
+    expect(api.posts.last.data, isNot(contains('weightKg')));
+    expect(api.posts.last.data['age'], session.answers.age);
+    expect(session.dirty, isFalse);
+
+    session.answers.weightKg = 61.5;
+    session.changed();
+    await saver.save(session);
+    expect(api.posts.last.data['weightKg'], 61.5);
+
+    session.answers.age = session.answers.age! + 1;
+    session.changed();
+    await saver.save(session);
+    expect(api.posts.last.data, isNot(contains('weightKg')));
+  });
+
   test('nothing postable: no request, the page stays dirty', () async {
     final session = _session(SettingsStep.aboutYou);
     session.answers.weightKg = null;
