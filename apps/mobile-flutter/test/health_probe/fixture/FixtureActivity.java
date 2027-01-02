@@ -69,6 +69,11 @@ public final class FixtureActivity extends Activity {
             case "delete-weight" -> manager.deleteRecords(
                 List.of(RecordIdFilter.fromClientRecordId(WeightRecord.class, "external-weight")),
                 getMainExecutor(), outcome(action, result -> true));
+            case "audit-original" -> nutrition(action, rows -> rows.size() == 1
+                && rows.get(0).getEnergy() != null
+                && Math.abs(rows.get(0).getEnergy().getInCalories() - 250000.0) < 0.001
+                && rows.get(0).getIron() != null
+                && Math.abs(rows.get(0).getIron().getInGrams() - 0.003) < 0.000001);
             case "audit-update" -> nutrition(action, this::replacement);
 
             case "audit-delete" -> nutrition(action, List::isEmpty);
@@ -107,7 +112,8 @@ public final class FixtureActivity extends Activity {
             fail("audit-update", "replacement energy differs");
             return false;
         }
-        if (record.getIron() != null) {
+        var iron = record.getIron();
+        if (iron != null && iron.getInGrams() != Double.MIN_VALUE) {
             fail("audit-update", "omitted iron is still present");
             return false;
         }

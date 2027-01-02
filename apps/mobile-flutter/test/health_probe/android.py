@@ -56,6 +56,9 @@ def own():
     start(BRIDGE)
     bridge("Own records")
     try:
+        fixture("first", "audit-original")
+        start(BRIDGE)
+        bridge("Replace meal")
         fixture("first", "audit-update")
     finally:
         start(BRIDGE)

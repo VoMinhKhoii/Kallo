@@ -106,7 +106,6 @@ class _BridgeProbeState extends State<BridgeProbe> {
       'only write access granted',
     );
     await _saveMeal(1);
-    await _saveMeal(2);
     await _call('saveWeights', {
       'weights': [
         {
@@ -121,7 +120,7 @@ class _BridgeProbeState extends State<BridgeProbe> {
     _expect(
       meals.length == 1 &&
           meals.single['id'] == 'probe-bridge-meal' &&
-          meals.single['version'] == 2,
+          meals.single['version'] == 1,
       'write-only own meals',
     );
     final weights = (await _call('readOwnWeights', _window(-8, 1)))! as List;
@@ -134,6 +133,17 @@ class _BridgeProbeState extends State<BridgeProbe> {
       final exact = (await _call(method, _window(-2, -1)))! as List;
       _expect(before.isEmpty && exact.length == 1, '$method midnight boundary');
     }
+  }
+
+  Future<void> _replace() async {
+    await _saveMeal(2);
+    final meals = (await _call('readOwnMeals', _window(-8, 1)))! as List;
+    _expect(
+      meals.length == 1 &&
+          meals.single['id'] == 'probe-bridge-meal' &&
+          meals.single['version'] == 2,
+      'edited meal retains its ID and advances its version',
+    );
   }
 
   Future<void> _initial() async {
@@ -241,6 +251,7 @@ class _BridgeProbeState extends State<BridgeProbe> {
       'Denied': _denied,
       'Request': _request,
       'Own records': _own,
+      'Replace meal': _replace,
       'Full weights': _initial,
       'Steps': _steps,
       'Changes': _delta,

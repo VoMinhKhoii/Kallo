@@ -44,8 +44,9 @@ def screen():
     except (subprocess.SubprocessError, ET.ParseError):
         return []
     for node in nodes:
-        if node["text"] in ("System UI isn't responding", "System UI keeps stopping"):
-            close = next((n for n in nodes if n["text"] in ("Wait", "Close app")), None)
+        if node["text"] in ("System UI isn't responding", "System UI keeps stopping",
+                            "Pixel Launcher isn't responding", "Pixel Launcher keeps stopping"):
+            close = next((n for n in nodes if n["text"] == "Close app"), None)
             if close:
                 tap(close)
             return []
