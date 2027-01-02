@@ -15,6 +15,7 @@ import 'package:kallo_mobile/features/dashboard/widgets/states/profile_pending_h
 import 'package:kallo_mobile/features/onboarding/data/onboarding_draft.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_draft_providers.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
+import 'package:kallo_mobile/features/onboarding/widgets/onboarding_wizard.dart';
 import 'package:kallo_mobile/features/settings/logic/account_language.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
 import 'package:kallo_mobile/models/social/circle.dart';
@@ -473,6 +474,25 @@ void main() {
     await settle(tester);
     expect(at(), '/circle/invite/khoi');
   });
+
+  for (final (invite, landing) in [
+    (null, '/dashboard'),
+    ('khoi', '/circle/invite/khoi'),
+  ]) {
+    testWidgets('closing setup with invite $invite lands on $landing', (
+      tester,
+    ) async {
+      await boot(tester, invite: invite);
+      api.profileReads.single.complete(null);
+      await settle(tester);
+      expect(at(), '/onboarding');
+
+      tester.widget<OnboardingWizard>(find.byType(OnboardingWizard)).onClose!();
+      await settle(tester);
+      expect(at(), landing);
+      expect(container.read(pendingInviteSlugProvider), isNull);
+    });
+  }
 
   testWidgets('dismissing setup only applies to the signed-in account', (
     tester,

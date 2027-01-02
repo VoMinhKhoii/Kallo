@@ -139,6 +139,13 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
       ref: widget.inviteRef,
     ));
     final state = ref.watch(provider);
+    ref.listen(provider, (_, next) {
+      if (!next.isLoading) return;
+      setState(() {
+        _answered = null;
+        _gone = false;
+      });
+    });
     if (_gone) return _unavailable(viewer);
     return state.when(
       skipLoadingOnRefresh: false,

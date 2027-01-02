@@ -4,6 +4,7 @@ import postgres from 'postgres';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { removeChatGroupMember } from '@/lib/actions/chat-groups/membership';
 import { removeFriend } from '@/lib/actions/groups/friendship';
+import { upsertPublicProfile } from '@/lib/actions/groups/profile';
 import { setMealShareVisibility } from '@/lib/actions/visibility/meal-visibility';
 import { inviteCodeSchema } from '@/lib/api/contracts/social/invites';
 import { canViewShare } from '@/lib/domain/social/shares/share-visibility';
@@ -227,6 +228,33 @@ describe.skipIf(!databaseUrl)('group invitation link', () => {
     const other = await account();
     expect(await acceptInvitation(other.id, next, db)).toMatchObject({
       status: 'joined',
+    });
+  });
+
+  it('never turns a disabled code into a friend invitation from whoever took it as a username', async () => {
+    const { db, owner, member, guest, groupId, code } = await groupFixture();
+    await manageGroupLink(owner, groupId, { action: 'disable', code }, db);
+    const [claim] = await Promise.allSettled([
+      upsertPublicProfile(member, { handle: code }, db),
+    ]);
+    expect(await previewInvitation(code, guest, db)).toBeNull();
+    await expect(acceptInvitation(guest, code, db)).rejects.toMatchObject(gone);
+    expect(claim).toMatchObject({ reason: { status: 400 } });
+  });
+
+  it('leaves someone who already has such a username free to edit their name', async () => {
+    const db = drizzle(pg(), { schema });
+    const { id } = await account();
+    const handle = randomUUID()
+      .replace(/[^2-9bcdf]/g, '')
+      .padEnd(10, 'z')
+      .slice(0, 10);
+    await pg()`UPDATE public.public_profiles SET handle=${handle} WHERE user_id=${id}`;
+    expect(
+      await upsertPublicProfile(id, { handle, displayName: 'Mai' }, db)
+    ).toMatchObject({ handle, displayName: 'Mai' });
+    expect(await resolveFriendInviter(handle, db)).toMatchObject({
+      userId: id,
     });
   });
 

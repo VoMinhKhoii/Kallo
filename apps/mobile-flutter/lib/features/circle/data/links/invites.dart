@@ -4,6 +4,7 @@ import '../../../../services/auth/session_provider.dart';
 import '../../../../services/http/api_client.dart';
 import '../chat_group_providers.dart';
 import '../circle_providers.dart';
+import '../feed_providers.dart' show sharedMealFeedProvider;
 
 typedef InvitationKey = ({String? viewer, String ref});
 
@@ -118,6 +119,7 @@ Future<Invitation> acceptInvitation(
   container
     ..invalidate(circleFriendsProvider)
     ..invalidate(circleFeedProvider)
+    ..invalidate(sharedMealFeedProvider)
     ..invalidate(chatGroupsProvider);
   if (accepted.groupId case final id?) {
     container.invalidate(chatGroupDetailProvider(id));
