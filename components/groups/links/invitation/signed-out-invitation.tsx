@@ -24,19 +24,14 @@ export function SignedOutInvitation({
 }: InvitationCardProps) {
   const t = useTranslations('groups.invitation');
   const { openDialog } = useAuthDialog();
-  const [tried, setTried] = useState(false);
+  const [needsApp, setNeedsApp] = useState(false);
   const appUrl = openAppUrl(device, initial.kind, inviteRef, returnUrl);
   const signIn = () => openDialog('sign-up');
-  const store = (label: string) => (
-    <a href={APP_STORE_URL} className={tried ? undefined : QUIET}>
-      {label}
-    </a>
-  );
   const openApp = (
     <a
       href={appUrl ?? undefined}
-      className={tried ? QUIET : undefined}
-      onClick={() => setTimeout(() => setTried(true), OPEN_ATTEMPT_MS)}
+      className={needsApp ? QUIET : undefined}
+      onClick={() => setTimeout(() => setNeedsApp(true), OPEN_ATTEMPT_MS)}
     >
       {t('openApp')}
     </a>
@@ -45,17 +40,34 @@ export function SignedOutInvitation({
   return (
     <>
       <InvitationWords invitation={initial} />
-      <p className="mt-6 text-balance text-kallo-text-muted text-sm">
-        {t('about')}
+      <p
+        aria-live="polite"
+        className="mt-6 text-balance text-kallo-text-muted text-sm"
+      >
+        {t(needsApp ? 'afterInstall' : 'about')}
       </p>
       {initial.status === 'open' && (
         <Actions>
           {device === 'iphone' && appUrl ? (
             <>
               <Button asChild className={PRIMARY}>
-                {tried ? store(t('appStore')) : openApp}
+                {needsApp ? (
+                  <a href={APP_STORE_URL}>{t('appStore')}</a>
+                ) : (
+                  openApp
+                )}
               </Button>
-              {tried ? openApp : store(t('getApp'))}
+              {needsApp ? (
+                openApp
+              ) : (
+                <button
+                  type="button"
+                  className={QUIET}
+                  onClick={() => setNeedsApp(true)}
+                >
+                  {t('getApp')}
+                </button>
+              )}
               <button type="button" className={QUIET} onClick={signIn}>
                 {t('web')}
               </button>

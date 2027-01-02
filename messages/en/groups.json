@@ -316,6 +316,13 @@
     "writeError": "That didn’t go through. Try again.",
     "cardFriend": "Add {from} on Kallo",
     "cardGroup": "Join {name} on Kallo",
-    "cardNeutral": "Invitation on Kallo"
+    "cardNeutral": "Invitation on Kallo",
+    "limitGroup": "Free includes 2 groups",
+    "limitGroupNote": "To join {name}, leave a group or get Premium.",
+    "limitFriend": "Free includes 10 friends",
+    "limitFriendNote": "To add {name}, remove a friend or get Premium.",
+    "viewPlans": "View plans",
+    "notNow": "Not now",
+    "afterInstall": "After installing, tap the invite link again."
   }
 }

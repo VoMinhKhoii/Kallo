@@ -1964,7 +1964,13 @@
       "openGroup": "Mở nhóm",
       "openCircle": "Mở Vòng kết nối",
       "writeError": "Chưa thực hiện được. Hãy thử lại.",
-      "loadError": "Chưa mở được lời mời"
+      "loadError": "Chưa mở được lời mời",
+      "limitGroup": "Gói Miễn phí tối đa 2 nhóm",
+      "limitGroupNote": "Để vào nhóm {name}, bạn rời bớt một nhóm hoặc dùng Premium.",
+      "limitFriend": "Gói Miễn phí tối đa 10 bạn bè",
+      "limitFriendNote": "Để kết bạn với {name}, bạn bỏ bớt một người hoặc dùng Premium.",
+      "viewPlans": "Xem các gói",
+      "notNow": "Để sau"
     },
     "manage": {
       "tabFriends": "Bạn bè",

@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../models/http/api_error.dart';
 import '../../../services/auth/session_provider.dart';
 import '../../../services/billing/feature_lock.dart';
+import '../../../shared/widgets/dialog/kallo_confirm.dart';
 import '../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../shared/widgets/toast/top_toast.dart';
 import '../../../shell/nav/nav_actions.dart';
@@ -32,7 +33,8 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
   bool _gone = false;
   Invitation? _answered;
 
-  String _t(String key) => tr('groups.invitation.$key');
+  String _t(String key, [Map<String, String>? args]) =>
+      tr('groups.invitation.$key', namedArgs: args);
 
   @override
   void initState() {
@@ -55,8 +57,11 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
       final accepted = await acceptInvitation(container, widget.inviteRef);
       if (mounted) setState(() => _answered = accepted);
     } catch (error) {
-      if (!mounted || handledFeatureLock(context, error)) return;
+      if (!mounted) return;
       switch (error) {
+        case _ when isFeatureLocked(error):
+          setState(() => _accepting = false);
+          await _explainLimit(invitation);
         case ApiError(status: 404):
           setState(() => _gone = true);
         case ApiError(status: 409):
@@ -71,6 +76,19 @@ class _InvitationScreenState extends ConsumerState<InvitationScreen> {
     } finally {
       if (mounted) setState(() => _accepting = false);
     }
+  }
+
+  Future<void> _explainLimit(Invitation invitation) async {
+    final group = invitation.groupName;
+    final limit = group == null ? 'limitFriend' : 'limitGroup';
+    final viewPlans = await showKalloConfirm(
+      context,
+      title: _t(limit),
+      description: _t('${limit}Note', {'name': group ?? invitation.from}),
+      confirmLabel: _t('viewPlans'),
+      cancelLabel: _t('notNow'),
+    );
+    if (viewPlans && mounted) openPaywall(context);
   }
 
   void _openGroup(String groupId) {

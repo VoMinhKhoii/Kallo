@@ -4,6 +4,7 @@ import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
+import { ConfirmDialog } from '@/components/shared/confirm-dialog/confirm-dialog';
 import { Button } from '@/components/ui/button';
 import { useAcceptInvitation } from '@/hooks/social/circle/use-invites';
 import { Link } from '@/i18n/navigation';
@@ -28,6 +29,7 @@ export function SignedInInvitation({
   const { openPaywall } = usePremiumGuard();
   const accept = useAcceptInvitation(inviteRef);
   const [refused, setRefused] = useState<'full' | 'gone' | null>(null);
+  const [limited, setLimited] = useState(false);
   const invitation = accept.data ?? initial;
 
   if (refused === 'gone') return <UnavailableInvitation signedIn />;
@@ -39,7 +41,7 @@ export function SignedInInvitation({
     accept.mutate(undefined, {
       onError: (error) => {
         const status = error instanceof ApiError ? error.status : 0;
-        if (status === 402) return openPaywall();
+        if (status === 402) return setLimited(true);
         if (status === 404) return setRefused('gone');
         if (status === 409) return setRefused('full');
         console.error('Could not accept invitation', error);
@@ -77,6 +79,19 @@ export function SignedInInvitation({
           </a>
         )}
       </Actions>
+      <ConfirmDialog
+        open={limited}
+        onOpenChange={setLimited}
+        title={t(invitation.kind === 'group' ? 'limitGroup' : 'limitFriend')}
+        description={
+          invitation.kind === 'group'
+            ? t('limitGroupNote', { name: invitation.name })
+            : t('limitFriendNote', { name: invitation.from })
+        }
+        confirmLabel={t('viewPlans')}
+        cancelLabel={t('notNow')}
+        onConfirm={openPaywall}
+      />
     </>
   );
 }

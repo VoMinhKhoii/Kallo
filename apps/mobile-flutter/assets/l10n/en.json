@@ -1968,7 +1968,13 @@
       "openGroup": "Open group",
       "openCircle": "Open Circle",
       "writeError": "That didn’t go through. Try again.",
-      "loadError": "Couldn’t load this invitation"
+      "loadError": "Couldn’t load this invitation",
+      "limitGroup": "Free includes 2 groups",
+      "limitGroupNote": "To join {name}, leave a group or get Premium.",
+      "limitFriend": "Free includes 10 friends",
+      "limitFriendNote": "To add {name}, remove a friend or get Premium.",
+      "viewPlans": "View plans",
+      "notNow": "Not now"
     },
     "manage": {
       "tabFriends": "Friends",

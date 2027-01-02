@@ -86,7 +86,6 @@ describe('signed in', () => {
   });
 
   it.each([
-    [402, 'groupOpen Lunch club'],
     [409, 'Lunch club groupFull'],
     [404, 'unavailable unavailableNote'],
     [0, 'groupOpen Lunch club'],
@@ -95,11 +94,33 @@ describe('signed in', () => {
     show(<SignedInInvitation {...base} initial={group} />);
     await press('join');
     await settled(title);
-    await waitFor(() =>
-      expect(openPaywall).toHaveBeenCalledTimes(status === 402 ? 1 : 0)
-    );
+    expect(openPaywall).not.toHaveBeenCalled();
     expect(toastError).toHaveBeenCalledTimes(status === 0 ? 1 : 0);
   });
+
+  it.each([
+    [group, 'join', 'limitGroup', 'groupOpen Lunch club'],
+    [friend, 'accept', 'limitFriend', 'Alex friendOpen'],
+  ] as const)(
+    'explains your own plan limit before the plans (%#)',
+    async (initial, action, limit, title) => {
+      post.mockRejectedValue(new ApiError('feature_locked', 402, false));
+      show(<SignedInInvitation {...base} initial={initial} />);
+      await press(action);
+      const dialog = await screen.findByRole('alertdialog', { name: limit });
+      expect(dialog).toHaveAccessibleDescription(`${limit}Note`);
+      expect(openPaywall).not.toHaveBeenCalled();
+      await press('notNow');
+      expect(screen.queryByRole('alertdialog')).toBeNull();
+      expect(openPaywall).not.toHaveBeenCalled();
+      await settled(title);
+
+      await press(action);
+      await screen.findByRole('alertdialog', { name: limit });
+      await press('viewPlans');
+      expect(openPaywall).toHaveBeenCalledOnce();
+    }
+  );
 
   it('names the sender who cannot add more friends', async () => {
     post.mockRejectedValue(new ApiError('CIRCLE_LIMIT', 409, false));
@@ -133,10 +154,7 @@ describe('signed out', () => {
     show(<SignedOutInvitation {...base} device="iphone" initial={friend} />);
     const open = screen.getByRole('link', { name: 'openApp' });
     expect(open).toHaveAttribute('href', `nham://invite/${code}`);
-    expect(screen.getByRole('link', { name: 'getApp' })).toHaveAttribute(
-      'href',
-      APP_STORE_URL
-    );
+    expect(screen.getByText('about')).toBeVisible();
     fireEvent.click(open);
     await act(async () => vi.advanceTimersByTime(1500));
     const links = screen.getAllByRole('link');
@@ -146,8 +164,22 @@ describe('signed out', () => {
     ]);
     expect(links[0]).toHaveAttribute('href', APP_STORE_URL);
     expect(links[1]).toHaveAttribute('href', `nham://invite/${code}`);
+    expect(screen.getByText('afterInstall')).toBeVisible();
+    expect(screen.queryByText('about')).toBeNull();
     await press('web');
     expect(openDialog).toHaveBeenCalledOnce();
+  });
+
+  it('shows how to come back before anyone leaves for the App Store', async () => {
+    show(<SignedOutInvitation {...base} device="iphone" initial={group} />);
+    const stores = () =>
+      screen
+        .getAllByRole('link')
+        .filter((link) => link.getAttribute('href') === APP_STORE_URL);
+    expect(stores()).toHaveLength(0);
+    await press('getApp');
+    expect(stores()).toHaveLength(1);
+    expect(screen.getByText('afterInstall')).toBeVisible();
   });
 
   it('puts the web first on Android and falls back to this page from the app link', () => {

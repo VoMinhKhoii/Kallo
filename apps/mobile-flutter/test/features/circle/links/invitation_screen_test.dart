@@ -143,15 +143,39 @@ void main() {
     });
   }
 
-  testWidgets('a limit of your own opens the plans', (tester) async {
-    final api = FakeApiClient((r) {
-      if (r.method == 'GET') return group('open');
-      throw ApiError('feature_locked', 402, false, 'locked');
+  for (final (preview, action, title, note) in [
+    (
+      group('open'),
+      'Join',
+      'Free includes 2 groups',
+      'To join Lunch club, leave a group or get Premium.',
+    ),
+    (
+      friend('open'),
+      'Accept',
+      'Free includes 10 friends',
+      'To add Alex, remove a friend or get Premium.',
+    ),
+  ]) {
+    testWidgets('"$title" comes before the plans', (tester) async {
+      final api = FakeApiClient((r) {
+        if (r.method == 'GET') return preview;
+        throw ApiError('feature_locked', 402, false, 'locked');
+      });
+      await show(tester, api);
+      await tap(tester, action);
+      expect(find.text(title), findsOneWidget);
+      expect(find.text(note), findsOneWidget);
+      expect(find.text('Plans'), findsNothing);
+      await tap(tester, 'Not now');
+      expect(find.text(title), findsNothing);
+      expect(find.widgetWithText(KalloButton, action), findsOneWidget);
+
+      await tap(tester, action);
+      await tap(tester, 'View plans');
+      expect(find.text('Plans'), findsOneWidget);
     });
-    await show(tester, api);
-    await tap(tester, 'Join');
-    expect(find.text('Plans'), findsOneWidget);
-  });
+  }
 
   for (final (preview, action, status, words) in [
     (group('open'), 'Join', 409, ['Lunch club', 'is full']),

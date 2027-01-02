@@ -316,6 +316,13 @@
     "writeError": "Chưa thực hiện được. Hãy thử lại.",
     "cardFriend": "Kết bạn với {from} trên Kallo",
     "cardGroup": "Tham gia nhóm {name} trên Kallo",
-    "cardNeutral": "Lời mời trên Kallo"
+    "cardNeutral": "Lời mời trên Kallo",
+    "limitGroup": "Gói Miễn phí tối đa 2 nhóm",
+    "limitGroupNote": "Để vào nhóm {name}, bạn rời bớt một nhóm hoặc dùng Premium.",
+    "limitFriend": "Gói Miễn phí tối đa 10 bạn bè",
+    "limitFriendNote": "Để kết bạn với {name}, bạn bỏ bớt một người hoặc dùng Premium.",
+    "viewPlans": "Xem các gói",
+    "notNow": "Để sau",
+    "afterInstall": "Cài xong, bạn bấm lại liên kết mời nhé."
   }
 }
