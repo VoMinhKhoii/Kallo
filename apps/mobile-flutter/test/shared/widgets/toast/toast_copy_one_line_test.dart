@@ -51,6 +51,7 @@ const _indirectKeys = [
   'settings.account.linkError',
   'settings.account.loadError',
   'settings.account.unlinkError',
+  'settings.health.error',
   'settings.reminders.error',
   'settings.sharing.error',
 ];

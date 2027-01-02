@@ -17,6 +17,7 @@ import 'features/logging/data/logging_providers.dart';
 import 'features/notifications/logic/push_registration.dart';
 import 'features/today_widget/logic/today_widget_sync.dart';
 import 'router.dart';
+import 'shell/health_sync_listener.dart';
 import 'shell/kallo_app_theme.dart';
 import 'shell/launch/app_link.dart';
 import 'shell/launch/launch_curtain.dart';
@@ -145,9 +146,11 @@ class _NhamAppState extends ConsumerState<KalloApp>
                         // registered with real titles (see
                         // [ReminderCategories]).
                         child: ReminderCategories(
-                          child: LaunchCurtain(
-                            ready: launchReady,
-                            child: child!,
+                          child: HealthSyncListener(
+                            child: LaunchCurtain(
+                              ready: launchReady,
+                              child: child!,
+                            ),
                           ),
                         ),
                       ),

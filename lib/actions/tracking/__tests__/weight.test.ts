@@ -33,6 +33,7 @@ const {
       weightKg: '70.0',
       goal: 'cutting',
       regionalProfile: 'mien_bac',
+      weightTypedAt: new Date('2026-01-01T00:00:00.000Z'),
     },
     mockDbSelect,
     mockDbInsert,
@@ -44,6 +45,8 @@ const {
     mockTx,
   };
 });
+
+vi.mock('server-only', () => ({}));
 
 vi.mock('@/lib/infra/auth/session', () => ({
   requireAuthAndProfile: vi.fn().mockResolvedValue({
@@ -68,6 +71,8 @@ vi.mock('@/lib/infra/db/schema', () => ({
     userId: 'bodyWeightLog.userId',
     loggedDate: 'bodyWeightLog.loggedDate',
     weightKg: 'bodyWeightLog.weightKg',
+    healthReadingId: 'bodyWeightLog.healthReadingId',
+    healthMeasuredAt: 'bodyWeightLog.healthMeasuredAt',
     createdAt: 'bodyWeightLog.createdAt',
   },
   userProfiles: {

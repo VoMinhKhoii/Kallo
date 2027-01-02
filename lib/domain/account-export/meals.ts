@@ -2,6 +2,7 @@ import { eq, getTableColumns } from 'drizzle-orm';
 import type { AppDb } from '@/lib/infra/db/client';
 import {
   bodyWeightLog,
+  dailySteps,
   dayCompletionMarks,
   daySkips,
   mealItems,
@@ -40,6 +41,14 @@ export async function loadMealsExport(
     .select()
     .from(bodyWeightLog)
     .where(eq(bodyWeightLog.userId, userId));
+  const stepRows = await db
+    .select({
+      localDate: dailySteps.localDate,
+      steps: dailySteps.steps,
+      updatedAt: dailySteps.updatedAt,
+    })
+    .from(dailySteps)
+    .where(eq(dailySteps.userId, userId));
   const dayMarkRows = await db
     .select({
       id: dayCompletionMarks.id,
@@ -84,6 +93,7 @@ export async function loadMealsExport(
       items: itemsByMeal.get(meal.id) ?? [],
     })),
     weights: weightRows,
+    dailySteps: stepRows,
     dayCompletionMarks: dayMarkRows,
     daySkips: daySkipRows,
     labelScans: labelScanRows,

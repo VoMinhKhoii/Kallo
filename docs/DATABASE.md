@@ -175,6 +175,12 @@ A past day under 85% of the calorie target stays out of the averages until the p
 
 If a day has both rows, the confirmation wins. Never record a skip in `day_completion_marks` ([ADR 0047](adr/0047-a-skipped-day-has-its-own-table.md)).
 
+### Weights and steps from the phone's health store
+
+`body_weight_log.health_reading_id` is the id Apple Health or Health Connect gave the reading that filled the day, and null when the weight was typed in Kallo. `health_measured_at` is the moment of that reading, and the latest one of a day is kept. An import inserts and updates rows that have an id and never touches one that is null. When a reading is deleted on the phone, its id finds the row to remove. `user_profiles.weight_kg` is only ever a typed weight, and `weight_typed_at` says when it was typed. To show someone's current weight, use `currentProfileWeight` or `loadDashboardWeight` (`lib/domain/weight/current-weight.ts`), which put a newer imported reading first.
+
+`daily_steps` holds one step total per person and local date, replaced when the phone sends that day again. Only the account export reads it so far ([ADR 0050](adr/0050-the-phones-health-store-is-synced-from-the-app.md)).
+
 ### Retiring `friendships.status = 'blocked'` (follow-up, not yet written)
 
 Blocks moved to `user_blocks` in `20260925125100`. Prod migrations apply before the new Cloud Run revision is promoted, so the previous revision keeps serving for a while and still blocks by writing the pair's `friendships` row as `'blocked'`. Two things cover that window:

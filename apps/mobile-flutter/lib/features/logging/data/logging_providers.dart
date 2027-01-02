@@ -15,6 +15,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../models/http/api_error.dart';
 import '../../../services/auth/session_provider.dart';
+import '../../../services/health/health_writes.dart';
 import '../../../services/http/api_client.dart';
 import '../../../models/logging/cheat.dart';
 import '../../circle/data/circle_providers.dart'
@@ -271,6 +272,7 @@ void invalidateMealSurfaces(
   // A meal written before the dashboard first opened this session must not be
   // hidden behind the copy saved for a fast launch.
   DashboardCache.forget(userId);
+  HealthWrites.meal(date);
   invalidate(dash.dashboardDayProvider((userId: userId, date: date)));
   // The whole family — every cached (range, day scope) overview is now stale.
   // Without this the nutrition page keeps serving pre-log numbers, and each

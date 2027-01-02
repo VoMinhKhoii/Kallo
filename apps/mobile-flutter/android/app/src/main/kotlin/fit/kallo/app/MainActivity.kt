@@ -1,6 +1,7 @@
 package fit.kallo.app
 
 import android.os.Bundle
+import fit.kallo.app.health.HealthPlugin
 import fit.kallo.app.push.PushPlugin
 import fit.kallo.app.push.PushTap
 import io.flutter.embedding.android.FlutterActivity
@@ -15,5 +16,6 @@ class MainActivity : FlutterActivity() {
   override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
     super.configureFlutterEngine(flutterEngine)
     flutterEngine.plugins.add(PushPlugin())
+    flutterEngine.plugins.add(HealthPlugin())
   }
 }

@@ -1,6 +1,40 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "NSHealthShareUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kallo reads your weight and daily steps from Apple Health and saves them to your Kallo account."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kallo đọc cân nặng và số bước mỗi ngày từ Apple Health và lưu vào tài khoản Kallo của bạn."
+          }
+        }
+      }
+    },
+    "NSHealthUpdateUsageDescription": {
+      "extractionState": "manual",
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kallo saves the calories and nutrients of your meals, and the weights you log in Kallo, to Apple Health."
+          }
+        },
+        "vi": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Kallo lưu calo và dưỡng chất của bữa ăn, cùng cân nặng bạn ghi trong Kallo, vào Apple Health."
+          }
+        }
+      }
+    },
     "NSMicrophoneUsageDescription": {
       "extractionState": "manual",
       "localizations": {

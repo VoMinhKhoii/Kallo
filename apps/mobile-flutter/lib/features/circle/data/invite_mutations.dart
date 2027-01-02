@@ -9,6 +9,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../services/health/health_writes.dart';
 import '../../../services/http/api_client.dart';
 import '../../dashboard/data/dashboard_cache.dart';
 import '../../dashboard/data/dashboard_providers.dart'
@@ -58,7 +59,9 @@ Future<String> acceptMealShareInvite(
   container.invalidate(dashboardDayProvider);
   container.invalidate(circleFeedProvider);
   final meal = json['meal'] as Map<String, dynamic>?;
-  return meal?['loggedAt'] as String? ?? '';
+  final loggedAt = meal?['loggedAt'] as String?;
+  if (loggedAt != null) HealthWrites.mealAt(loggedAt);
+  return loggedAt ?? '';
 }
 
 /// Take a CHEAT invite (`POST /api/v1/groups/invites/accept-cheat`).

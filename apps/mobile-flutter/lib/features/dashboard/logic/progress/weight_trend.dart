@@ -66,6 +66,7 @@ class WeightPage {
     required DaySpan span,
     required WeightGoalDirection goal,
     required DateTime lineFrom,
+    this.currentKg,
   }) : lastKnown =
            weighIns.where((w) => w.date.isBefore(span.first)).lastOrNull,
        points = [
@@ -74,12 +75,14 @@ class WeightPage {
        ] {
     before = lastKnown?.date.isBefore(lineFrom) ?? true ? null : lastKnown;
     final line = this.line;
+    final newest = points.lastOrNull?.kg;
     change =
-        points.isEmpty || line.length < 2
+        newest == null || line.length < 2 || (currentKg ?? newest) != newest
             ? null
             : WeightChange(line.last.kg - line.first.kg, goal);
   }
 
+  final double? currentKg;
   final WeighIn? lastKnown;
   final List<WeighIn> points;
   late final WeighIn? before;

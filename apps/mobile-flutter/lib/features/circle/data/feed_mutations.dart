@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../services/auth/session_provider.dart';
+import '../../../services/health/health_writes.dart';
 import '../../../services/http/api_client.dart';
 import '../../../models/social/circle.dart';
 import '../../dashboard/data/dashboard_cache.dart';
@@ -188,5 +189,7 @@ Future<String?> logSharedMeal(ProviderContainer ref, String shareId) async {
   ref.invalidate(olderDaysProvider);
   ref.invalidate(dashboardDayProvider);
   final meal = json['meal'];
-  return meal is Map ? meal['loggedAt'] as String? : null;
+  final loggedAt = meal is Map ? meal['loggedAt'] as String? : null;
+  if (loggedAt != null) HealthWrites.mealAt(loggedAt);
+  return loggedAt;
 }

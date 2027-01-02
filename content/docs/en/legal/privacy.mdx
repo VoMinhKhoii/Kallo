@@ -1,7 +1,7 @@
 ---
 title: Privacy policy
 description: What Kallo collects, what actually reaches the AI model, how long it is kept, and the control you have over it.
-lastUpdated: '2026-12-29'
+lastUpdated: '2027-01-02'
 ---
 
 This policy describes how VÕ MINH KHÔI ("Kallo", "we") collects, uses,
@@ -89,7 +89,30 @@ meal in the iOS app, the values you saved. See section 3.
 
 ### Weight over time
 
-Your weight entries and the dates they belong to.
+Your weight entries, the dates they belong to, and whether you typed each one or
+it came from Apple Health or Health Connect.
+
+### Apple Health and Health Connect
+
+You can connect Kallo to Apple Health on iPhone or Health Connect on Android.
+It is off until you turn it on in **Settings → Preferences** in the app, and you
+choose each part separately:
+
+- **Meals.** Kallo writes the description, time, calories and nutrients of your
+  meals to the health store on your phone. Other apps you have allowed to read
+  nutrition there can then see them.
+- **Weight.** Kallo writes the weights you log, and reads weights saved by
+  other apps and scales. We store one weight per day in your account. The first
+  time, we read up to a year of them on iPhone and up to 30 days on Android.
+- **Steps.** Kallo reads your step total for each day and stores it in your
+  account.
+
+We read nothing else from the health store. We do not use this data for
+advertising or marketing, do not sell it, and do not send the weights and steps
+to an AI model. Turning a part off stops it. What Kallo already wrote stays in
+the health store until you delete it there, and the weights and steps already in
+your account stay until you delete your account. While weight sync is on, a
+weight you delete in Apple Health or Health Connect is removed from Kallo too.
 
 ### Circle content
 
@@ -269,7 +292,8 @@ Development and tests can use Google AI Studio or Vertex AI with test data.
 | Produce nutrition estimates | Meal text, cooking habits, country, nutrition label photos |
 | Transcribe your meal with your permission | Recording, language settings |
 | Check transcription accuracy with your separate permission | Your latest shared recording and transcript, account, consent and expiry |
-| Personalise targets and charts | Profile, body metrics, goal, meal log |
+| Personalise targets and charts | Profile, body metrics, goal, meal log, weights from Apple Health or Health Connect |
+| Show your daily steps | Steps from Apple Health or Health Connect |
 | Show content you share | Circle, shared meals |
 | Maintain Premium access | Billing data from the provider |
 | Prevent abuse, fraud and overload | Rate-limit events, hashed identifiers |
@@ -284,7 +308,7 @@ service you signed up for), **legitimate interests** (system safety, abuse
 prevention, quality), **your consent** (including health-related data, voice input,
 optional sample review and notifications), and **legal obligations**.
 
-Some of what you provide — weight, height, eating habits — may count as
+Some of what you provide, such as weight, height, steps and eating habits, may count as
 **sensitive personal data** under Vietnamese law. We process it on the basis of
 your consent, and you can withdraw that consent at any time by deleting the data
 or your account.
@@ -471,7 +495,7 @@ individual meal, or delete your whole account — all in **Settings**.
 **Access and portability.** **Export my data**, in **Settings → Privacy** on the
 web and **Settings → Account** in the app, gives you a machine-readable JSON
 copy straight away: your account and sign-in details, profile, meal and weight
-history, Circle profile, friendships, the content you shared or wrote in the
+history, daily steps, Circle profile, friendships, the content you shared or wrote in the
 Circle and in chats, notifications, registered devices (with device tokens
 shortened), feedback, billing records, and recent app activity. Any active voice
 sample is included with its transcript, consent and expiry details, and the
@@ -555,7 +579,7 @@ California law, that we have collected in the preceding twelve (12) months.
 | I. Professional or employment information | Job title, work history | No |
 | J. Education information | Student records | No |
 | K. Inferences drawn from collected data | Calorie and macro targets, nutrition trends | Yes |
-| L. Sensitive personal data | Health data: weight, height, meal log | Yes |
+| L. Sensitive personal data | Health data: weight, height, daily steps, meal log | Yes |
 
 We retain each category above for as long as your account exists, unless the law
 requires a different period.

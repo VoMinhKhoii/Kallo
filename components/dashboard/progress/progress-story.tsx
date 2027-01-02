@@ -32,7 +32,10 @@ export function ProgressStory({
   // Net change over the window (current − period start), shown as a small
   // text-arrow badge beside the hero number — mirrors the Flutter card.
   const delta = weightSummary.currentWeight - weightSummary.periodStartWeight;
-  const hasTrend = weightSummary.weights.length > 1 && Math.abs(delta) >= 0.05;
+  const hasTrend =
+    weightSummary.weights.length > 1 &&
+    weightSummary.weights.at(-1) === weightSummary.currentWeight &&
+    Math.abs(delta) >= 0.05;
 
   // ONE flat solid card (the Flutter WeightChart redesign): the current weight
   // as the hero with a small net-change badge and a "Log weight" dialog

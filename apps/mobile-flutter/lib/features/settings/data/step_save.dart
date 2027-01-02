@@ -27,7 +27,11 @@ class SettingsStepSaver {
     if (data == null) return false;
     await _ref
         .read(saveScreenControllerProvider)
-        .save(step: session.step.serverStep, data: data, advance: false);
+        .save(
+          step: session.step.serverStep,
+          data: session.withoutKeptWeight(data),
+          advance: false,
+        );
     session.markSaved(data);
     refreshProfileReaders(_ref);
     return true;

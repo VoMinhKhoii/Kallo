@@ -2147,6 +2147,19 @@
     "reminders": {
       "label": "Meal reminders",
       "error": "Couldn't update meal reminders"
+    },
+    "health": {
+      "meals": "Send meals",
+      "weight": "Sync weight both ways",
+      "steps": "Save daily steps",
+      "stepsToday": "Steps today",
+      "noSteps": "None yet",
+      "manage": "Manage access",
+      "note": "Weights and steps are saved to your Kallo account. A weight you type in Kallo is never replaced.",
+      "noteIos": "If something is missing, check Kallo’s access in the Health app.",
+      "noAccess": "Allow Kallo in Health Connect first",
+      "noAccessIos": "Allow Kallo in the Health app first",
+      "error": "Couldn’t change this setting"
     }
   },
   "errors": {

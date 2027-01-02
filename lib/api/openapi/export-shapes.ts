@@ -17,6 +17,7 @@ import {
   chatGroups,
   circleEvents,
   coachAssignments,
+  dailySteps,
   dayCompletionMarks,
   daySkips,
   entitlementGrants,
@@ -72,7 +73,14 @@ export const EXPORT_SCHEMAS: Record<string, JsonSchema> = {
           items: list(object(columns(mealItems))),
         })
       ),
-      weights: list(object(columns(bodyWeightLog))),
+      weights: list(
+        object(columns(bodyWeightLog)),
+        '`healthReadingId` and `healthMeasuredAt` are set for a weight read from Apple Health or Health Connect, and null for one typed in Kallo.'
+      ),
+      dailySteps: list(
+        object(columns(dailySteps, ['localDate', 'steps', 'updatedAt'])),
+        'Daily step totals read from Apple Health or Health Connect.'
+      ),
       billingGrants: list(object(columns(entitlementGrants))),
       formatVersion: {
         type: 'integer',

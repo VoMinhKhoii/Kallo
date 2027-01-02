@@ -65,6 +65,7 @@ private let kReminderClosedDaysKey = "kallo.reminders.closedDays"
 
   func didInitializeImplicitFlutterEngine(_ engineBridge: FlutterImplicitEngineBridge) {
     GeneratedPluginRegistrant.register(with: engineBridge.pluginRegistry)
+    HealthBridge.register(with: engineBridge.applicationRegistrar.messenger())
 
     let channel = FlutterMethodChannel(
       name: kPushChannelName,

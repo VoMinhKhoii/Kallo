@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../../services/billing/feature_lock.dart';
+import '../../../../services/health/health_writes.dart';
 import '../../../../shared/widgets/sheet/kallo_sheet.dart';
 import '../../../../shared/widgets/toast/top_toast.dart';
 import '../../../../theme/kallo_motion.dart';
@@ -60,6 +61,7 @@ Future<void> showShareMealSheet(
         myParts: request.myParts,
         splits: request.splits,
       );
+      if (request.isSplit) HealthWrites.mealAt(meal.loggedAt);
     } catch (error) {
       if (!context.mounted) return;
       if (handledFeatureLock(context, error)) return;

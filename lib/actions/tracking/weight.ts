@@ -1,6 +1,6 @@
 'use server';
 
-import { and, desc, eq, gte, lte } from 'drizzle-orm';
+import { and, eq, gte, lte } from 'drizzle-orm';
 import { z } from 'zod';
 import {
   dayKeyToUtcDate,
@@ -17,9 +17,11 @@ import {
 } from '@/lib/core/validation/primitives';
 import { weightLogSchema } from '@/lib/core/validation/weight';
 import { buildWeightTrendSummary } from '@/lib/domain/dashboard/weight-trend';
+import { loadDashboardWeight } from '@/lib/domain/weight/current-weight';
+import { copyNewestTypedLogToProfile } from '@/lib/domain/weight/typed-weight';
 import { requireAuthAndProfile } from '@/lib/infra/auth/session';
 import { db } from '@/lib/infra/db/client';
-import { bodyWeightLog, userProfiles } from '@/lib/infra/db/schema';
+import { bodyWeightLog } from '@/lib/infra/db/schema';
 
 const weightRangeSchema = z.object({
   range: dayRangeSchema,
@@ -78,30 +80,18 @@ export async function logWeightAction(input: {
       })
       .onConflictDoUpdate({
         target: [bodyWeightLog.userId, bodyWeightLog.loggedDate],
-        set: { weightKg: String(parsed.weightKg) },
+        set: {
+          weightKg: String(parsed.weightKg),
+          healthReadingId: null,
+          healthMeasuredAt: null,
+        },
       })
       .returning({
         loggedDate: bodyWeightLog.loggedDate,
         weightKg: bodyWeightLog.weightKg,
       });
 
-    const [latestRemaining] = await tx
-      .select({ weightKg: bodyWeightLog.weightKg })
-      .from(bodyWeightLog)
-      .where(eq(bodyWeightLog.userId, user.id))
-      .orderBy(desc(bodyWeightLog.loggedDate), desc(bodyWeightLog.createdAt))
-      .limit(1);
-
-    await tx
-      .update(userProfiles)
-      .set({
-        weightKg:
-          latestRemaining && latestRemaining.weightKg !== null
-            ? String(latestRemaining.weightKg)
-            : null,
-        updatedAt: new Date(),
-      })
-      .where(eq(userProfiles.userId, user.id));
+    await copyNewestTypedLogToProfile(tx, user.id);
 
     return {
       success: true as const,
@@ -132,23 +122,7 @@ export async function deleteWeightLogAction(input: { loggedDate: string }) {
       );
     }
 
-    const [latestRemaining] = await tx
-      .select({ weightKg: bodyWeightLog.weightKg })
-      .from(bodyWeightLog)
-      .where(eq(bodyWeightLog.userId, user.id))
-      .orderBy(desc(bodyWeightLog.loggedDate), desc(bodyWeightLog.createdAt))
-      .limit(1);
-
-    await tx
-      .update(userProfiles)
-      .set({
-        weightKg:
-          latestRemaining && latestRemaining.weightKg !== null
-            ? String(latestRemaining.weightKg)
-            : null,
-        updatedAt: new Date(),
-      })
-      .where(eq(userProfiles.userId, user.id));
+    await copyNewestTypedLogToProfile(tx, user.id);
 
     return { success: true as const, loggedDate: deleted.loggedDate };
   });
@@ -180,19 +154,8 @@ export async function loadWeightSummaryAction(input: {
     )
     .orderBy(bodyWeightLog.loggedDate);
 
-  const [latestOverall] = await db
-    .select({
-      loggedDate: bodyWeightLog.loggedDate,
-      weightKg: bodyWeightLog.weightKg,
-    })
-    .from(bodyWeightLog)
-    .where(eq(bodyWeightLog.userId, user.id))
-    .orderBy(desc(bodyWeightLog.loggedDate), desc(bodyWeightLog.createdAt))
-    .limit(1);
-
-  const profileWeight = toNumber(profile.weightKg);
   const currentWeight =
-    toNumber(latestOverall?.weightKg) ?? profileWeight ?? 65;
+    toNumber(await loadDashboardWeight(user.id, profile)) ?? 65;
   const todayWeightRow = rows.find((row) => row.loggedDate === todayDate);
   const todayWeight = toNumber(todayWeightRow?.weightKg);
   // Logged points, kept as parallel arrays: `weights` stays a bare number[]

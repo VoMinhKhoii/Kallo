@@ -2,6 +2,7 @@ import { weekStartOverride } from '@/lib/core/regional/regional';
 import { ONBOARDING_TOTAL_STEPS } from '@/lib/domain/onboarding/constants';
 import { hasSavedOnboardingProfileData } from '@/lib/domain/onboarding/progress';
 import { floorSubmittedTarget } from '@/lib/domain/onboarding/tdee';
+import { typedWeight } from '@/lib/domain/weight/typed-weight';
 
 export interface ScreenUpdateOptions {
   /**
@@ -46,7 +47,6 @@ export function buildScreenUpdate(
     }
   } else if (step === 2) {
     copy(
-      'weightKg',
       'heightCm',
       'age',
       'biologicalSex',
@@ -58,6 +58,9 @@ export function buildScreenUpdate(
       'carbsTargetG',
       'fatTargetG'
     );
+    if (has('weightKg')) {
+      Object.assign(updateObj, typedWeight(data.weightKg as number));
+    }
     if (has('aggression')) {
       updateObj.aggression =
         data.aggression != null ? String(data.aggression) : null;

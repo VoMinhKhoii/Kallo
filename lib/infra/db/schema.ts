@@ -40,6 +40,9 @@ export const userProfiles = pgTable(
 
     // Screen 2: Body Metrics
     weightKg: decimal('weight_kg', { precision: 5, scale: 2 }),
+    weightTypedAt: timestamp('weight_typed_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
     heightCm: smallint('height_cm'),
     age: smallint('age'),
     biologicalSex: text('biological_sex'),
@@ -587,12 +590,32 @@ export const bodyWeightLog = pgTable(
       .references(() => authUsers.id, { onDelete: 'cascade' }),
     loggedDate: date('logged_date').notNull(),
     weightKg: numeric('weight_kg', { precision: 5, scale: 2 }).notNull(),
+    healthReadingId: text('health_reading_id'),
+    healthMeasuredAt: timestamp('health_measured_at', { withTimezone: true }),
     createdAt: timestamp('created_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
   },
   (table) => [
     unique('body_weight_log_user_date_uniq').on(table.userId, table.loggedDate),
+  ]
+);
+
+export const dailySteps = pgTable(
+  'daily_steps',
+  {
+    userId: uuid('user_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    localDate: date('local_date').notNull(),
+    steps: integer('steps').notNull(),
+    updatedAt: timestamp('updated_at', { withTimezone: true })
+      .notNull()
+      .defaultNow(),
+  },
+  (table) => [
+    primaryKey({ columns: [table.userId, table.localDate] }),
+    check('daily_steps_steps_check', sql`${table.steps} >= 0`),
   ]
 );
 

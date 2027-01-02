@@ -63,6 +63,10 @@
 	<string>$(FLUTTER_BUILD_NUMBER)</string>
 	<key>LSRequiresIPhoneOS</key>
 	<true/>
+	<key>NSHealthShareUsageDescription</key>
+	<string>Kallo reads your weight and daily steps from Apple Health and saves them to your Kallo account.</string>
+	<key>NSHealthUpdateUsageDescription</key>
+	<string>Kallo saves the calories and nutrients of your meals, and the weights you log in Kallo, to Apple Health.</string>
 	<key>NSMicrophoneUsageDescription</key>
 	<string>Kallo starts recording your meal description when you allow access. Tap the checkmark to send the audio to Google Gemini for transcription.</string>
 	<key>NSCameraUsageDescription</key>
