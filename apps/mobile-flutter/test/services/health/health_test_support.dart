@@ -59,7 +59,7 @@ class FakePhone {
       case 'readWeights':
         cursorSeen = args!['cursor'] as String?;
         return {
-          'cursor': 'next',
+          'cursor': cursorSeen == null ? 'next' : 'after-$cursorSeen',
           'readings': cursorSeen == null ? stillThere ?? readings : readings,
           'deleted': cursorSeen == null ? <String>[] : deleted,
         };

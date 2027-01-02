@@ -179,10 +179,16 @@ void main() {
         reading(DateTime(2025, 12, 31, 7), 70),
         reading(DateTime(2027, 1, 1, 7), 12),
         reading(DateTime(2027, 1, 1, 8), 420),
-        reading(DateTime(2027, 1, 2, 23), 70),
+        reading(DateTime(2027, 1, 3, 7), 70),
       ];
       await turnOn(HealthKind.weight);
       expect(server.imported, isEmpty);
+    });
+
+    test('keeps a reading from a scale whose clock runs ahead', () async {
+      phone.readings = [reading(DateTime(2027, 1, 2, 9, 32), 70)];
+      await turnOn(HealthKind.weight);
+      expect(server.imported.keys, ['2027-01-02']);
     });
 
     test(
@@ -231,7 +237,18 @@ void main() {
       ]);
       expect(server.imported.keys, ['2027-01-02']);
       expect(server.imported.values.single.kg, 70);
-      expect((await store.load(_user)).weightCursor, 'next');
+      expect((await store.load(_user)).weightCursor, 'after-before');
+    });
+
+    test('shows a removal even when the import after it fails', () async {
+      await store.update(_user, (s) => s.withCursor('before'));
+      phone
+        ..deleted = ['wrong']
+        ..stillThere = [reading(DateTime(2027, 1, 2, 7), 70)];
+      server.importError = const SocketException('offline');
+      await turnOn(HealthKind.weight);
+      expect(refreshed, [_user]);
+      expect((await store.load(_user)).weightCursor, 'before');
     });
 
     test('sends nothing more once another account has signed in', () async {
