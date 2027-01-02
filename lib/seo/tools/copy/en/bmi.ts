@@ -6,10 +6,19 @@ export const bmiCopy: ToolCopy = {
   blurb: 'BMI with both the WHO and the Asian cut-offs.',
   metaTitle: 'Asian BMI Calculator (Asia-Pacific and WHO Cut-Offs)',
   description:
-    'Calculate your BMI and see it against both the WHO bands and the Asia-Pacific bands (overweight from 23). Free, no sign-up.',
+    'Calculate your adult BMI once. Compare WHO and Asia-Pacific ranges, Korean and Malaysian BMI categories and Singapore’s health risk bands.',
   title: 'BMI calculator',
-  lead: 'Body mass index is your weight divided by your height squared. It is a rough screen, not a diagnosis. The cut-offs depend on the standard: this calculator shows the international WHO and Asia-Pacific bands side by side.',
+  lead: 'Enter your height and weight to compare adult BMI ranges in South Korea, Malaysia and Singapore alongside the WHO and Asia-Pacific ranges. Body mass index (BMI) helps screen for health risks. It cannot diagnose a condition.',
   sections: [
+    {
+      heading: 'How do Korean, Malaysian and Singapore BMI ranges compare?',
+      paragraphs: [
+        'At 170 cm and 75 kg, your BMI is 26.0. That falls in the obesity range in South Korea, the overweight range in Malaysia and the moderate risk range in Singapore.',
+        'South Korea and Malaysia both use 23 as the overweight threshold for adults. The Korean obesity range starts at 25 and the Malaysian range starts at 27.5.',
+        'Singapore’s chart describes the risk of weight-related health problems. From 18.5 up to 23 the risk is low, from 23 up to 27.5 it is moderate, and from 27.5 it is high. A BMI below 18.5 falls in the underweight range.',
+        'These charts use the same BMI cut-offs for adult women and men. The calculator checks your BMI before rounding it for display.',
+      ],
+    },
     {
       heading: 'The formula',
       paragraphs: [
@@ -38,5 +47,11 @@ export const bmiCopy: ToolCopy = {
       ],
     },
   ],
-  sources: [SOURCES.asiaPacific, SOURCES.whoAsia],
+  sources: [
+    SOURCES.asiaPacific,
+    SOURCES.whoAsia,
+    SOURCES.koreaBmi,
+    SOURCES.malaysiaBmi,
+    SOURCES.singaporeBmi,
+  ],
 };
