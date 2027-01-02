@@ -120,7 +120,7 @@ export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
       </div>
       {isOwner && group.kind === 'group' && (
         <Section title={link('manage')} defaultOpen={false}>
-          <OwnerGroupLink key={group.id} groupId={group.id} />
+          <OwnerGroupLink key={group.id} groupId={group.id} groupName={name} />
         </Section>
       )}
 

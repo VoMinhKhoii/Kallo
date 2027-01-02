@@ -28,6 +28,10 @@
     "group": {
       "added": {
         "one": "<b>{name}</b> added you to {group}"
+      },
+      "joined": {
+        "one": "<b>{name}</b> joined {group}",
+        "other": "<b>{name}</b> and {count, plural, one {# other} other {# others}} joined {group}"
       }
     },
     "share": {
@@ -56,7 +60,8 @@
       "joined": "Joined your circle"
     },
     "group": {
-      "added": "Added you to {group}"
+      "added": "Added you to {group}",
+      "joined": "Joined {group}"
     },
     "share": {
       "invite": "Sent you a meal",

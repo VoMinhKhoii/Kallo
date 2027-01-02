@@ -70,8 +70,8 @@ export const surfacePolicies = {
     keyKinds: ['user'],
     failMode: 'degraded',
   },
-  groupLinkRequest: {
-    route: 'group:link:request',
+  inviteAccept: {
+    route: 'invite:accept',
     limits: { perMinute: 10, perHour: 40, perDay: 100 },
     keyKinds: ['user'],
     failMode: 'degraded',

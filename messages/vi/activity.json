@@ -28,6 +28,10 @@
     "group": {
       "added": {
         "one": "<b>{name}</b> đã thêm bạn vào {group}"
+      },
+      "joined": {
+        "one": "<b>{name}</b> đã tham gia {group}",
+        "other": "<b>{name}</b> và {count} người khác đã tham gia {group}"
       }
     },
     "share": {
@@ -56,7 +60,8 @@
       "joined": "Đã tham gia vòng kết nối của bạn"
     },
     "group": {
-      "added": "Đã thêm bạn vào {group}"
+      "added": "Đã thêm bạn vào {group}",
+      "joined": "Đã tham gia {group}"
     },
     "share": {
       "invite": "Đã gửi cho bạn một bữa ăn",

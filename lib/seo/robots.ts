@@ -37,6 +37,7 @@ export function robotsTxt(): string {
     'User-Agent: *',
     `Content-Signal: ${CONTENT_SIGNAL}`,
     'Allow: /',
+    'Allow: /api/og/invite/',
     ...disallow.map((path) => `Disallow: ${path}`),
     '',
     `Sitemap: ${SITE_URL}/sitemap.xml`,

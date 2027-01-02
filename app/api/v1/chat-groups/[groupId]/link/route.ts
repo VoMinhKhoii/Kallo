@@ -1,10 +1,7 @@
 import { type NextRequest, NextResponse } from 'next/server';
-import {
-  manageGroupLink,
-  readGroupLink,
-} from '@/lib/actions/chat-groups/links/links';
+import { manageGroupLink, readGroupLink } from '@/lib/actions/invites/links';
 import { readJsonBody, requireUserId } from '@/lib/api/auth';
-import { manageGroupLinkSchema } from '@/lib/api/contracts/social/group-links';
+import { manageGroupLinkSchema } from '@/lib/api/contracts/social/invites';
 import { handleRouteError } from '@/lib/api/respond';
 import { uuidSchema } from '@/lib/core/validation/primitives';
 import { assertRateLimit } from '@/lib/infra/rate-limit/limiter/limiter';

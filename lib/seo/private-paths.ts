@@ -32,8 +32,8 @@ export const ROBOTS_DISALLOWED_PREFIXES = PRIVATE_PATH_PREFIXES;
  * markdown 404 like a mistyped docs URL.
  */
 export const PUBLIC_NON_MARKDOWN_PREFIXES = [
+  '/i',
   '/invite',
-  '/join',
   '/reset-password',
   '/design-system',
 ] as const;

@@ -1822,7 +1822,6 @@ export const chatGroupMembers = pgTable(
       .notNull()
       .references(() => authUsers.id, { onDelete: 'cascade' }),
     role: text('role').notNull().default('member'),
-    groupLinkReceipt: text('group_link_receipt'),
     joinedAt: timestamp('joined_at', { withTimezone: true })
       .notNull()
       .defaultNow(),
@@ -1845,47 +1844,31 @@ export const chatGroupMembers = pgTable(
   ]
 );
 
-export const chatGroupLinks = pgTable(
-  'chat_group_links',
+export const inviteLinks = pgTable(
+  'invite_links',
   {
-    id: uuid('id')
-      .primaryKey()
-      .default(sql`gen_random_uuid()`),
-    groupId: uuid('group_id').notNull().unique(),
-    ownerId: uuid('owner_id').notNull(),
+    code: text('code').primaryKey(),
+    ownerId: uuid('owner_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    groupId: uuid('group_id').unique(),
     expiresAt: timestamp('expires_at', { withTimezone: true })
       .notNull()
       .default(sql`clock_timestamp() + interval '7 days'`),
   },
   (table) => [
+    unique('invite_links_owner_group_uniq')
+      .on(table.ownerId, table.groupId)
+      .nullsNotDistinct(),
     foreignKey({
       columns: [table.groupId, table.ownerId],
       foreignColumns: [chatGroupMembers.groupId, chatGroupMembers.userId],
-      name: 'group_link_owner_fk',
+      name: 'invite_links_group_owner_fk',
     }).onDelete('cascade'),
-  ]
-);
-
-export const chatGroupRequests = pgTable(
-  'chat_group_requests',
-  {
-    id: uuid('id')
-      .primaryKey()
-      .default(sql`gen_random_uuid()`),
-    linkId: uuid('link_id')
-      .notNull()
-      .references(() => chatGroupLinks.id, { onDelete: 'cascade' }),
-    userId: uuid('user_id')
-      .notNull()
-      .references(() => authUsers.id, { onDelete: 'cascade' }),
-    requestedAt: timestamp('requested_at', { withTimezone: true })
-      .notNull()
-      .defaultNow(),
-    declinedAt: timestamp('declined_at', { withTimezone: true }),
-  },
-  (table) => [
-    unique('group_request_link_user_uniq').on(table.linkId, table.userId),
-    index('group_requests_user_idx').on(table.userId),
+    check(
+      'invite_links_code_check',
+      sql`${table.code} ~ '^[2-9bcdfghjkmnpqrstvwxyz]{10}$'`
+    ),
   ]
 );
 
@@ -2723,7 +2706,7 @@ export const notifications = pgTable(
     index('notifications_recipient_idx').on(table.recipientId),
     check(
       'notifications_type_check',
-      sql`${table.type} IN ('friend.joined', 'group.added', 'share.invite', 'share.invite_accepted', 'share.reaction', 'share.reply', 'share.logged', 'chat.message', 'coach.nudge', 'streak.milestone', 'recap.ready')`
+      sql`${table.type} IN ('friend.joined', 'group.added', 'group.joined', 'share.invite', 'share.invite_accepted', 'share.reaction', 'share.reply', 'share.logged', 'chat.message', 'coach.nudge', 'streak.milestone', 'recap.ready')`
     ),
   ]
 );

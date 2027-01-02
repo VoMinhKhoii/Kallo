@@ -3,6 +3,7 @@
 
 import { and, eq, sql } from 'drizzle-orm';
 import { getOrCreateDirectChatGroup } from '@/lib/actions/chat-groups/direct-chats';
+import { resolveFriendInviter } from '@/lib/actions/invites/resolve';
 import { Errors } from '@/lib/core/errors/catalog';
 import {
   acceptInviteSchema,
@@ -28,7 +29,7 @@ import {
 } from '@/lib/infra/db/schema';
 import { isForeignKeyViolation } from '@/lib/infra/db/sql-state';
 
-import { getOrCreateMyProfile, getProfileBySlug } from './profile';
+import { getOrCreateMyProfile } from './profile';
 import type { Db, PublicProfile } from './types';
 
 // ---------------------------------------------------------------------------
@@ -54,10 +55,18 @@ export async function acceptInvite(
 ): Promise<{ status: 'accepted'; inviter: PublicProfile }> {
   const parsed = acceptInviteSchema.parse(input);
 
-  const inviter = await getProfileBySlug(parsed.slug, db);
+  const inviter = await resolveFriendInviter(parsed.slug, db);
   if (!inviter) {
     throw invalidInvite();
   }
+  return connectWithInviter(actorId, inviter, db);
+}
+
+export async function connectWithInviter(
+  actorId: string,
+  inviter: PublicProfile,
+  db: Db = defaultDb
+): Promise<{ status: 'accepted'; inviter: PublicProfile }> {
   if (inviter.userId === actorId) {
     throw Errors.validationFailed('Không thể kết nối với chính mình.');
   }

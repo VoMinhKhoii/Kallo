@@ -11,7 +11,7 @@ import { locales } from '@/i18n/config';
 const IOS_APP_ID = 'ZNG57U88R5.com.khoivo.nham';
 
 /** The Android application id shipped on Google Play. */
-const ANDROID_PACKAGE = 'fit.kallo.app';
+export const ANDROID_PACKAGE = 'fit.kallo.app';
 
 /**
  * SHA-256 fingerprints of the certificates that sign the Android app: Google
@@ -35,6 +35,8 @@ export const INVITE_PATH_PREFIXES = [
   ...locales.map((locale) => `/${locale}/invite/`),
   '/invite/',
 ];
+
+export const SHORT_INVITE_PREFIX = '/i/';
 
 const APP_ROUTES = ['logging', 'dashboard', 'circle'] as const;
 export type AppRoute = (typeof APP_ROUTES)[number];

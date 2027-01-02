@@ -11,6 +11,7 @@
  */
 export const OG_COLORS = {
   surface: '#fcfcfc',
+  wash: '#f0eae0',
   text: '#141413',
   textMuted: '#6e6d66',
   accent: '#c9a87c',

@@ -21,6 +21,10 @@ export function groupAddedKey(groupId: string): string {
   return `group.added:${groupId}`;
 }
 
+export function groupJoinedKey(groupId: string): string {
+  return `group.joined:${groupId}`;
+}
+
 /** Keyed by the SOURCE meal, not the invite: re-offering the same meal after a
  *  dismiss refreshes the open row instead of stacking a second card. Per-
  *  recipient separation comes from recipient_id in the unique index. */

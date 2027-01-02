@@ -269,6 +269,46 @@ describe('page responses', () => {
   });
 });
 
+describe('short invite links', () => {
+  const code = '/i/7kq2mxp9wb';
+
+  it('serves the visitor’s language at the address that was shared', async () => {
+    intl.respond = () =>
+      NextResponse.redirect('https://origin.internal/vi/i/7kq2mxp9wb', 307);
+
+    const res = await proxy(request(code, { 'sec-fetch-mode': 'navigate' }));
+
+    expect(res.status).toBe(200);
+    expect(res.headers.get('location')).toBeNull();
+    expect(res.headers.get('x-middleware-rewrite')).toBe(
+      'https://kallo.fit/vi/i/7kq2mxp9wb'
+    );
+  });
+
+  it.each([
+    [{ 'user-agent': 'SomeChat/1.0' }, 'SomeChat/1.0 facebookexternalhit'],
+    [
+      { 'user-agent': 'Mozilla/5.0 (iPhone)', 'sec-fetch-mode': 'navigate' },
+      'Mozilla/5.0 (iPhone)',
+    ],
+  ])(
+    'puts the preview tags in the head for anything that is not a browser',
+    async (headers, agent) => {
+      intl.respond = () =>
+        NextResponse.redirect('https://kallo.fit/en/i/7kq2mxp9wb', 307);
+
+      const res = await proxy(request(code, headers));
+
+      expect(res.headers.get('x-middleware-request-user-agent')).toBe(agent);
+    }
+  );
+
+  it('stays behind the origin lock', async () => {
+    vi.stubEnv('ORIGIN_SHARED_SECRET', 'topsecret');
+    expect((await proxy(request(code))).status).toBe(403);
+  });
+});
+
 describe('matcher', () => {
   it('lets the landing media through without a locale redirect', async () => {
     const { config } = await import('../proxy');

@@ -50,6 +50,7 @@ describe('NotificationRow', () => {
   it.each([
     ['friend.joined', 'row.friend.joined.one'],
     ['group.added', 'row.group.added.one'],
+    ['group.joined', 'row.group.joined.one'],
     ['share.invite_accepted', 'row.share.invite_accepted.one'],
     ['share.reaction', 'row.share.reaction.one'],
     ['share.reply', 'row.share.reply.one'],

@@ -122,14 +122,6 @@ export function removeMyAvatar(): Promise<PublicProfile> {
   }).then((r) => r.profile);
 }
 
-/** Accept an invite link, identified by the inviter's link slug. */
-export function acceptInvite(slug: string) {
-  return postJson<{ status: 'accepted'; inviter: PublicProfile }>(
-    '/api/v1/groups/invite/accept',
-    { slug }
-  );
-}
-
 export function changeFriendRequest(input: FriendRequestBody) {
   return postJson<{ status: 'pending' | 'accepted' | 'dismissed' }>(
     '/api/v1/groups/friends/requests',

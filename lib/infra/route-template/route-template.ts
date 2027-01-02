@@ -54,7 +54,7 @@ function compile(pattern: string): PatternSegment[] {
     });
 }
 
-const ROUTES = APP_ROUTE_PATTERNS.map(compile);
+const ROUTES = [...APP_ROUTE_PATTERNS, '/i/[code]'].map(compile);
 
 interface Match {
   template: string[];

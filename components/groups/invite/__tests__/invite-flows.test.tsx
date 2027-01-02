@@ -51,9 +51,13 @@ vi.mock('@/lib/domain/social/circle-client', async (importOriginal) => ({
 vi.mock('@/hooks/social/circle/use-chat-groups', () => ({
   useCreateChatGroup: () => ({ mutate: create }),
 }));
+vi.mock('@/hooks/social/circle/use-invites', () => ({
+  useFriendLink: () => ({
+    data: { code: '7kq2mxp9wb', expiresAt: '2030-05-23T12:00:00.000Z' },
+  }),
+}));
 vi.mock('@/hooks/profile/use-profile', () => ({
   useMyProfile: () => ({ data: { handle: 'minh' } }),
-  useSaveProfile: () => ({}),
   useRenameProfile: () => ({}),
 }));
 
@@ -154,7 +158,7 @@ it.each(['done', 'blockName'])(
   }
 );
 
-it('shares the localized link and does not copy on dismissal', async () => {
+it('shares the short link and does not copy on dismissal', async () => {
   const share = vi
     .fn()
     .mockRejectedValue(new DOMException('Dismissed', 'AbortError'));
@@ -164,7 +168,7 @@ it('shares the localized link and does not copy on dismissal', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'shareLink' }));
   expect(share).toHaveBeenCalledWith({
     text: 'shareText',
-    url: window.location.origin + '/en/invite/minh',
+    url: window.location.origin + '/i/7kq2mxp9wb',
   });
   await Promise.resolve();
   expect(writeText).not.toHaveBeenCalled();

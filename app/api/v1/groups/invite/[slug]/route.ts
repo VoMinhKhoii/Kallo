@@ -1,6 +1,6 @@
 import { type NextRequest, NextResponse } from 'next/server';
 import { getFriendshipStatus } from '@/lib/actions/groups/friendship';
-import { getProfileBySlug } from '@/lib/actions/groups/profile';
+import { resolveFriendInviter } from '@/lib/actions/invites/resolve';
 import { handleRouteError } from '@/lib/api/respond';
 import { Errors } from '@/lib/core/errors/catalog';
 import { assertRateLimit } from '@/lib/infra/rate-limit/limiter/limiter';
@@ -43,7 +43,7 @@ export async function GET(
       await assertRateLimit('inviteLookupIp', { kind: 'ip', value: ip });
     }
 
-    const inviter = await getProfileBySlug(slug);
+    const inviter = await resolveFriendInviter(slug);
     if (!inviter) {
       throw Errors.notFound('That invite link is invalid.');
     }
