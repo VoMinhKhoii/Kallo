@@ -112,6 +112,7 @@ class _DisplayNameRowState extends ConsumerState<DisplayNameRow> {
                         decoration: InputDecoration(
                           hintText: tr('groups.invite.appearPlaceholder'),
                           isCollapsed: true,
+                          contentPadding: EdgeInsets.zero,
                           filled: false,
                           counterText: '',
                           border: InputBorder.none,
@@ -126,7 +127,10 @@ class _DisplayNameRowState extends ConsumerState<DisplayNameRow> {
               if (_changed || saving)
                 CupertinoButton(
                   minimumSize: const Size.square(KalloIcons.hit),
-                  padding: const EdgeInsets.only(left: KalloSpacing.sp3),
+                  padding: const EdgeInsets.only(
+                    left: KalloSpacing.sp3,
+                    top: KalloSpacing.sp5,
+                  ),
                   onPressed: saving ? null : _save,
                   child:
                       saving

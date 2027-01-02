@@ -458,6 +458,14 @@ void main() {
       final box = tester.getRect(save);
       expect(box.left, greaterThan(tester.getRect(field()).right - 1));
       expect(box.height, greaterThanOrEqualTo(44));
+      expect(
+        tester.getCenter(find.text('Save')).dy,
+        closeTo(tester.getCenter(field()).dy, 1.5),
+      );
+      expect(
+        tester.getTopLeft(field()).dx,
+        tester.getTopLeft(find.text('Display name')).dx,
+      );
     });
 
     testWidgets('a failed save errors in red under the field, no toast', (
