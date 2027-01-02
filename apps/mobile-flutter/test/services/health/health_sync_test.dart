@@ -152,20 +152,10 @@ void main() {
         reading(DateTime(2026, 12, 31, 7), 70.9, 'before'),
       ];
       await turnOn(HealthKind.weight);
-      expect(server.imported, [
-        (
-          date: '2027-01-01',
-          kg: 71.24,
-          id: 'late',
-          at: DateTime(2027, 1, 1, 21),
-        ),
-        (
-          date: '2026-12-31',
-          kg: 70.9,
-          id: 'before',
-          at: DateTime(2026, 12, 31, 7),
-        ),
-      ]);
+      expect(server.imported, {
+        '2027-01-01': (id: 'late', at: DateTime(2027, 1, 1, 21), kg: 71.239),
+        '2026-12-31': (id: 'before', at: DateTime(2026, 12, 31, 7), kg: 70.9),
+      });
       expect(refreshed, [_user]);
     });
 

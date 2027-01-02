@@ -70,7 +70,7 @@ class FakePhone {
 class FakeServer implements HealthApi {
   List<HealthMeal> saved = [];
   List<DayWeight> typed = [];
-  final imported = <DayReading>[];
+  final imported = <String, WeightReading>{};
   final removed = <List<String>>[];
   final steps = <DaySteps>[];
   final windows = <(DateTime, DateTime)>[];
@@ -90,9 +90,9 @@ class FakeServer implements HealthApi {
   Future<List<DayWeight>> typedWeights(String from, String to) async => typed;
 
   @override
-  Future<int> importWeights(List<DayReading> readings) async {
+  Future<int> importWeights(Map<String, WeightReading> byDay) async {
     if (importError case final error?) throw error;
-    imported.addAll(readings);
+    imported.addAll(byDay);
     return changed;
   }
 

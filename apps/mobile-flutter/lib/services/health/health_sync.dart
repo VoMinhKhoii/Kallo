@@ -135,17 +135,10 @@ class HealthSync {
       for (final id in written.keys)
         if (id.startsWith(prefix) && !wanted.containsKey(id)) id,
     ];
-    final changed = [
+    final changed = {
       for (final MapEntry(key: id, value: meal) in wanted.entries)
-        if ((written[id] ?? -1) < meal.version)
-          (
-            id: id,
-            version: meal.version,
-            name: meal.name,
-            at: meal.at,
-            nutrients: meal.nutrients,
-          ),
-    ];
+        if ((written[id] ?? -1) < meal.version) id: meal,
+    };
     if (gone.isNotEmpty) await go(() => _channel.deleteMeals(gone));
     if (changed.isNotEmpty) await go(() => _channel.saveMeals(changed));
   }
@@ -210,16 +203,7 @@ class HealthSync {
       changed += await go(() => _api.removeWeights(ids));
     }
     if (latest.isNotEmpty) {
-      final readings = [
-        for (final MapEntry(key: day, value: reading) in latest.entries)
-          (
-            date: day,
-            kg: double.parse(reading.kg.toStringAsFixed(2)),
-            id: reading.id,
-            at: reading.at,
-          ),
-      ];
-      changed += await go(() => _api.importWeights(readings));
+      changed += await go(() => _api.importWeights(latest));
     }
     if (changed > 0) onWeightsImported?.call(userId);
     await _store.update(userId, (s) => s.withCursor(found.cursor));
