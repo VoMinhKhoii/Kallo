@@ -209,8 +209,9 @@ class HealthSync {
     final latest = <String, WeightReading>{};
     for (final reading in found.readings) {
       if (reading.kg < 30 || reading.kg > 300) continue;
-      if (reading.at.isBefore(since) || reading.at.isAfter(current)) continue;
       final day = todayDateString(reading.at);
+      final isLater = day.compareTo(todayDateString(current)) > 0;
+      if (isLater || reading.at.isBefore(since)) continue;
       final kept = latest[day];
       if (kept == null || reading.at.isAfter(kept.at)) latest[day] = reading;
     }

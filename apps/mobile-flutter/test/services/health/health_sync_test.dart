@@ -179,10 +179,16 @@ void main() {
         reading(DateTime(2025, 12, 31, 7), 70),
         reading(DateTime(2027, 1, 1, 7), 12),
         reading(DateTime(2027, 1, 1, 8), 420),
-        reading(DateTime(2027, 1, 2, 23), 70),
+        reading(DateTime(2027, 1, 3, 7), 70),
       ];
       await turnOn(HealthKind.weight);
       expect(server.imported, isEmpty);
+    });
+
+    test('keeps a reading from a scale whose clock runs ahead', () async {
+      phone.readings = [reading(DateTime(2027, 1, 2, 9, 32), 70)];
+      await turnOn(HealthKind.weight);
+      expect(server.imported.keys, ['2027-01-02']);
     });
 
     test(
