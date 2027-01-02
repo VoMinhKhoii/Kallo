@@ -8,7 +8,7 @@ import '../../../../shared/widgets/surface/kallo_pressable.dart';
 import '../../logic/circle_spacing.dart';
 import 'feed_entry_actions.dart';
 import 'feed_entry_identity.dart';
-import 'feed_entry_menu.dart';
+import 'menu/feed_entry_menu.dart';
 import 'feed_nutrition.dart';
 import 'feed_rhythm.dart';
 

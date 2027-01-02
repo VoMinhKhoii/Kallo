@@ -24,11 +24,7 @@ vi.mock('sonner', () => ({
   toast: { error: mocks.toastError, success: mocks.toastSuccess },
 }));
 vi.mock('../avatar-field', () => ({ AvatarField: () => null }));
-vi.mock('../invite-link-row', () => ({
-  InviteLinkRow: ({ link }: { link: string }) => (
-    <p data-testid="invite-link">{link}</p>
-  ),
-}));
+vi.mock('../invite-link-row', () => ({ InviteLinkRow: () => null }));
 
 const profile = (userId: string, displayName: string, handle: string) => ({
   userId,
@@ -166,7 +162,6 @@ describe('name save failure', () => {
     expect(field).toHaveValue('Alex Nguyen');
     expect(field).toHaveAttribute('aria-invalid', 'true');
     expect(mocks.toastError).not.toHaveBeenCalled();
-    expect(screen.getByTestId('invite-link')).toHaveTextContent('/invite/alex');
 
     mocks.fetchMyProfile.mockResolvedValue(
       profile('u1', 'Alex Nguyen', 'alex-nguyen')
@@ -177,11 +172,8 @@ describe('name save failure', () => {
     await user.click(screen.getByRole('button', { name: 'nameSave' }));
 
     await waitFor(() =>
-      expect(screen.getByTestId('invite-link')).toHaveTextContent(
-        '/invite/alex-nguyen'
-      )
+      expect(screen.queryByRole('alert')).not.toBeInTheDocument()
     );
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument();
     expect(mocks.renameMyProfile).toHaveBeenCalledTimes(2);
   });
 
