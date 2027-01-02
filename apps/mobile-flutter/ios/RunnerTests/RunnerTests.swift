@@ -1,12 +1,28 @@
-import Flutter
-import UIKit
+import HealthKit
 import XCTest
 
-class RunnerTests: XCTestCase {
+@testable import Runner
 
-  func testExample() {
-    // If you add code to the Runner application, consider adding tests here.
-    // See https://developer.apple.com/documentation/xctest for more information about using XCTest.
+final class RunnerTests: XCTestCase {
+  func testNutrientUnits() throws {
+    let calories = try XCTUnwrap(Nutrients.byKey["caloriesKcal"])
+    let protein = try XCTUnwrap(Nutrients.byKey["proteinG"])
+    let sodium = try XCTUnwrap(Nutrients.byKey["sodiumMg"])
+    let folate = try XCTUnwrap(Nutrients.byKey["vitaminB9Mcg"])
+
+    XCTAssertEqual(calories.type.identifier, HKQuantityTypeIdentifier.dietaryEnergyConsumed.rawValue)
+    XCTAssertEqual(calories.unit, .kilocalorie())
+    XCTAssertEqual(protein.type.identifier, HKQuantityTypeIdentifier.dietaryProtein.rawValue)
+    XCTAssertEqual(protein.unit, .gram())
+    XCTAssertEqual(sodium.type.identifier, HKQuantityTypeIdentifier.dietarySodium.rawValue)
+    XCTAssertEqual(sodium.unit, .gramUnit(with: .milli))
+    XCTAssertEqual(folate.type.identifier, HKQuantityTypeIdentifier.dietaryFolate.rawValue)
+    XCTAssertEqual(folate.unit, .gramUnit(with: .micro))
+    XCTAssertNil(Nutrients.byKey["betaCaroteneMcg"])
   }
 
+  func testLockedStoreError() {
+    let error = NSError(domain: HKErrorDomain, code: HKError.errorDatabaseInaccessible.rawValue)
+    XCTAssertEqual(HealthFailure.code(for: error), "locked")
+  }
 }
