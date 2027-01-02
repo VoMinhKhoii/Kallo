@@ -1,0 +1,96 @@
+name: Probe Android Health Connect
+
+on:
+  push:
+    branches: [probe/health-android]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: probe-health-android-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROBE: ${{ github.workspace }}/apps/mobile-flutter/test/health_probe
+
+jobs:
+  android-build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: 3.47.9, channel: stable, cache: true }
+      - name: Build the two independent Health Connect sources
+        run: |
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          bash "$PROBE/fixture/build.sh" "$PROBE/fixture" "$RUNNER_TEMP/health-apks"
+      - name: Build Kallo and the channel probe
+        working-directory: apps/mobile-flutter
+        run: |
+          set -o pipefail
+          flutter pub get --enforce-lockfile
+          flutter build apk --debug --target-platform android-x64 -t test/health_probe/main.dart \
+            --dart-define=API_BASE_URL=http://127.0.0.1:8765 2>&1 | tail -80
+          cp build/app/outputs/flutter-apk/app-debug.apk "$RUNNER_TEMP/health-apks/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: health-android-apks
+          path: ${{ runner.temp }}/health-apks/*.apk
+          retention-days: 5
+
+  android:
+    needs: android-build
+    runs-on: ubuntu-latest
+    timeout-minutes: 50
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { api: 26, mode: bridge }
+          - { api: 29, mode: bridge }
+          - { api: 33, mode: bridge }
+          - { api: 35, mode: bridge }
+          - { api: 36, mode: bridge }
+          - { api: 35, mode: ui }
+    env:
+      PROBE_API: ${{ matrix.api }}
+      PROBE_MODE: ${{ matrix.mode }}
+      APK: ${{ github.workspace }}/apk/app-debug.apk
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with: { name: health-android-apks, path: apk }
+      - name: Enable KVM and prepare the image
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+          mkdir -p "$OUT"
+          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "system-images;android-${{ matrix.api }};google_apis;x86_64"
+      - uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: ${{ matrix.api }}
+          target: google_apis
+          arch: x86_64
+          profile: pixel_6
+          ram-size: 4096M
+          emulator-boot-timeout: 900
+          disk-size: 6G
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: bash "$PROBE/run.sh"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: health-android-${{ matrix.api }}-${{ matrix.mode }}
+          path: out
+          retention-days: 5
