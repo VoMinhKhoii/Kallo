@@ -17,7 +17,7 @@ vi.mock('@/lib/domain/meals/meals-client', () => ({
 }));
 
 vi.mock('@/lib/actions/meals/confirm-and-save', () => ({
-  confirmAndSaveMealAction: mockConfirm,
+  confirmPendingMealAction: mockConfirm,
 }));
 
 vi.mock('sonner', () => ({

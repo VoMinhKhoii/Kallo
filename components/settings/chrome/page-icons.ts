@@ -1,4 +1,15 @@
 import {
+  CircleUserRoundFilled,
+  CookingPotFilled,
+  CreditCardFilled,
+  type FilledIcon,
+  GaugeFilled,
+  KeyRoundFilled,
+  MessageSquareFilled,
+  ShieldFilled,
+  SlidersHorizontalFilled,
+} from '@kallo/icons';
+import {
   CircleUserRound,
   CookingPot,
   CreditCard,
@@ -11,14 +22,16 @@ import {
 } from 'lucide-react';
 import type { SettingsPageId } from '@/lib/domain/settings/pages';
 
-/** The icon beside each page's name in the rail and the phone menu. */
-export const SETTINGS_PAGE_ICONS: Record<SettingsPageId, LucideIcon> = {
-  profile: CircleUserRound,
-  body: Gauge,
-  preferences: SlidersHorizontal,
-  cooking: CookingPot,
-  privacy: Shield,
-  subscriptions: CreditCard,
-  account: KeyRound,
-  feedback: MessageSquare,
+export const SETTINGS_PAGE_ICONS: Record<
+  SettingsPageId,
+  { icon: LucideIcon; activeIcon: FilledIcon }
+> = {
+  profile: { icon: CircleUserRound, activeIcon: CircleUserRoundFilled },
+  body: { icon: Gauge, activeIcon: GaugeFilled },
+  preferences: { icon: SlidersHorizontal, activeIcon: SlidersHorizontalFilled },
+  cooking: { icon: CookingPot, activeIcon: CookingPotFilled },
+  privacy: { icon: Shield, activeIcon: ShieldFilled },
+  subscriptions: { icon: CreditCard, activeIcon: CreditCardFilled },
+  account: { icon: KeyRound, activeIcon: KeyRoundFilled },
+  feedback: { icon: MessageSquare, activeIcon: MessageSquareFilled },
 };

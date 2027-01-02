@@ -99,7 +99,7 @@ export function ResponsiveModal({
           trailing={headerAction}
         />
         {subtitle ? (
-          <p className="-mt-2 truncate px-4 pb-2 text-center text-[13px] text-kallo-text-muted">
+          <p className="-mt-2 truncate px-4 pb-2 text-center text-detail text-kallo-text-muted">
             {subtitle}
           </p>
         ) : null}

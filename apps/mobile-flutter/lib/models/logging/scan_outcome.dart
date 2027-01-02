@@ -1,11 +1,5 @@
 /// What the scan sheet came back with.
 ///
-/// The sheet has two jobs now, and the caller decides which it opened it for.
-/// From the mode chooser it LOGS: scan, pick an amount, save, one toast. From
-/// the composer's own scan icon it PICKS: the product comes back as a
-/// reference the sentence being typed can hold, exactly as a `/` relog pick
-/// does, and nothing is written until that sentence is sent.
-///
 /// The nutrition-LABEL branch always logs, even in pick mode: a photographed
 /// table is not a product the server can re-resolve, so there is no reference
 /// to hand back.

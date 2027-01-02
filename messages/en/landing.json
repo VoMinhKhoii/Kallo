@@ -194,6 +194,7 @@
       "macros": "Macros tracking",
       "micros": "Micros breakdown (7d/30d/90d)",
       "textLogging": "Describe a meal in your own words",
+      "voiceLogging": "Describe a meal by voice",
       "visualEdit": "Visual edit",
       "relog": "Relog a previous meal",
       "cheatMeal": "Cheat meal mode",

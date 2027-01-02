@@ -78,6 +78,35 @@ function Harness({
 }
 
 describe('the phone manual-log sheets', () => {
+  it('lets the input method handle Escape in both the name and ingredient fields', async () => {
+    render(<Harness onSave={vi.fn()} />);
+    click(screen.getByRole('button', { name: 'sheetTitle' }));
+    const name = await screen.findByRole('textbox', { name: 'mealName' });
+    type(name, 'Bữa trưa');
+    fireEvent.keyDown(name, { key: 'Escape', isComposing: true });
+    expect(name.closest('[role="dialog"]')).toHaveAttribute(
+      'data-state',
+      'open'
+    );
+    expect(name).toHaveValue('Bữa trưa');
+
+    click(screen.getByRole('button', { name: 'addIngredient' }));
+    const search = await screen.findByRole('searchbox');
+    type(search, 'Ức gà');
+    fireEvent.keyDown(search, { key: 'Escape', keyCode: 229 });
+    expect(search.closest('[role="dialog"]')).toHaveAttribute(
+      'data-state',
+      'open'
+    );
+    expect(search).toHaveValue('Ức gà');
+    fireEvent.keyDown(search, { key: 'Escape' });
+    expect(search.closest('[role="dialog"]')).not.toHaveAttribute(
+      'data-state',
+      'open'
+    );
+    expect(name).toHaveValue('Bữa trưa');
+  });
+
   it('adds, weighs, edits, names and saves a meal', async () => {
     const onSave = vi.fn(async () => {});
     render(<Harness onSave={onSave} />);
@@ -116,6 +145,11 @@ describe('the phone manual-log sheets', () => {
     expect(
       screen.getByRole('slider', { name: 'amountSlider' })
     ).toHaveAttribute('aria-valuenow', '150');
+    expect(
+      screen
+        .getByRole('slider', { name: 'amountSlider' })
+        .closest('[data-vaul-no-drag]')
+    ).not.toBeNull();
 
     // + twice: 170 g is past the cut's ±10%, so the claim reads custom.
     click(screen.getByRole('button', { name: 'increase' }));

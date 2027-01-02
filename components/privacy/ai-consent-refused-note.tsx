@@ -6,7 +6,7 @@ export function AiConsentRefusedNote({ onReview }: { onReview: () => void }) {
   const t = useTranslations('common.aiConsent');
 
   return (
-    <div className="mb-3 flex flex-col items-start gap-1 font-sans-display text-[13px] leading-5">
+    <div className="mb-3 flex flex-col items-start gap-1 font-sans-display text-detail leading-5">
       <p role="alert" className="text-kallo-error">
         {t('refusedNote')}
       </p>

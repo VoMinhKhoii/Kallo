@@ -1,15 +1,17 @@
 import 'package:easy_localization/easy_localization.dart';
-import 'package:flutter/cupertino.dart' show CupertinoPage;
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kallo_icons/kallo_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
+import 'package:kallo_mobile/shared/widgets/list/list_row.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
+import 'package:kallo_mobile/shell/nav/over_shell/log_page.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_bottom.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_surface.dart';
 import 'package:kallo_mobile/shell/nav/pill_nav_veil.dart';
@@ -18,9 +20,6 @@ import 'package:kallo_mobile/shell/tab_scaffold.dart';
 
 import '../l10n_test_loader.dart';
 
-/// The pill-nav shell (native pass, 2026-08-31): tab switches preserve
-/// branch state, the Log item PUSHES the feed full-screen over the shell,
-/// and the "+" opens the Add sheet.
 class _CounterPage extends StatefulWidget {
   const _CounterPage({super.key, required this.label});
 
@@ -71,9 +70,7 @@ GoRouter _router() => GoRouter(
     GoRoute(
       path: '/logging',
       pageBuilder:
-          (_, __) => const CupertinoPage<void>(
-            child: Scaffold(body: Text('logging-page')),
-          ),
+          (_, __) => LogPage(child: const Scaffold(body: Text('logging-page'))),
     ),
     StatefulShellRoute.indexedStack(
       builder: (_, __, shell) => TabScaffold(navigationShell: shell),
@@ -308,6 +305,8 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('logging-page'), findsOneWidget);
+    final pencil = find.byIcon(FilledIcons.pencilLine, skipOffstage: false);
+    expect(pencil, findsOneWidget);
     // Full-screen push: the shell (and its bar) sits covered beneath the
     // route — offstage, not on the logging screen.
     expect(find.byType(PillNavBottom), findsNothing);
@@ -316,6 +315,8 @@ void main() {
     // calls maybePop; the stub page has no chrome, so pop via the router).
     GoRouter.of(tester.element(find.text('logging-page'))).pop();
     await tester.pumpAndSettle();
+    expect(pencil, findsNothing);
+    expect(find.byIcon(LucideIcons.pencilLine300), findsOneWidget);
     expect(find.text('dash:0'), findsOneWidget);
     expect(find.byType(PillNavBottom), findsOneWidget);
   });
@@ -383,13 +384,7 @@ void main() {
     );
   });
 
-  testWidgets('the active tab weighs its glyph up to the 400 family', (
-    tester,
-  ) async {
-    // Selection used to be colour-only (kInk vs kInkMuted), which at 24pt on
-    // a white capsule is not enough to find your place at a glance. The
-    // active tab swaps to Lucide's 2.0-stroke family over the same codepoint;
-    // everything else in the app — these idle tabs included — stays on 300.
+  testWidgets('only the current tab uses its filled companion', (tester) async {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
@@ -403,26 +398,31 @@ void main() {
             )
             .icon!;
 
-    expect(glyph('Today'), LucideIcons.house400);
+    expect(glyph('Today'), FilledIcons.house);
     expect(glyph('Nutrition'), LucideIcons.apple300);
     expect(glyph('Circle'), LucideIcons.users300);
-    // Log pushes full-screen and is never "active" — it has no 400 form.
     expect(glyph('Log'), LucideIcons.pencilLine300);
 
     await tester.tap(find.bySemanticsLabel('Nutrition'));
     await tester.pumpAndSettle();
-    expect(glyph('Nutrition'), LucideIcons.apple400);
+    expect(glyph('Nutrition'), FilledIcons.apple);
     expect(glyph('Today'), LucideIcons.house300);
+    await tester.tap(find.bySemanticsLabel('Circle'));
+    await tester.pumpAndSettle();
+    expect(glyph('Circle'), FilledIcons.users);
+    expect(glyph('Nutrition'), LucideIcons.apple300);
   });
 
-  testWidgets('center "+" opens the Add sheet', (tester) async {
+  testWidgets('center "+" opens the Add menu', (tester) async {
     await tester.pumpWidget(_app());
     await tester.pumpAndSettle();
 
     await tester.tap(find.bySemanticsLabel('Add'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Log a meal'), findsOneWidget);
-    expect(find.text('Log weight'), findsOneWidget);
+    IconData? icon(String label) =>
+        tester.widget<ListRow>(find.widgetWithText(ListRow, label)).icon;
+    expect(icon('Log a meal'), LucideIcons.pencilLine300);
+    expect(icon('Log weight'), LucideIcons.gauge300);
   });
 }

@@ -1,6 +1,7 @@
 'use client';
 
-import { ArrowUp, Loader2 } from 'lucide-react';
+import { ArrowUpFilled } from '@kallo/icons';
+import { Loader2 } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useId, useLayoutEffect, useRef } from 'react';
 import { labelFor } from '@/components/groups/invite/profile-identity';
@@ -18,7 +19,7 @@ import {
 } from '@/lib/domain/social/shares/reply-draft';
 
 const FIELD_TEXT =
-  'col-start-1 row-start-1 whitespace-pre-wrap break-words font-sans-display text-[0.9375rem] leading-5 pointer-coarse:text-base';
+  'col-start-1 row-start-1 whitespace-pre-wrap break-words font-sans-display text-body leading-5 pointer-coarse:text-base';
 
 function enterInsertsNewline() {
   return window.matchMedia?.('(pointer: coarse)').matches ?? false;
@@ -150,7 +151,7 @@ export function ReplyComposer({
             {reply.pending ? (
               <Loader2 className="size-icon-primary animate-spin" />
             ) : (
-              <ArrowUp className="size-icon-primary" />
+              <ArrowUpFilled className="size-icon-primary" />
             )}
           </button>
         </span>

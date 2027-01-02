@@ -184,9 +184,20 @@ environments. `premium_settings` and `premium_grant_audit` are server-only
 
 `BILLING_ENFORCEMENT_ENABLED` (default `false`) gates whether the server
 actually blocks. Gating is always *computed*; it is only *enforced* when the
-flag is on. Every gate reads the flag **first**, before any entitlement or
+flag is on. Standard gates read the flag **first**, before any entitlement or
 profile query, so a flag-off deployment costs nothing at the chokepoints and
 cannot lock anyone out through a database failure.
+
+Voice input shares the `ai_analysis` gate, so any Premium opens it, free days
+included. `GET` and `POST /api/v1/logging/voice` refuse a Free account with 402
+before any audio is captured or processed.
+The microphone shows for everyone. A tap from a Free account opens the paywall
+before any permission prompt, also when the server is the one to refuse because
+the plan hadn't loaded. On the web, a Free account starts in Manual mode, so the
+microphone shows there too. If Premium ends mid-recording, the user stays in the
+composer with their draft and a **View plans** button.
+`DELETE` remains available after downgrade or AI consent withdrawal. See
+[Meal dictation](VOICE.md).
 
 The shared helpers live in `lib/domain/billing/feature-gate.ts`:
 `assertFeatureAccess` throws the locked error, `checkFeatureGate` returns the
@@ -209,12 +220,13 @@ purchase through `usePaywallPurchase`, and swaps the cards for
 buttons open sign-up. The session and `?from=` are request reads streamed in
 behind `<Suspense>`, so the page shell stays prerendered.
 
-A locked entry point is marked before the tap, only when `locked(feature)` is
-true (enforcement on and the feature not allowed): a soft blue "Premium" chip
-(`components/billing/premium-chip.tsx`) at the right end of an option row, or
-`PremiumDot` (`premium-dot.tsx`) on an icon-only button. Colours are the
-`--kallo-premium-*` tokens; the locked option itself is never dimmed, and
-tapping it goes to `/pricing`. A free user's composer also starts on Manual
+Only the composer's mode choice marks a locked option before the tap: a soft
+blue "Premium" chip (`components/billing/premium-chip.tsx`) at the right end of
+the row, shown when `locked(feature)` is true (enforcement on and the feature
+not allowed). Colours are the `--kallo-premium-*` tokens, and the locked option
+is never dimmed. Every other locked action carries no chip, dot or padlock. Tapping
+any locked action goes to `/pricing` on web and to the paywall in the app. A
+free user's composer also starts on Manual
 rather than Instant (`hooks/meals/feed/use-logging-mode.ts`) until they pick
 a mode themselves.
 
@@ -227,17 +239,18 @@ entitled" from "nothing is being enforced yet" without guessing from env.
 | Feature key | What it gates | Server chokepoints |
 |---|---|---|
 | `ai_analysis` | Text meal analysis, including fresh cheat-meal estimates and natural-language refinement | `POST /api/analyze-meal` |
+| `ai_analysis` | Dictating a meal | `GET` and `POST /api/v1/logging/voice` |
 | `label_scan` | Nutrition-label OCR scan and the log that follows it | `scanNutritionLabelAction`, `stageOcrMealAction` (`lib/actions/logging/nutrition-ocr.ts`); `POST /api/v1/nutrition-label/scan`, `POST /api/v1/nutrition-label/log` |
 | `micronutrients` | Viewing any nutrient beyond calories/protein/carbohydrate/fat, including fiber and sodium; computation and storage remain complete for every user | `getNutritionOverview` (`stripMicronutrients`, flagged `micronutrientsLocked`); `POST /api/v1/nutrition/candidates`; barcode search (`searchBarcodeProductForViewer`); persisted-meal readers and mutations via `scopeMealResponseForViewer` in `lib/actions/meals/viewer-scope/viewer-scope.ts` (inventory below) |
 | `relog` | Duplicate / log-again, and relog from the slash picker | `duplicateMealAction`, `stageRelogAnalysisAction`, `relogMealItemsAction` (reading the relog candidates stays open; a scan-only submit through `stageRelogAnalysisAction` is NOT gated — barcode carries no key) |
-| `cheat_meal` | Cheat repeat and cheat confirm | `stageCheatRepeatAction`; `assertCheatConfirmAllowed` in `lib/actions/meals/cheat/confirm.ts`, called from `confirmAndSaveMealAction` (reading cheat occasions stays open) |
+| `cheat_meal` | Cheat repeat and cheat confirm | `stageCheatRepeatAction`; `assertCheatConfirmAllowed` in `lib/actions/meals/cheat/confirm.ts`, called from `confirmPendingMealAction` for web and through `confirmAndSaveMealAction` for the API (reading cheat occasions stays open) |
 | `copy_split` | Sending a copy/split offer, and "log this too" from the wall | `shareMealWithFriendsAction`, `logSharedMealAction` |
 | `unlimited_circle` | Creating a group, posting group messages, adding members — plus the free-tier circle caps | `createChatGroup`, `sendChatGroupMessage`, `addChatGroupMembers`, `acceptInvite`; quota helpers in `lib/domain/social/quota/circle-quota.ts` |
 
 Notes the table cannot hold:
 
 - **Persisted meals are scoped only on return.** `loadMealsByDate`,
-  `loadLoggingDay`, `saveManualMealAction`, `confirmAndSaveMealAction`,
+  `loadLoggingDay`, `saveManualMealAction`, `confirmPendingMealAction`,
   `updateMealAction`, `duplicateMealAction`, `relogMealItemsAction`,
   `logSharedMealAction`, `acceptMealShareInviteAction`, and
   `shareMealWithFriendsAction` resolve the viewer's micronutrient gate once,

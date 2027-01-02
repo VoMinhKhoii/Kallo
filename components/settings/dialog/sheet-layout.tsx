@@ -53,7 +53,7 @@ export function SheetLayout({
           <button
             type="button"
             onClick={() => onShow(null)}
-            className="flex h-10 items-center gap-0.5 rounded-lg pr-3 pl-1 text-[16px] text-kallo-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent"
+            className="flex h-10 items-center gap-0.5 rounded-lg pr-3 pl-1 text-base text-kallo-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent"
           >
             <ChevronLeft className="size-icon-primary" aria-hidden="true" />
             {t('title')}

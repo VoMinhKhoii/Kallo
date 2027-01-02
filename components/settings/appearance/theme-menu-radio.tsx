@@ -6,7 +6,7 @@ import { DropdownMenu as DropdownMenuPrimitive } from 'radix-ui';
 import { useThemeChoice } from '@/hooks/theme/use-theme-choice';
 import { isThemeChoice, THEME_CHOICES } from '@/lib/core/theme/themes';
 import { cn } from '@/lib/core/ui/cn';
-import { THEME_ICONS } from './theme-icons';
+import { themeIcon } from './theme-icons';
 import { SEGMENT, SEGMENT_ON, SEGMENT_TRACK } from './theme-segments';
 
 /**
@@ -21,7 +21,7 @@ export function ThemeMenuRadio() {
 
   return (
     <div className="px-2 pt-1.5 pb-2">
-      <span className="flex items-center gap-2.5 pb-2 text-[14px] text-kallo-text">
+      <span className="flex items-center gap-2.5 pb-2 text-sm text-kallo-text">
         <SunMoon className="size-icon-inline shrink-0 text-kallo-text-muted" />
         {t('label')}
       </span>
@@ -33,7 +33,7 @@ export function ThemeMenuRadio() {
         className={SEGMENT_TRACK}
       >
         {THEME_CHOICES.map((option) => {
-          const Icon = THEME_ICONS[option];
+          const Icon = themeIcon(option, theme);
           return (
             <DropdownMenuPrimitive.RadioItem
               key={option}

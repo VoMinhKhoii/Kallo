@@ -22,6 +22,7 @@ class ListRow extends StatefulWidget {
   const ListRow({
     super.key,
     this.icon,
+    this.activeIcon,
     this.leading,
     this.label,
     this.labelTrailing,
@@ -40,6 +41,7 @@ class ListRow extends StatefulWidget {
 
   /// Lucide glyph for the leading 24pt slot — ink (red on a [danger] row).
   final IconData? icon;
+  final IconData? activeIcon;
 
   /// Custom leading widget (an avatar, a brand mark) instead of [icon].
   final Widget? leading;
@@ -114,7 +116,9 @@ class _ListRowState extends State<ListRow> {
                     child:
                         widget.leading ??
                         Icon(
-                          widget.icon,
+                          widget.selected
+                              ? widget.activeIcon ?? widget.icon
+                              : widget.icon,
                           size: KalloIcons.size,
                           color: inkColor,
                         ),

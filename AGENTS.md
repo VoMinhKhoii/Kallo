@@ -22,7 +22,7 @@ These rules take precedence over an agent's defaults. The file holds only what t
 - The repo is public. Commit no keys and no real person's data, and refer to a secret only by its variable name, in chat too.
 - Never hand-edit dependencies in `package.json` (`bun add <package>`) or `components/ui/` (`bunx shadcn@latest add <component>`).
 - No data fetching in `useEffect`: TanStack Query on the client, Server Actions on the server.
-- No emoji. Icons come from `lucide-react`, and illustrations only through `components/shared/surface-state/`.
+- No emoji. Use `lucide-react` for outlines and `@kallo/icons` for [filled Lucide icons](docs/FILLED_ICONS.md). Illustrations come only through `components/shared/surface-state/`.
 - The checkout and the stash are shared with other sessions. Stage explicit paths, and never use `git add -A`, `git stash`, `git reset --hard`, `git clean` or `--no-verify`. `.claude/settings.json` blocks most of these; when a command is blocked, do not try another spelling. To discard work, commit what you keep and use `git reset --keep`, or delete files by path.
 
 ## 2. Workflow

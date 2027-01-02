@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kallo_icons/kallo_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/features/onboarding/data/profile_row.dart';
@@ -13,11 +14,11 @@ import 'package:kallo_mobile/features/circle/widgets/feed/feed_day_group.dart';
 import 'package:kallo_mobile/features/circle/logic/circle_spacing.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/feed_entry.dart';
 import 'package:kallo_mobile/features/circle/widgets/replies/reply_row.dart';
-import 'package:kallo_mobile/shared/widgets/icons/filled_heart.dart';
 import 'package:kallo_mobile/shared/widgets/nutrition/composition_bar.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/thread_feed.dart';
 import 'package:kallo_mobile/models/social/circle.dart';
 import 'package:kallo_mobile/theme/calm_tokens.dart';
+import 'package:kallo_mobile/theme/kallo_colors.dart';
 import 'package:kallo_mobile/theme/kallo_theme.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/feed_rhythm.dart';
 
@@ -195,10 +196,7 @@ void main() {
     await tester.tap(find.byIcon(LucideIcons.heart300));
     await tester.pump();
     expect(find.text('3'), findsOneWidget);
-    // The hearted state is a whole different WIDGET, not a fill on the same
-    // Icon: Lucide is a font here and carries no FILL axis, so the old
-    // `Icon.fill == 1` assertion passed while the phone drew an outline.
-    expect(find.byType(FilledHeart), findsOneWidget);
+    expect(find.byIcon(FilledIcons.heart), findsOneWidget);
     expect(find.byIcon(LucideIcons.heart300), findsNothing);
     response.complete({'reacted': true, 'count': 4});
     await tester.pumpAndSettle();
@@ -224,7 +222,7 @@ void main() {
     expect(find.text('2'), findsOneWidget);
     // Back to the outline glyph, with no filled heart left behind.
     expect(find.byIcon(LucideIcons.heart300), findsOneWidget);
-    expect(find.byType(FilledHeart), findsNothing);
+    expect(find.byIcon(FilledIcons.heart), findsNothing);
   });
 
   testWidgets('a hearted post draws the filled heart, an unhearted one the '
@@ -233,12 +231,15 @@ void main() {
       tester,
       post(entry(reactions: const ShareReactions(mine: true, count: 3))),
     );
-    expect(find.byType(FilledHeart), findsOneWidget);
+    expect(find.byIcon(FilledIcons.heart), findsOneWidget);
     expect(find.byIcon(LucideIcons.heart300), findsNothing);
 
+    final filled = tester.widget<Icon>(find.byIcon(FilledIcons.heart));
+    expect(filled.size, KalloIcons.optical(LucideIcons.heart300));
+    expect(filled.color, KalloColors.danger);
     await pump(tester, post(entry(reactions: const ShareReactions(count: 3))));
     expect(find.byIcon(LucideIcons.heart300), findsOneWidget);
-    expect(find.byType(FilledHeart), findsNothing);
+    expect(find.byIcon(FilledIcons.heart), findsNothing);
   });
 
   testWidgets('the reply glyph carries the reply count', (tester) async {
@@ -393,7 +394,7 @@ void main() {
     final count = tester.widgetList(buttons).length;
     Finder inkIn(int i, Finder ink) =>
         find.descendant(of: buttons.at(i), matching: ink);
-    final glyph = find.byWidgetPredicate((w) => w is Icon || w is FilledHeart);
+    final glyph = find.byType(Icon);
     final text = find.byType(Text);
     return [
       for (var i = 1; i < count; i++)
@@ -464,7 +465,7 @@ void main() {
     await tester.tap(find.byIcon(LucideIcons.heart300));
     await tester.pump();
     // Hearted, and at full strength while the request is still open.
-    expect(find.byType(FilledHeart), findsOneWidget);
+    expect(find.byIcon(FilledIcons.heart), findsOneWidget);
     expect(heartOpacity(), 1);
 
     response.complete({'reacted': true, 'count': 3});

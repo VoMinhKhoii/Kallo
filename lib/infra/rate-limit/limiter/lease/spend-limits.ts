@@ -13,6 +13,7 @@ export const aiSpendEstimatesUsd = {
   meal: 0.03,
   /** Nutrition-label OCR, web action and REST route alike. */
   labelOcr: 0.02,
+  voice: 0.005,
 } as const;
 
 export type AiSpendKind = keyof typeof aiSpendEstimatesUsd;

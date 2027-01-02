@@ -1,47 +1,56 @@
 'use client';
 
-import { ArrowUp, Square } from 'lucide-react';
+import { ArrowUpFilled, SquareFilled } from '@kallo/icons';
 import { useTranslations } from 'next-intl';
+import { cn } from '@/lib/core/ui/cn';
+import { ComposerRoundButton } from './composer-round-button';
 
 interface ComposerSendButtonProps {
+  visible?: boolean;
   /** An analysis is in flight and cancellable — the send affordance becomes a
    *  stop button rather than a disabled send. */
   showStop: boolean;
   canSubmit: boolean;
+  sendLabel?: string;
   onSubmit: () => void;
   onCancel?: () => void;
 }
 
 export function ComposerSendButton({
+  visible = true,
   showStop,
   canSubmit,
+  sendLabel,
   onSubmit,
   onCancel,
 }: ComposerSendButtonProps) {
   const t = useTranslations('logging');
-
-  if (showStop) {
-    return (
-      <button
-        type="button"
-        onClick={onCancel}
-        className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-kallo-btn text-kallo-btn-ink transition-all duration-200 hover:bg-kallo-btn-hover active:scale-95"
-        aria-label={t('stopAnalyzing')}
-      >
-        <Square className="size-icon-small fill-current" />
-      </button>
-    );
-  }
+  const enabled = showStop || canSubmit;
 
   return (
-    <button
-      type="button"
-      onClick={onSubmit}
-      disabled={!canSubmit}
-      className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-kallo-btn text-kallo-btn-ink transition-all duration-200 hover:bg-kallo-btn-hover active:scale-95 disabled:opacity-30"
-      aria-label={t('submit')}
+    <ComposerRoundButton
+      inert={!visible}
+      onPointerDown={(event) => {
+        if (!enabled) event.preventDefault();
+      }}
+      onClick={showStop ? onCancel : onSubmit}
+      disabled={!enabled}
+      className={cn(
+        'absolute right-0',
+        visible
+          ? 'pointer-events-auto'
+          : 'pointer-events-none scale-60 opacity-0',
+        enabled
+          ? 'bg-kallo-btn text-kallo-btn-ink enabled:hover:bg-kallo-btn-hover'
+          : 'text-kallo-text-muted'
+      )}
+      aria-label={showStop ? t('stopAnalyzing') : (sendLabel ?? t('submit'))}
     >
-      <ArrowUp className="size-icon-primary" />
-    </button>
+      {showStop ? (
+        <SquareFilled className="size-icon-small" />
+      ) : (
+        <ArrowUpFilled className="size-icon-primary" />
+      )}
+    </ComposerRoundButton>
   );
 }

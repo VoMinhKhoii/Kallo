@@ -32,7 +32,7 @@ export function CountrySelect({
         onClick={() => setIsOpen(!isOpen)}
         aria-expanded={isOpen}
         className={cn(
-          'flex h-9 w-full items-center justify-between gap-2 rounded-lg border pl-3 text-left text-[14px] transition-colors focus-visible:border-kallo-accent focus-visible:outline-none',
+          'flex h-9 w-full items-center justify-between gap-2 rounded-lg border pl-3 text-left text-sm transition-colors focus-visible:border-kallo-accent focus-visible:outline-none',
           value ? 'pr-10' : 'pr-3',
           isOpen
             ? 'border-kallo-accent bg-card'
@@ -74,12 +74,12 @@ export function CountrySelect({
               onChange={(e) => setSearch(e.target.value)}
               aria-label={tRegional('searchCountryLabel')}
               placeholder={tOrigin('searchCountry')}
-              className="w-full rounded-lg bg-kallo-track px-3 py-2 text-[13px] outline-none placeholder:text-kallo-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent/30"
+              className="w-full rounded-lg bg-kallo-track px-3 py-2 text-detail outline-none placeholder:text-kallo-text-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent/30"
             />
           </div>
           <div className="max-h-48 overflow-y-auto p-1">
             {filtered.length === 0 ? (
-              <div className="px-3 py-2 text-center text-[13px] text-kallo-text-muted">
+              <div className="px-3 py-2 text-center text-detail text-kallo-text-muted">
                 {tOrigin('noCountries')}
               </div>
             ) : (
@@ -94,14 +94,14 @@ export function CountrySelect({
                     setSearch('');
                   }}
                   className={cn(
-                    'flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-[13px] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent/30',
+                    'flex w-full items-center justify-between rounded-lg px-3 py-2 text-left text-detail focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent/30',
                     value === c.value
                       ? 'bg-kallo-hover font-semibold text-kallo-text'
                       : 'text-kallo-text hover:bg-kallo-track'
                   )}
                 >
                   <span>{c.value}</span>
-                  <span className="text-[11px] text-kallo-text-muted">
+                  <span className="text-label text-kallo-text-muted">
                     {c.vi}
                   </span>
                 </button>

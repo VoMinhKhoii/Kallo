@@ -14,6 +14,7 @@
 \echo '== 1. Daily spend by route and model'
 with params as (select now() - interval '30 days' as since),
 rates(model, input_rate, cached_rate, output_rate) as (values
+  ('gemini-transcribe-1', 1.25, 0, 7.50),
   ('gemini-3.1-flash-lite', 0.25, 0.025, 1.50),
   ('gemini-3.5-flash-lite', 0.30, 0.03, 2.50),
   ('gemini-3.6-flash', 0.75, 0.075, 3.75),
@@ -47,6 +48,7 @@ from priced group by 1, 2, 3 order by 1 desc, usd desc nulls first;
 \echo '== 2. Per meal analysis (grouped by request_id)'
 with params as (select now() - interval '30 days' as since),
 rates(model, input_rate, cached_rate, output_rate) as (values
+  ('gemini-transcribe-1', 1.25, 0, 7.50),
   ('gemini-3.1-flash-lite', 0.25, 0.025, 1.50),
   ('gemini-3.5-flash-lite', 0.30, 0.03, 2.50),
   ('gemini-3.6-flash', 0.75, 0.075, 3.75),

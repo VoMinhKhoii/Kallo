@@ -8,6 +8,7 @@ import {
   useState,
 } from 'react';
 import { isComposingKey } from '@/lib/core/ui/input-composition';
+import { MEAL_TEXT_MAX_LENGTH } from '@/lib/core/validation/meal';
 import {
   createEmptyRow,
   hasCompleteRow,
@@ -24,9 +25,11 @@ import {
 } from '@/lib/domain/logging/meal-input-draft';
 import type { MealInputHandle } from '@/lib/domain/logging/meal-input-handle';
 import type { InputMode } from '@/lib/domain/logging/types';
+import { track } from '@/lib/infra/telemetry/analytics/track';
 
 interface UseMealInputStateOptions {
-  userId: string;
+  draftOwner?: string;
+  initialText?: string;
   selectedDate?: string;
   /** Manual mode swaps the textarea for ingredient rows, so `clear()` and the
    *  rows draft only act while it is on. */
@@ -44,7 +47,8 @@ interface UseMealInputStateOptions {
 export function useMealInputState(
   ref: React.ForwardedRef<MealInputHandle>,
   {
-    userId,
+    draftOwner: userId,
+    initialText,
     selectedDate,
     isManual,
     disabled,
@@ -56,11 +60,14 @@ export function useMealInputState(
   }: UseMealInputStateOptions
 ) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const voiceDraft = useRef(false);
   const manualSearchRef = useRef<HTMLInputElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>(null);
-  const [text, setText] = useState(() => readDraft(userId, selectedDate));
+  const [text, setText] = useState(() =>
+    userId ? readDraft(userId, selectedDate) : (initialText ?? '')
+  );
   const [manualRows, setManualRows] = useState<ManualMealRow[]>(() =>
-    readManualRowsDraft(userId)
+    userId ? readManualRowsDraft(userId) : [createEmptyRow(crypto.randomUUID())]
   );
   const manualRowsRef = useRef(manualRows);
   manualRowsRef.current = manualRows;
@@ -74,6 +81,7 @@ export function useMealInputState(
 
   const updateText = useCallback(
     (text: string, caret?: number) => {
+      voiceDraft.current = false;
       const el = textareaRef.current;
       if (el) {
         el.value = text;
@@ -81,7 +89,7 @@ export function useMealInputState(
         autoResize(el);
       }
       setText(text);
-      writeDraft(text, userId, selectedDate);
+      if (userId) writeDraft(text, userId, selectedDate);
       if (debounceRef.current) clearTimeout(debounceRef.current);
       debounceRef.current = null;
     },
@@ -98,7 +106,7 @@ export function useMealInputState(
         if (isManual) {
           setManualRows([createEmptyRow(crypto.randomUUID())]);
           setManualName('');
-          writeManualRowsDraft([], userId);
+          if (userId) writeManualRowsDraft([], userId);
         } else {
           updateText('');
         }
@@ -114,6 +122,7 @@ export function useMealInputState(
   useEffect(() => {
     const el = isManual ? null : textareaRef.current;
     if (el) autoResize(el);
+    if (!userId) return;
 
     const flushText = () => {
       if (!el || !debounceRef.current) return;
@@ -136,24 +145,41 @@ export function useMealInputState(
 
   // Persist manual rows draft on change.
   useEffect(() => {
-    if (!isManual) return;
+    if (!userId || !isManual) return;
     const timer = setTimeout(() => {
       writeManualRowsDraft(manualRows, userId);
     }, DRAFT_DEBOUNCE_MS);
     return () => clearTimeout(timer);
   }, [isManual, manualRows, userId]);
 
+  const insertVoiceText = (words: string, edited: boolean) => {
+    const el = textareaRef.current;
+    if (!el || disabled || isManual) return false;
+    const sentence = el.value.trimEnd();
+    const next = sentence ? sentence + ' ' + words : words;
+    if (next.trim().length > MEAL_TEXT_MAX_LENGTH) return false;
+    updateText(next, next.length);
+    voiceDraft.current = !edited;
+    onTextareaSync?.();
+    return true;
+  };
+
   const handleChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const el = e.currentTarget;
+    if (voiceDraft.current) {
+      voiceDraft.current = false;
+      track('voice_meal', { stage: 'edited' });
+    }
     autoResize(el);
     setText(el.value);
+    onTextareaSync?.();
+    if (!userId) return;
 
     if (debounceRef.current) clearTimeout(debounceRef.current);
     debounceRef.current = setTimeout(() => {
       debounceRef.current = null;
       writeDraft(el.value, userId, selectedDate);
     }, DRAFT_DEBOUNCE_MS);
-    onTextareaSync?.();
   };
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
@@ -220,6 +246,7 @@ export function useMealInputState(
     manualName,
     setManualName,
     canSubmit,
+    insertVoiceText,
     handleChange,
     handleKeyDown,
     handleRowChange,

@@ -1,5 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/cupertino.dart';
+import 'package:kallo_icons/kallo_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../shared/logic/legal_links.dart';
@@ -14,7 +15,7 @@ import '../widgets/chrome/settings_navigator.dart';
 /// It is NOT a row: the settings root prints it centred under the last card,
 /// where a build number belongs. As a row it spent a full 56pt and an icon on
 /// a value nobody navigates to.
-const String kAppVersion = '1.0.8';
+const String kAppVersion = '1.0.9';
 
 /// The About group on the settings root: feedback and the legal pages.
 /// Extracted from `settings_screen.dart` to keep that file within its size
@@ -42,6 +43,7 @@ class AboutSection extends StatelessWidget {
       children: [
         ListRow(
           icon: LucideIcons.messageSquare300,
+          activeIcon: FilledIcons.messageSquare,
           selected: SettingsNavigator.selectedOf(context) == FeedbackScreen,
           label: tr('settings.feedback.rowLabel'),
           showChevron: true,

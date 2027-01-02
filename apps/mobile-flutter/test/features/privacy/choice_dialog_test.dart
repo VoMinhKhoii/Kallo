@@ -104,14 +104,10 @@ void main() {
   setUpAll(loadAppFonts);
 
   const cases = [
-    (
-      Locale('en'),
-      'Estimate calories with AI?',
-      'Auto-share meals with your circle?',
-    ),
+    (Locale('en'), 'Use AI for meals?', 'Auto-share meals with your circle?'),
     (
       Locale('vi'),
-      'Ước tính calo bằng AI?',
+      'Dùng AI cho bữa ăn?',
       'Tự động chia sẻ bữa ăn với vòng kết nối?',
     ),
   ];

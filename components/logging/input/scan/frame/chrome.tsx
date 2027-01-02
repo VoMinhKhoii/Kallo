@@ -55,7 +55,7 @@ export function ScanHeader({
           onClose={onClose}
         />
         {subtitle && (
-          <p className="-mt-2 px-4 pb-1 text-center text-[13px] text-kallo-text-muted">
+          <p className="-mt-2 px-4 pb-1 text-center text-detail text-kallo-text-muted">
             {subtitle}
           </p>
         )}

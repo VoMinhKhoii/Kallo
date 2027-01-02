@@ -1,5 +1,6 @@
 'use client';
 
+import { BugFilled, LightbulbFilled, SproutFilled } from '@kallo/icons';
 import {
   Bug,
   ImageIcon,
@@ -23,10 +24,10 @@ import {
 
 type FeedbackType = (typeof FEEDBACK_TYPES)[number];
 
-const TYPE_ICONS: Record<FeedbackType, typeof Bug> = {
-  bug: Bug,
-  ingredient: Sprout,
-  idea: Lightbulb,
+const TYPE_ICONS = {
+  bug: { icon: Bug, activeIcon: BugFilled },
+  ingredient: { icon: Sprout, activeIcon: SproutFilled },
+  idea: { icon: Lightbulb, activeIcon: LightbulbFilled },
 };
 
 type FeedbackFormProps = Pick<
@@ -70,13 +71,13 @@ export function FeedbackForm({
     <div className="flex flex-col gap-4 sm:gap-5">
       {/* Type */}
       <div>
-        <p className="text-[14px] text-kallo-text">{t('typeLabel')}</p>
+        <p className="text-sm text-kallo-text">{t('typeLabel')}</p>
         <div className="mt-2" inert={pending}>
           <OptionStrip
             options={FEEDBACK_TYPES.map((option) => ({
               value: option,
               label: t(`types.${option}`),
-              icon: TYPE_ICONS[option],
+              ...TYPE_ICONS[option],
             }))}
             value={type}
             onChange={(next) => setType(next as FeedbackType)}
@@ -87,13 +88,10 @@ export function FeedbackForm({
       {/* Message */}
       <div>
         <div className="flex items-baseline justify-between gap-3">
-          <label
-            htmlFor="feedback-message"
-            className="text-[14px] text-kallo-text"
-          >
+          <label htmlFor="feedback-message" className="text-sm text-kallo-text">
             {t('messageLabel')}
           </label>
-          <span className="text-[12px] text-kallo-text-muted tabular-nums">
+          <span className="text-xs leading-normal text-kallo-text-muted tabular-nums">
             {message.length} / {MAX_LENGTH}
           </span>
         </div>
@@ -106,7 +104,7 @@ export function FeedbackForm({
           rows={3}
           aria-required="true"
           readOnly={pending}
-          className="mt-2 w-full resize-y rounded-lg border border-kallo-border bg-card px-3 py-2.5 text-[14px] text-kallo-text placeholder:text-kallo-text-muted focus-visible:border-kallo-accent focus-visible:outline-none"
+          className="mt-2 w-full resize-y rounded-lg border border-kallo-border bg-card px-3 py-2.5 text-sm text-kallo-text placeholder:text-kallo-text-muted focus-visible:border-kallo-accent focus-visible:outline-none"
         />
       </div>
 
@@ -129,7 +127,7 @@ export function FeedbackForm({
           className="hidden"
         />
         {file ? (
-          <div className="flex min-w-0 items-center gap-2 rounded-lg border border-kallo-border bg-card px-3 py-1.5 text-[13px] max-sm:min-h-11 max-sm:max-w-full max-sm:self-start">
+          <div className="flex min-w-0 items-center gap-2 rounded-lg border border-kallo-border bg-card px-3 py-1.5 text-detail max-sm:min-h-11 max-sm:max-w-full max-sm:self-start">
             <ImageIcon
               className="size-icon-inline shrink-0 text-kallo-text-muted"
               aria-hidden
@@ -152,7 +150,7 @@ export function FeedbackForm({
             type="button"
             onClick={() => fileInput.current?.click()}
             disabled={pending}
-            className="flex h-8 items-center gap-2 rounded-lg border border-kallo-border border-dashed bg-card px-3 text-[13px] text-kallo-text-muted transition-colors hover:border-kallo-accent/50 hover:text-kallo-text max-sm:min-h-11 max-sm:max-w-full max-sm:self-start"
+            className="flex h-8 items-center gap-2 rounded-lg border border-kallo-border border-dashed bg-card px-3 text-detail text-kallo-text-muted transition-colors hover:border-kallo-accent/50 hover:text-kallo-text max-sm:min-h-11 max-sm:max-w-full max-sm:self-start"
           >
             <ImagePlus className="size-icon-inline" aria-hidden />
             {t('addScreenshot')}

@@ -119,7 +119,7 @@ export function MealEntry({
       <MealCardContextMenu items={menuItems}>
         <div
           className={cn(
-            'relative isolate rounded-[22px] bg-card [overflow-wrap:anywhere]',
+            'relative isolate rounded-[22px] bg-card shadow-xs ring-1 ring-kallo-border/60 [overflow-wrap:anywhere]',
             confirmed ? 'p-4' : 'px-4 py-3'
           )}
         >

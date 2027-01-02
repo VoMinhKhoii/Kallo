@@ -53,7 +53,7 @@ export function AvatarField({ profile }: { profile: PublicProfile }) {
       <ProfileAvatar
         avatarUrl={profile.avatarUrl}
         label={profile.displayName?.trim() || profile.handle}
-        className="size-10 text-[15px]"
+        className="size-10 text-body"
       />
       <div className="flex flex-wrap items-center gap-2">
         <input

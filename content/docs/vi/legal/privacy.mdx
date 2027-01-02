@@ -71,6 +71,20 @@ cách chế biến, độ tin cậy khi khớp nguyên liệu, lượng cồn n�
 thanh trượt khi bạn dùng chế độ Bữa xả, và cả 28 chỉ số dinh dưỡng tính cho từng
 bữa và từng món.
 
+### Nhập bằng giọng nói
+
+Nếu dùng gói Premium, bạn có thể đọc mô tả bữa ăn. Hãy chỉ ghi giọng
+của mình. Mỗi bản ghi dài tối đa 20 giây và có thể thu cả tiếng xung quanh.
+Bản ghi ở trên thiết bị cho đến khi bạn nhấn dấu tích (**Chuyển thành chữ**).
+Khi hết giờ, micrô tự dừng và bản ghi vẫn chưa được gửi. Bạn có thể hủy hoặc
+gõ mô tả. Chúng tôi không dùng giọng nói để xác định danh tính hay tạo mẫu
+sinh trắc học.
+
+Kallo chỉ lưu bản ghi khi bạn nhấn biểu tượng thông tin và chọn **Chia sẻ
+bản ghi âm này để kiểm tra** cho từng lần ghi. Tùy chọn này mặc định tắt và
+chỉ dành cho người từ đủ 18 tuổi.
+Mục 7 hướng dẫn cách xóa mẫu.
+
 ### Ảnh nhãn dinh dưỡng
 
 Ảnh của mỗi nhãn dinh dưỡng bạn quét, lưu trong kho riêng tư và gắn với tài
@@ -130,12 +144,23 @@ Chúng tôi cũng ghi lại một số ít **sự kiện sử dụng**, ví dụ
 hay "đã mở màn hình Premium", kèm các thông tin kỹ thuật tương tự, để hiểu tính
 năng nào được dùng và người dùng hay vướng ở đâu.
 
+Khi bạn nhập bằng giọng nói, chúng tôi ghi nhận bước bạn đã thực hiện, độ dài
+bản ghi, thời gian phản hồi, việc bạn có sửa hay dùng văn bản hay không và loại
+lỗi. Sự kiện sử dụng và báo cáo lỗi không chứa bản ghi, văn bản hay nội dung
+bạn sửa.
+
 Cả hai đều không bao giờ chứa mô tả bữa ăn, số đo cơ thể, tên hay email của bạn,
 và địa chỉ trang được lược bỏ mọi phần có thể nhận diện một bữa ăn được chia sẻ,
 một nhóm hay một lời mời. Chúng tôi không ghi lại màn hình hay thao tác gõ phím
 của bạn.
 
 ## 3. Dữ liệu nào thực sự được gửi tới mô hình AI
+
+Khi bạn chọn **Chuyển thành chữ**, Kallo chỉ gửi âm thanh và thiết lập ngôn ngữ
+tới **Gemini Transcribe 1 của Google trên Vertex AI tại Hoa Kỳ**. Bạn có thể
+kiểm tra, sửa hoặc xóa nội dung trong bản nháp. Việc chuyển thành chữ chưa
+kích hoạt phân tích bữa ăn. Nếu bạn gửi bữa ăn, Kallo xử lý phần chữ đã gửi như mô tả
+bạn gõ, kể cả việc lưu bản ghi chẩn đoán nêu ở mục 7.
 
 Khi bạn nhờ phân tích một bữa ăn, mô hình AI **chỉ** nhận được:
 
@@ -179,13 +204,15 @@ Chúng tôi **không** dùng nội dung của bạn để huấn luyện mô hì
 
 ### Hỏi ý bạn trước
 
-Lần đầu bạn dùng tính năng phân tích bữa ăn bằng AI hoặc quét nhãn, Kallo sẽ hỏi
-ý bạn **trước khi gửi bất cứ thứ gì** tới mô hình. Nếu bạn đã đồng ý từ trước khi
-chính sách này nêu tên Anthropic, trang web và các bản ứng dụng đã cập nhật sẽ hỏi
-lại bạn một lần. Bạn có thể rút lại sự đồng ý bất cứ lúc nào bằng công tắc **Phân
+Lần đầu bạn phân tích bữa ăn bằng AI, nhập bằng giọng nói hoặc quét nhãn, Kallo sẽ hỏi
+ý bạn **trước khi gửi bất cứ thứ gì** tới mô hình. Nếu bạn đã đồng ý trước khi
+Kallo bổ sung thông tin về ghi âm, trang web và ứng dụng đã cập nhật sẽ hỏi lại
+bạn. Bạn vẫn quyết định có gửi từng bản ghi hay không. Bạn có thể rút lại sự
+đồng ý bất cứ lúc nào bằng công tắc **Phân
 tích bữa ăn bằng AI**, nằm trong **Cài đặt → Quyền riêng tư** trên web và **Cài đặt →
-Tùy chỉnh** trong ứng dụng. Khi đó, tính năng phân tích bằng AI và quét nhãn sẽ
-ngừng, và tìm nguyên liệu không gửi gì tới Google nữa. Ghi thủ công vẫn dùng bình
+Tùy chỉnh** trong ứng dụng. Khi đó, Kallo ngừng nhập bằng giọng nói,
+phân tích bằng AI và quét nhãn, đồng thời xóa mẫu ghi âm bạn đã chia sẻ.
+Tìm nguyên liệu cũng không gửi gì tới Google nữa. Ghi thủ công vẫn dùng bình
 thường, với tìm nguyên liệu chuyển sang so khớp chữ, và quét mã vạch cũng vậy.
 
 ### Công ty nào vận hành mô hình
@@ -199,6 +226,7 @@ Kallo dùng mô hình của **Anthropic** (Claude) và **Google** (Gemini).
   hình Gemini trên Google Cloud để chấm xem nội dung đó có nói về đồ ăn thức uống
   không và có tìm cách điều khiển AI không. Nếu mô hình đó không trả lời được,
   Claude sẽ kiểm tra thay. Nội dung không đạt sẽ không được thêm vào bữa ăn của bạn.
+- **Bản ghi âm** chỉ được gửi tới Google để chuyển thành chữ.
 - **Ảnh bạn quét** được gửi tới Anthropic hoặc Google.
 - **Tên nguyên liệu** Kallo nhận ra trong bữa ăn, và chữ bạn gõ khi tìm nguyên
   liệu, được gửi tới mô hình nhúng của Google để tìm thực phẩm khớp.
@@ -230,7 +258,10 @@ Claude trên Google Cloud cũng chạy trên dịch vụ này.
 Theo điều khoản Google Cloud, nội dung gửi lên và kết quả trả về **không được
 dùng để huấn luyện hay tinh chỉnh mô hình của Google**.
 
-Có hai ngoại lệ khi Gemini xử lý yêu cầu:
+Theo [điều khoản dịch vụ đám mây](https://docs.cloud.google.com/gemini/platform/resources/zero-data-retention),
+Google có thể lưu tạm dữ liệu, kể cả âm thanh, để phát hiện hành vi lạm dụng.
+Điều này vẫn có thể xảy ra khi bạn không chia sẻ mẫu với Kallo. Khi phân tích
+bữa ăn, Google có thể lưu dữ liệu trong hai trường hợp dưới đây.
 
 - **Lưu tạm tối đa 24 giờ.** Google giữ tạm nội dung đầu vào để những yêu cầu kế
   tiếp chạy nhanh hơn. Bản lưu tạm nằm tại trung tâm dữ liệu đã xử lý yêu cầu
@@ -240,14 +271,13 @@ Có hai ngoại lệ khi Gemini xử lý yêu cầu:
   chính sách hay không. Dữ liệu này vẫn **không** được dùng để huấn luyện mô
   hình.
 
-Kallo gọi Gemini và Claude qua **điểm cuối toàn cầu** của Vertex AI, nên một yêu
+Khi phân tích bữa ăn, Kallo dùng **điểm cuối toàn cầu** của Vertex AI, nên một yêu
 cầu có thể được xử lý ở bất kỳ vùng nào Google đang vận hành. Tên nguyên liệu được
 gửi tới vùng Singapore của Google. Nói cách khác, những dữ liệu nêu ở trên, và chỉ
 những dữ liệu đó, có thể rời khỏi Việt Nam trong lúc được xử lý. Mục 9 nói kỹ hơn.
 
-Khi lập trình viên chạy thử trên máy cá nhân, ứng dụng dùng một đường kết nối
-khác (Google AI Studio) với dữ liệu thử nghiệm, không phải dữ liệu tài khoản của
-bạn.
+Khi phát triển và kiểm thử, chúng tôi có thể dùng Google AI Studio hoặc Vertex AI
+với dữ liệu thử nghiệm.
 
 ## 4. Chúng tôi dùng dữ liệu để làm gì
 
@@ -255,6 +285,8 @@ bạn.
 | --- | --- |
 | Xác thực và giữ bạn ở trạng thái đã đăng nhập | Tài khoản, thiết bị |
 | Tạo ước lượng dinh dưỡng | Mô tả bữa ăn, thói quen nấu, quốc gia, ảnh nhãn dinh dưỡng |
+| Chuyển giọng nói thành chữ khi bạn đồng ý | Bản ghi âm, thiết lập ngôn ngữ |
+| Kiểm tra độ chính xác khi bạn đồng ý riêng | Bản ghi âm và văn bản bạn chia sẻ gần nhất, tài khoản, thông tin đồng ý và hạn lưu |
 | Cá nhân hóa chỉ tiêu và biểu đồ | Hồ sơ, chỉ số cơ thể, mục tiêu, nhật ký |
 | Hiển thị nội dung bạn chia sẻ | Vòng kết nối, bữa ăn được chia sẻ |
 | Duy trì quyền Premium | Dữ liệu thanh toán từ đơn vị cung cấp |
@@ -267,8 +299,8 @@ bạn.
 
 Căn cứ để chúng tôi xử lý dữ liệu gồm: **thực hiện hợp đồng** với bạn, tức cung
 cấp dịch vụ bạn đã đăng ký; **lợi ích hợp pháp**, gồm giữ hệ thống an toàn,
-chống lạm dụng và cải thiện chất lượng; **sự đồng ý** của bạn, ví dụ với dữ liệu
-sức khỏe và các thông báo tùy chọn; và **nghĩa vụ pháp lý**.
+chống lạm dụng và cải thiện chất lượng; **sự đồng ý** của bạn, gồm dữ liệu
+sức khỏe, nhập bằng giọng nói, chia sẻ mẫu ghi âm và thông báo tùy chọn; và **nghĩa vụ pháp lý**.
 
 Một số dữ liệu bạn cung cấp, như cân nặng, chiều cao và thói quen ăn uống, có
 thể được xem là **dữ liệu cá nhân nhạy cảm** theo pháp luật Việt Nam. Chúng tôi
@@ -282,9 +314,9 @@ thứ ba làm quảng cáo.
 
 | Nhà cung cấp | Vai trò | Dữ liệu tiếp cận |
 | --- | --- | --- |
-| Supabase | Xác thực, cơ sở dữ liệu | Tài khoản, toàn bộ dữ liệu ứng dụng trừ các tệp bạn tải lên |
+| Supabase | Xác thực, cơ sở dữ liệu | Tài khoản, dữ liệu ứng dụng gồm cả mẫu ghi âm bạn chia sẻ, trừ các tệp trong kho lưu trữ riêng |
 | Anthropic (Claude API) | Phân tích bữa ăn bằng AI, đọc ảnh quét | Mô tả bữa ăn, quốc gia, thói quen nấu, ngôn ngữ; ảnh bạn quét, khi Claude đọc ảnh |
-| Google Cloud (Vertex AI: Gemini, và Claude khi cần dự phòng) | Phân tích bữa ăn bằng AI, kiểm tra nội dung bữa ăn có bị lạm dụng không, đọc ảnh quét, tìm nguyên liệu | Mô tả bữa ăn, quốc gia, thói quen nấu, ngôn ngữ; ảnh bạn quét; chữ tìm nguyên liệu |
+| Google Cloud (Vertex AI: Gemini, và Claude khi cần dự phòng) | Phân tích bữa ăn bằng AI, kiểm tra nội dung bữa ăn có bị lạm dụng không, đọc ảnh quét, tìm nguyên liệu, chuyển giọng nói thành chữ | Mô tả bữa ăn, quốc gia, thói quen nấu, ngôn ngữ, ảnh bạn quét, chữ tìm nguyên liệu và bản ghi âm bạn gửi để chuyển thành chữ |
 | Google Cloud (Cloud Run, Cloud Logging) | Hạ tầng vận hành ứng dụng; giữ một bản sao của bản ghi chẩn đoán các lần phân tích bữa ăn bằng AI trong 10 năm | Lưu lượng truy cập, nhật ký máy chủ; nội dung bữa ăn và câu trả lời của AI, lưu không kèm mã định danh tài khoản của bạn |
 | Google Cloud Translate | Dịch dữ liệu nguyên liệu | Tên nguyên liệu |
 | Cloudflare | Phân phối nội dung, chống tấn công; lưu trữ tệp; lưu bản ghi chẩn đoán của các lần phân tích bữa ăn bằng AI, không đặt thời hạn xóa (xem mục 7) | Siêu dữ liệu yêu cầu, địa chỉ IP; ảnh đại diện, ảnh góp ý và ảnh nhãn dinh dưỡng; nội dung bữa ăn và câu trả lời của AI, lưu không kèm mã định danh tài khoản của bạn |
@@ -351,6 +383,20 @@ Chúng tôi giữ nội dung tài khoản chừng nào tài khoản còn hoạt 
 giữ trong khoảng thời gian cần cho bảo mật, giải quyết tranh chấp và tuân thủ
 pháp luật.
 
+**Bản ghi âm.** Kallo xử lý âm thanh trong bộ nhớ và bỏ đi sau khi chuyển thành
+chữ, trừ khi bạn đồng ý chia sẻ riêng cho lần ghi đó. Nếu bạn đồng ý, Kallo lưu
+tối đa một mẫu gắn với tài khoản trong cơ sở dữ liệu tại Singapore trong **tối đa
+bảy ngày**. Mẫu gồm bản ghi âm, văn bản hiển thị trước khi bạn sửa, thời điểm
+và phiên bản nội dung bạn đồng ý, cùng hạn lưu. Đội ngũ Kallo có thể nghe và
+đối chiếu với văn bản để kiểm tra độ chính xác. Chúng tôi không dùng mẫu để huấn
+luyện mô hình và không chia sẻ với người dùng khác.
+
+Mẫu bạn chia sẻ sau sẽ thay thế mẫu trước. Bạn có thể xóa mẫu bất cứ lúc nào ở
+**Cài đặt → Quyền riêng tư** trên web hoặc **Cài đặt → Tùy chỉnh** trong ứng
+dụng, kể cả khi đã hết hạn Premium. Kallo cũng xóa mẫu khi bạn rút lại quyền
+dùng AI, đổi tuổi trong hồ sơ xuống dưới 18 hoặc xóa tài khoản. Xóa mẫu không
+ảnh hưởng đến nhật ký. Xóa bữa ăn không xóa mẫu bạn đã chia sẻ riêng.
+
 Bạn có thể xóa tài khoản trong **Cài đặt**. Một tiến trình chạy theo lịch sẽ
 thực hiện việc xóa, và tiến trình đó cũng xóa luôn hồ sơ khách hàng của bạn ở
 đơn vị thanh toán và, nếu bạn đăng nhập bằng Apple trong ứng dụng iOS, thu hồi
@@ -403,6 +449,8 @@ Cụ thể:
   ứng dụng được xử lý ngoài lãnh thổ Việt Nam.
 - **Cơ sở dữ liệu** do Supabase vận hành cũng đặt tại Singapore, ngay cạnh máy
   chủ ứng dụng.
+- **Chuyển giọng nói thành chữ** gửi bản ghi qua Singapore đến cụm máy chủ
+  Vertex AI của Google tại Hoa Kỳ. Mẫu bạn chia sẻ để kiểm tra được lưu tại Singapore.
 - **Phân tích bữa ăn và đọc ảnh bằng AI** có thể được xử lý ngoài Việt Nam.
   Anthropic có thể xử lý yêu cầu tại Hoa Kỳ, châu Âu, châu Á hoặc Úc, và lưu dữ
   liệu tại Hoa Kỳ. Yêu cầu gửi tới Gemini, và tới Claude trên Google Cloud, đi qua
@@ -450,7 +498,8 @@ bạn ngay một bản sao JSON máy đọc được: thông tin tài khoản v�
 lịch sử bữa ăn và cân nặng, hồ sơ Vòng kết nối, quan hệ bạn bè, nội dung bạn
 chia sẻ hoặc viết trong Vòng kết nối và trò chuyện, thông báo, thiết bị đã đăng
 ký (mã thiết bị được rút gọn), góp ý, hồ sơ thanh toán, và hoạt động gần đây
-trong ứng dụng. Các tệp bạn tải lên, như ảnh đại diện hay ảnh chụp màn hình
+trong ứng dụng. Nếu mẫu ghi âm bạn đã chia sẻ còn hạn lưu, bản sao có cả âm
+thanh ở dạng WAV mã hóa Base64, văn bản, thông tin đồng ý và hạn lưu. Các tệp bạn tải lên, như ảnh đại diện hay ảnh chụp màn hình
 trong góp ý, được liệt kê theo vị trí lưu trữ thay vì đính kèm; ảnh nhãn dinh
 dưỡng được liệt kê kèm mã định danh, ngày và bữa ăn liên quan. Tin nhắn và cảm
 xúc của người khác, cùng các bản ghi nội bộ về bảo mật và gỡ lỗi, không nằm
@@ -528,10 +577,10 @@ California mà chúng tôi đã thu thập trong mười hai (12) tháng gần n
 | B. Dữ liệu theo Đạo luật Hồ sơ Khách hàng California | Tên, thông tin liên hệ | Có |
 | C. Đặc điểm được pháp luật bảo vệ | Tuổi, giới tính sinh học | Có |
 | D. Thông tin thương mại | Lịch sử đăng ký Premium, siêu dữ liệu giao dịch | Có |
-| E. Dữ liệu sinh trắc học | Vân tay, mẫu giọng nói | Không |
+| E. Dữ liệu sinh trắc học | Vân tay, mẫu giọng nói dùng để định danh | Không |
 | F. Hoạt động mạng | Nhật ký máy chủ, thao tác trong ứng dụng | Có |
 | G. Dữ liệu định vị | Vị trí thiết bị | Không |
-| H. Hình ảnh, âm thanh và dữ liệu cảm biến | Ảnh đại diện, ảnh chụp màn hình gửi kèm góp ý, ảnh nhãn dinh dưỡng | Có |
+| H. Hình ảnh, âm thanh và dữ liệu cảm biến | Ảnh đại diện, ảnh chụp màn hình gửi kèm góp ý, ảnh nhãn dinh dưỡng, bản ghi âm | Có |
 | I. Thông tin nghề nghiệp hoặc việc làm | Chức danh, lịch sử công việc | Không |
 | J. Thông tin giáo dục | Hồ sơ học tập | Không |
 | K. Suy luận từ dữ liệu đã thu thập | Chỉ tiêu calo và đa lượng, xu hướng dinh dưỡng | Có |

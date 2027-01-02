@@ -71,14 +71,13 @@ export function MealLegend({ nutrition, approximate }: MealLegendProps) {
           return (
             <span
               key={key}
-              className="inline-flex items-center whitespace-nowrap text-kallo-text-muted text-xs leading-tight"
+              className="inline-flex items-center whitespace-nowrap text-kallo-text-muted text-xs desk:text-sm leading-tight"
               style={{ gap: iconGap }}
             >
               {iconsFit && (
                 <Icon
                   aria-hidden="true"
                   size={iconWidth}
-                  strokeWidth={key === 'fat' ? 2 : 1.5}
                   style={{ color: COMPOSITION_COLORS[key] }}
                 />
               )}
@@ -90,7 +89,7 @@ export function MealLegend({ nutrition, approximate }: MealLegendProps) {
         })}
         <span
           data-legend-value
-          className="whitespace-nowrap text-right text-sm leading-[1.45]"
+          className="whitespace-nowrap text-right text-sm desk:text-base leading-[1.45]"
         >
           {approximate && kcal != null ? '≈ ' : ''}
           {formatLocalizedCaloriesOrNA(kcal, locale)}

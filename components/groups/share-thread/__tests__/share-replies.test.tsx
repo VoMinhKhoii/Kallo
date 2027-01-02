@@ -31,7 +31,7 @@ describe('ShareReplies', () => {
     );
 
     const body = screen.getByText('looks great');
-    expect(body).toHaveClass('text-[15px]', 'text-kallo-text');
+    expect(body).toHaveClass('text-body', 'text-kallo-text');
     expect(body.className).not.toContain('rounded-[18px]');
     expect(body.className).not.toContain('bg-kallo-track');
     expect(body.className).not.toContain('px-3.5');

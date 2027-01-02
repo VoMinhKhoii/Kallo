@@ -1,5 +1,11 @@
 'use client';
 
+import {
+  ArrowDownFilled,
+  ArrowUpFilled,
+  EqualFilled,
+  type FilledIcon,
+} from '@kallo/icons';
 import { ArrowDown, ArrowUp, Equal, type LucideIcon } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
 import { useFormContext } from 'react-hook-form';
@@ -14,10 +20,10 @@ import { CARB_SPLIT_RATIOS } from '@/lib/domain/onboarding/constants';
 import type { CarbSplit, Goal } from '@/lib/domain/onboarding/types';
 import type { ProfileFormValues } from '@/lib/domain/settings/profile-form';
 
-const GOALS: { value: Goal; icon: LucideIcon }[] = [
-  { value: 'cutting', icon: ArrowDown },
-  { value: 'maintaining', icon: Equal },
-  { value: 'bulking', icon: ArrowUp },
+const GOALS: { value: Goal; icon: LucideIcon; activeIcon: FilledIcon }[] = [
+  { value: 'cutting', icon: ArrowDown, activeIcon: ArrowDownFilled },
+  { value: 'maintaining', icon: Equal, activeIcon: EqualFilled },
+  { value: 'bulking', icon: ArrowUp, activeIcon: ArrowUpFilled },
 ];
 const CARB_SPLITS: CarbSplit[] = ['lower_carb', 'moderate_carb', 'higher_carb'];
 const PACE_MIN_KG = 0.1;
@@ -55,9 +61,8 @@ export function PlanControls() {
                     }
                   }}
                   options={GOALS.map((g) => ({
-                    value: g.value,
+                    ...g,
                     label: t(g.value),
-                    icon: g.icon,
                   }))}
                 />
               </div>
@@ -93,11 +98,11 @@ export function PlanControls() {
                       aria-valuetext={`${pace}, ${delta}`}
                     />
                   </FormControl>
-                  <span className="w-36 shrink-0 text-right tabular-nums">
-                    <span className="block text-[14px] text-kallo-text">
+                  <span className="w-36 desk:w-44 shrink-0 text-right tabular-nums">
+                    <span className="block text-sm text-kallo-text">
                       {pace}
                     </span>
-                    <span className="block text-[13px] text-kallo-text-muted">
+                    <span className="block text-detail text-kallo-text-muted">
                       {delta}
                     </span>
                   </span>

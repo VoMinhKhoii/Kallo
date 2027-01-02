@@ -174,6 +174,7 @@ void main() {
     // Eight rows of delta, not a subtitle claiming there is one.
     expect(find.byType(PlanComparison), findsOneWidget);
     expect(find.text(tr('paywall.compareAi')), findsOneWidget);
+    expect(find.text(tr('paywall.compareVoice')), findsOneWidget);
     expect(find.text(tr('paywall.compareCircleNote')), findsOneWidget);
 
     // Yearly is preselected, so the buy button wears the gold. Lifetime is

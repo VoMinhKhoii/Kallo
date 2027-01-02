@@ -2,12 +2,6 @@
 // Run by `.githooks/pre-push` before an agent's push: the fast gates CI would
 // fail the push on, run against exactly the commit being pushed. A failing gate
 // exits 1, which makes git refuse the push and shows this output to the agent.
-//
-// When the checkout is that commit with nothing uncommitted or untracked, the
-// gates run in place. Otherwise they run in a throwaway checkout of the pushed
-// commit (sharing node_modules), so an uncommitted
-// fix cannot let a broken commit through and unrelated work in progress cannot
-// block a good one.
 import { execFileSync, spawnSync } from 'node:child_process';
 import {
   existsSync,
@@ -58,10 +52,6 @@ const git = (...args) => gitRaw(...args)?.trim() ?? null;
 // names ("apps/mobile-flutter/lib/m\303\263n.dart"), hiding their folder.
 const gitFiles = (...args) => gitRaw(...args, '-z')?.split('\0') ?? null;
 
-// A checkout of `sha` to run the gates in, and how to clean it up. A
-// throwaway checkout borrows this checkout's node_modules when both pin the
-// same bun.lock, and installs its own otherwise. The Flutter gates fetch their
-// own packages (`flutter pub get`).
 function checkoutOf(root, sha) {
   const status = git('status', '--porcelain');
   if (git('rev-parse', 'HEAD') === sha && status === '') {
@@ -80,9 +70,13 @@ function checkoutOf(root, sha) {
       throw new Error(`could not check out ${sha} to run the gates`);
     }
     const modules = path.join(root, 'node_modules');
+    const { workspaces } = JSON.parse(
+      readFileSync(path.join(dir, 'package.json'), 'utf8')
+    );
     const lock = (file) =>
       existsSync(file) ? readFileSync(file, 'utf8') : null;
     if (
+      !workspaces &&
       existsSync(modules) &&
       lock(path.join(root, 'bun.lock')) === lock(path.join(dir, 'bun.lock'))
     ) {

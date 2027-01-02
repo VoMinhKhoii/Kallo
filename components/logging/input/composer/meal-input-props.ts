@@ -8,6 +8,7 @@ import type { InputMode } from '@/lib/domain/logging/types';
 export interface MealInputProps {
   consentNotice?: ConsentRefusalNotice | null;
   userId: string;
+  quick?: { draft: string; sendLabel: string };
   onSubmit: () => void;
   /** When provided and the condition (analysis in flight) is active, the
    * submit button is replaced with a stop button that calls this. */

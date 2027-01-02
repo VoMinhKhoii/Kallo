@@ -18,7 +18,7 @@ export function ManualSubtitleLine({ subtitle }: { subtitle: ManualSubtitle }) {
   const { lead, rest } = subtitle;
   if (!lead && !rest) return null;
   return (
-    <p className="mt-0.5 line-clamp-2 text-[14px] text-kallo-text-muted leading-[1.25] tracking-[-0.1px]">
+    <p className="mt-0.5 line-clamp-2 text-sm text-kallo-text-muted leading-[1.25] tracking-[-0.1px]">
       {lead && <span className="text-kallo-text">{lead}</span>}
       {lead && rest && ' · '}
       {rest}
@@ -69,8 +69,8 @@ export function ManualFoodRow({
         <span
           className={
             nameLines === 1
-              ? 'block truncate text-[16px] text-kallo-text leading-[1.3] tracking-[-0.2px]'
-              : 'line-clamp-2 text-[16px] text-kallo-text leading-[1.3] tracking-[-0.2px]'
+              ? 'block truncate text-base text-kallo-text leading-[1.3] tracking-[-0.2px]'
+              : 'line-clamp-2 text-base text-kallo-text leading-[1.3] tracking-[-0.2px]'
           }
         >
           {name}
@@ -79,13 +79,12 @@ export function ManualFoodRow({
       </span>
       <span className="flex shrink-0 items-center gap-1">
         {quietKcal ? (
-          <span className="text-[14px] text-kallo-text tabular-nums">
+          <span className="text-sm text-kallo-text tabular-nums">
             {kcal} kcal
           </span>
         ) : (
-          <span className="whitespace-nowrap text-[16px] text-kallo-text tabular-nums tracking-[-0.2px]">
-            {kcal}{' '}
-            <span className="text-[14px] text-kallo-text-muted">kcal</span>
+          <span className="whitespace-nowrap text-base text-kallo-text tabular-nums tracking-[-0.2px]">
+            {kcal} <span className="text-sm text-kallo-text-muted">kcal</span>
           </span>
         )}
         {added ? (

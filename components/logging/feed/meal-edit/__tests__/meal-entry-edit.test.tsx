@@ -42,7 +42,14 @@ describe('editing an unsaved meal on web', () => {
   it('opens the dialog from a dish and hands the edit back to Save meal', async () => {
     const user = userEvent.setup();
     const onConfirm = vi.fn();
-    render(<MealEntry message={message} onConfirm={onConfirm} />);
+    const { container } = render(
+      <MealEntry message={message} onConfirm={onConfirm} />
+    );
+    expect(container.querySelector('article .bg-card')).toHaveClass(
+      'shadow-xs',
+      'ring-1',
+      'ring-kallo-border/60'
+    );
 
     // No Edit pill and no steppers on the card itself.
     expect(screen.queryByText('edit')).toBeNull();

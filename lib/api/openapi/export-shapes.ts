@@ -42,6 +42,7 @@ import {
   unmatchedIngredients,
   userFeedback,
   userProfiles,
+  voiceReviewSamples,
 } from '@/lib/infra/db/schema';
 
 /**
@@ -57,13 +58,14 @@ import {
 
 // Every reminder-log column except the owner's own id.
 const { userId: _owner, ...reminderColumns } = columns(mealReminders);
+const { voiceReviewEpoch: _epoch, ...profileColumns } = columns(userProfiles);
 
 export const EXPORT_SCHEMAS: Record<string, JsonSchema> = {
   DataExport: object(
     {
       exportedAt: dateTime,
       account: exportAccount,
-      profile: nullable(object(columns(userProfiles))),
+      profile: nullable(object(profileColumns)),
       meals: list(
         object({
           ...columns(meals),
@@ -250,6 +252,17 @@ export const EXPORT_SCHEMAS: Record<string, JsonSchema> = {
       ),
       mealReminders: list(object(reminderColumns)),
       support: object({
+        voiceSamples: list(
+          object(
+            columns(voiceReviewSamples, [
+              'consentVersion',
+              'consentedAt',
+              'expiresAt',
+              'wavBase64',
+              'transcript',
+            ])
+          )
+        ),
         feedback: list(
           object(
             columns(userFeedback, [

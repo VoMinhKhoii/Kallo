@@ -82,10 +82,13 @@
   --text-h4:        1.375rem; /* 22 */
   --text-lg:        1.125rem; /* 18 */
   --text-md:        1rem;     /* 16 */
+  --text-body:      1rem;     /* 16, 15 on touch — signed-in primary text */
   --text-sm:        0.875rem; /* 14 */
-  --text-caption:   0.8125rem;/* 13 — form labels, list captions (500) */
+  --text-detail:    0.875rem; /* 14, 13 on touch — signed-in supporting text */
+  --text-caption:   0.8125rem;/* 13 — docs and landing page (500) */
   --text-xs:        0.75rem;  /* 12 */
-  --text-2xs:       0.6875rem;/* 11 — meta, timestamps */
+  --text-label:     0.75rem;  /* 12, 11 on touch — signed-in small labels */
+  --text-2xs:       0.6875rem;/* 11 — docs */
   --text-eyebrow:   0.625rem; /* 10 — uppercase section labels */
 
   --leading-display: 1.05;

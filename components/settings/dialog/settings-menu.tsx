@@ -28,7 +28,7 @@ export function SettingsMenu({ onShow, hasProfile }: SettingsMenuProps) {
           large heading the page list opens under. */}
       <p
         aria-hidden="true"
-        className="mt-1 mb-5 font-serif text-[28px] text-kallo-text leading-tight tracking-tight"
+        className="mt-1 mb-5 font-serif text-h3 text-kallo-text leading-tight tracking-tight"
       >
         {t('title')}
       </p>
@@ -39,13 +39,13 @@ export function SettingsMenu({ onShow, hasProfile }: SettingsMenuProps) {
             className="divide-y divide-kallo-border overflow-hidden rounded-2xl border border-kallo-border bg-card"
           >
             {group.map((page) => {
-              const Icon = SETTINGS_PAGE_ICONS[page];
+              const Icon = SETTINGS_PAGE_ICONS[page].icon;
               return (
                 <li key={page}>
                   <button
                     type="button"
                     onClick={() => onShow(page)}
-                    className="flex min-h-12 w-full items-center justify-between gap-3 px-4 text-left text-[16px] text-kallo-text transition-colors focus-visible:bg-kallo-hover focus-visible:outline-none active:bg-kallo-hover"
+                    className="flex min-h-12 w-full items-center justify-between gap-3 px-4 text-left text-base text-kallo-text transition-colors focus-visible:bg-kallo-hover focus-visible:outline-none active:bg-kallo-hover"
                   >
                     <span className="flex items-center gap-3">
                       <Icon

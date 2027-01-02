@@ -30,7 +30,7 @@ export function ManualSheetLauncher({
         type="button"
         disabled={disabled}
         onClick={() => onOpenChange(true)}
-        className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-xl px-1 text-left text-[16px] text-kallo-text-muted transition-colors hover:text-kallo-text disabled:opacity-50"
+        className="flex min-h-9 min-w-0 flex-1 items-center gap-2 rounded-xl px-1 text-left text-base text-kallo-text-muted transition-colors hover:text-kallo-text disabled:opacity-50"
       >
         <Plus
           aria-hidden

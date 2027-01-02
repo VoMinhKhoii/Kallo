@@ -61,7 +61,7 @@ const _meal = PersistedMeal(
   ],
 );
 
-// Signed out: the action row reads its Premium markers from the entitlement
+// Signed out: the action row reads its Premium locks from the entitlement
 // snapshot, and a null user resolves that to "free" without a network call.
 Widget _wrap(Widget child) => ProviderScope(
   overrides: [entitlementsUserIdProvider.overrideWithValue(null)],
@@ -100,6 +100,45 @@ void main() {
         );
     await EasyLocalization.ensureInitialized();
   });
+
+  testWidgets(
+    'each saved meal has one outline, with tan reserved for cheat meals',
+    (tester) async {
+      for (final mode in ['precise', 'cheat']) {
+        final meal = PersistedMeal(
+          id: mode,
+          rawInput: 'Dinner',
+          loggedAt: _meal.loggedAt,
+          nutrition: _meal.nutrition,
+          mealItemGroups: const [],
+          entryMode: mode,
+        );
+        await tester.pumpWidget(_wrap(PersistedMealCard(meal: meal)));
+        await tester.pumpAndSettle();
+        final container = tester.widget<Container>(
+          find
+              .descendant(
+                of: find.byType(PersistedMealCardContent),
+                matching: find.byType(Container),
+              )
+              .first,
+        );
+        final top = container.foregroundDecoration! as BoxDecoration;
+        final base = container.decoration! as BoxDecoration;
+        expect(base.border, isNull);
+        expect(top.borderRadius, base.borderRadius);
+        expect(
+          top.border,
+          Border.all(
+            color:
+                mode == 'cheat'
+                    ? KalloColors.accent.withValues(alpha: 0.58)
+                    : KalloColors.borderSoft,
+          ),
+        );
+      }
+    },
+  );
 
   testWidgets('Edit and Remove left the row for the hold menu', (tester) async {
     await tester.pumpWidget(

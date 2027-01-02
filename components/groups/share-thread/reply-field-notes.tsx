@@ -25,7 +25,7 @@ export function ReplyFieldNotes({
   return (
     <div
       className={cn(
-        'pl-11 text-caption',
+        'pl-11 font-medium text-detail leading-[1.4]',
         (unconfirmed || showCounter) && 'pt-1.5'
       )}
     >

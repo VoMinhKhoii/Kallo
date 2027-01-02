@@ -78,19 +78,15 @@ void main() {
     (const Locale('en'), 'Nutrition'),
   ]) {
     testWidgets(
-      'a free plan fits the switch and the Premium chip on a 320pt screen '
+      'a free plan fits the switch on a 320pt screen and shows no chip '
       '(${locale.languageCode})',
       (tester) async {
         await pumpChip(tester, locale: locale, screenWidth: 320, locked: true);
         expect(tester.takeException(), isNull);
-        expect(find.byType(PremiumChip), findsOneWidget);
+        expect(find.byType(PremiumChip), findsNothing);
         final chip = tester.getRect(find.byType(ScanModeChip));
         expect(chip.left, greaterThanOrEqualTo(16));
         expect(chip.right, lessThanOrEqualTo(304));
-        expect(
-          tester.getRect(find.byType(PremiumChip)).right,
-          lessThanOrEqualTo(chip.right),
-        );
         expect(drawnScale(tester, label), greaterThanOrEqualTo(0.85));
       },
     );

@@ -1,10 +1,10 @@
 'use client';
 
-import type { confirmAndSaveMealAction } from '@/lib/actions/meals/confirm-and-save';
 import type {
   PersistedMeal,
   PersistedMealItemGroup,
 } from '@/lib/actions/meals/types';
+import type { ConfirmMealInput } from '@/lib/api/contracts/meals';
 import type {
   CheatSliderLevels,
   CheatSliderSpec,
@@ -19,19 +19,16 @@ export interface OptimisticCheatInput {
   levels: CheatSliderLevels;
 }
 
-export type QuantityEdit = NonNullable<
-  Parameters<typeof confirmAndSaveMealAction>[0]['edits']
->[number];
+export type QuantityEdit = NonNullable<ConfirmMealInput['edits']>[number];
+
+export class PendingMealUnavailable extends Error {}
 
 // Client-supplied data needed to build the optimistic meal without reading the
 // pending confirmation back out of the cache. Stripped before the server call.
 // `mealId` is REQUIRED here (the server schema keeps it optional for the mobile
 // REST route): the optimistic insert and the authoritative onSuccess write must
 // share one id, otherwise they'd be two rows and the ring would double-count.
-export type ConfirmMealVariables = Omit<
-  Parameters<typeof confirmAndSaveMealAction>[0],
-  'mealId'
-> & {
+export type ConfirmMealVariables = Omit<ConfirmMealInput, 'mealId'> & {
   mealId: string;
   originDate: string;
   parsedMeal: ParsedMeal;
@@ -40,6 +37,25 @@ export type ConfirmMealVariables = Omit<
   /** Present for cheat meals — seeds the optimistic cheat card. */
   cheat?: OptimisticCheatInput;
 };
+
+export function cheatConfirmation(
+  input: Pick<
+    ConfirmMealVariables,
+    'analysisId' | 'mealId' | 'originDate' | 'rawInput' | 'loggedAt'
+  >,
+  cheat: OptimisticCheatInput
+): ConfirmMealVariables {
+  return {
+    ...input,
+    parsedMeal: {
+      mealName: '',
+      items: [],
+      totalMacros: { calories: 0, protein: 0, carbs: 0, fat: 0 },
+    },
+    levels: cheat.levels,
+    cheat,
+  };
+}
 
 export function todayDateString(): string {
   const d = new Date();

@@ -19,7 +19,10 @@ function renderDial(atLeast?: boolean, radius = 44) {
 describe('MacroDial', () => {
   it.each([32, 56])('keeps the data icon size at radius %i', (radius) => {
     const { container } = renderDial(false, radius);
-    const icon = container.querySelector<SVGSVGElement>('svg.lucide');
+    const icon = container.querySelector<SVGSVGElement>(
+      'svg[fill="currentColor"]'
+    );
+    expect(icon).toHaveAttribute('stroke', 'none');
     expect(icon).toHaveClass('size-icon-small');
     expect(icon?.style.width).toBe('');
     expect(icon?.style.height).toBe('');

@@ -224,6 +224,20 @@ Checks: on iOS, long-press a link in Notes → "Open in Kallo"; Apple's cached c
 deployed, `adb shell pm set-app-links-user-selection --user cur --package <pkg> true kallo.fit`
 lets you test the routing.
 
+## Voice input and App Privacy
+
+Before distributing the first build with meal dictation, update
+[App Privacy](https://developer.apple.com/app-store/app-privacy-details/) in
+App Store Connect. Declare User Content → Audio Data, optional, linked to the
+account, for app functionality and accuracy evaluation (analytics), with no
+tracking. Include the meal text under the existing content and health
+disclosures. A user can opt in to a review sample retained for up to seven days,
+so the ephemeral processing exception cannot cover the feature. Confirm that
+the policy explains the US processor and deletion. In Review Notes describe
+paid access and give the reviewer a paid test account through the usual secure
+channel. Test permission denial, cancellation and Settings → Preferences on a
+physical device. See [Meal dictation](../../../docs/VOICE.md).
+
 ## Export compliance
 
 `ios/Runner/Info.plist` sets `ITSAppUsesNonExemptEncryption = false` — Kallo uses only standard

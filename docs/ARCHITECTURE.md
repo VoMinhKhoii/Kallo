@@ -154,7 +154,15 @@ in `docs/superpowers/`. Flutter uses a single-use in-memory `pendingMealProvider
 and its router does not read a `meal` query. A future web producer that needs
 auto-send must use a same-origin, single-use handoff rather than URL text alone.
 
-The web composer stores text and relog picks under `nham:meal-input-*` keys
+Logging, Dashboard and Circle all use `MealInput`. On Dashboard and Circle,
+`InlineMealTrigger` gives each mounted bar its own in-memory draft. The quick
+bars never load or flush the feed's text or manual rows. They use the manual
+entry sheets at every width and invalidate the same caches as Logging after a
+scan. The mode menu can open below a bar near the top of a page. See
+[ADR 0005](adr/0005-dashboard-quick-capture-auto-saves-with-undo.md) for the
+Instant and cheat meal save paths.
+
+The web Logging feed stores text and relog picks under `nham:meal-input-*` keys
 scoped by account and selected date. The first date opened adopts the account's
 previous undated text and picks. Manual rows remain account-wide. Leaving a date
 flushes the current input and closes its picker. Cancel and payment refusal
@@ -236,7 +244,7 @@ another domain module is a smell worth a second look.
 | `nutrition/` | nutrition overview, catalog, pattern analysis, plus the OCR label contracts (`ocr/schema.ts`, `ocr/camera-types.ts`) its UI and hooks share, and `label-images/` — keeping each scanned label photo with its scan outcome (private `nutrition-labels` R2 bucket + `nutrition_label_images`) |
 | `scan/` | what the scan dialog computes on a scanned product or label before it is saved: `amount.ts` (the gram clamp, per-100g scaling and mode→grams resolution the quantity picker runs on), plus the editor, food, format and nutrient helpers |
 | `onboarding/` | onboarding steps, schemas, TDEE, country data; actions validate full profile writes and step-keyed partial writes before reading or updating a profile; country fields use the existing 100-character bound and exclude angle brackets and embedded CR/LF; partial Settings edits and empty skips remain valid |
-| `privacy/` | consent to third-party AI processing (App Store 5.1.2(i)): `ai-consent.ts` (the server gate every AI entry point asks — `hasAiConsent` / `assertAiConsent`, 403 `ai_consent_required`), `consent-status.ts` (whether a consent is older than the current text, so the client asks again: [ADR 0038](adr/0038-ask-again-when-the-consent-is-older-than-its-text.md)) and `consent-gate.ts` (the `AiConsentGate` interface the client entry-point hooks receive) |
+| `privacy/` | consent to third-party AI processing (App Store 5.1.2(i)): `ai-consent.ts` (the server gate every AI entry point asks — `hasAiConsent` / `assertAiConsent`, 403 `ai_consent_required`), `consent-status.ts` (whether a consent is older than the current text, so the client asks again: [ADR 0038](adr/0038-ask-again-when-the-consent-is-older-than-its-text.md)) and `consent-gate.ts` (the `AiConsentGate` interface the client entry-point hooks receive). `voice-client.ts` sends a clip only on request. `voice-review.ts` checks the consent version and manages the opt-in review sample. |
 | `settings/` | the contracts the settings dialog, its pages and hooks share: `pages.ts` (page ids, rail groups, the `?settings=` URL param), `profile-form.ts` (the profile form's data model) |
 | `social/` | `identity/` `feed/` `shares/` `chat/` — the circle and its group chats, plus `query-keys.ts`, the cache addresses its write side shares with `hooks/social/`; `moderation/` (App Store 1.2): `blocks.ts` (the one symmetric block predicate over `user_blocks`, and the pair lock block/accept/remove share), `removals.ts` (`hasRemoved` over `friend_removals`: a removed friend cannot reconnect through the remover's link), `text-filter.ts` over the curated `objectionable-terms.ts` (422 `objectionable_content` on UGC writes), and `report-targets.ts` (resolves a reported target to its owner, gated on what the reporter could see ignoring blocks). Visibility seams every read folds in: `shares/share-visibility.ts` (`shareAccessSql` for share-by-id, `groupShareVisibleSql` for group reads), `chat/message-visibility.ts` (`visibleChatMessageSql`) and `shares/shareable-meal.ts` (the text filter at the moment a meal becomes visible to others); `group-picks/` keeps a group's picks to friends still eligible in the latest list and ties a refused submission to the exact selection it was raised for |
 | `waitlist/` | signup, confirm, token |
@@ -269,6 +277,7 @@ SHA-256(`key:userId`), read unsigned big-endian modulo 100, select buckets below
 | Folder | Concern | Status |
 |---|---|---|
 | `provider/` | the only folder allowed to touch an LLM SDK: Gemini (AI Studio / Vertex), plus `claude/` — Claude structured output (text + supported base64 images) and the router that sends `claude-*` models there with a per-call Vertex Claude → Gemini fallback (`createPipelineLlm`) | ok |
+| `transcription/` | Validates bounded PCM, prepares a WAV for Gemini Transcribe 1 on Vertex AI and returns text to review. See [meal dictation](VOICE.md). | ok |
 | `cost/` | the model rate card, mirrored by `scripts/bench/ai-cost.sql` (`docs/AI_COST.md`); the per-request spend meter the provider layer feeds (`spend-meter.ts`) and the brake wrapper over it (`ai-spend.ts`, `docs/RATE_LIMITING.md`) | ok |
 | `types/` | the shared vocabulary, split by stage | ok |
 | `cache/` | every pipeline cache in one place | ok |
@@ -310,6 +319,10 @@ SHA-256(`key:userId`), read unsigned big-endian modulo 100, select buckets below
 
 The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analytics`); Kallo has no in-app admin pages.
 
+## `packages/kallo-icons/` — shared icon package
+
+[Kallo Filled](FILLED_ICONS.md) provides the same 24-unit drawings to web and Flutter. Bun resolves `@kallo/icons` through the root workspace. Flutter resolves `package:kallo_icons/kallo_icons.dart` through the app's path dependency. The package owns the named React components in `react/`, Flutter constants in `lib/`, the font in `assets/` and the combined license. Author the art under `scripts/assets/filled-icons/`.
+
 ## `components/` — presentation
 
 | Folder | Concern | Status |
@@ -317,7 +330,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `ui/` | shadcn primitives — CLI-managed, never hand-edited | exempt |
 | `activity/` | the Activity page — the notification feed, its sections, rows and the mobile heart entry point | ok |
 | `brand/` | logo marks | ok |
-| `app/` | application chrome present on every page | split |
+| `app/` | application chrome present on every page. `navigation/mobile/` owns the floating five-position bar and its upward Add menu. `mobile-tab-rail.tsx` computes the icon spacing, selection and curved cutout together. | split |
 | `auth/` | auth dialog, forms, OAuth edge cases | split |
 | `auth/email-code/` | email sign-in, code-only: the email step (asks for a code), the code step (enter it, resend, change address) and the Turnstile slot both share | ok |
 | `auth/request-config/` | the auth dialog's request-time inputs (runtime Google client ID and Turnstile site key, `?auth=`/`?next=` intent) streamed into prerendered pages | ok |
@@ -337,8 +350,8 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `logging/` | meal logging surface | split |
 | `logging/feed/failed-attempt/` | a failed analysis and the actions available for that attempt | ok |
 | `logging/feed/meal-card/` | dish rows and macro legends shared by the web log cards. The legend keeps macros and calories on one line when possible, hiding all three icons before wrapping the values. | ok |
-| `logging/feed/persisted/` | Tap anywhere on a saved meal card to toggle its breakdown below the title divider. Cards without details have no toggle. Cheat meals have a thin tan outline and show saved portions and alcohol grams when expanded. The approximate calorie total includes any alcohol. | ok |
-| `logging/input/` | every way to start a meal — `composer/` (the text composer, its mode switcher and send button), `manual/` (DB-backed ingredient rows on md+; `sheet/` the phone's stacked manual-log sheets — meal, search, food page with the vessel tape — mirroring the Flutter `sheets/manual/`), `scan/` (the one scan dialog for a barcode or a nutrition label: `camera/` `frame/` `panel/` `editor/` `result/`), `relog/` | ok |
+| `logging/feed/persisted/` | Tap anywhere on a saved meal card to toggle its breakdown below the title divider. Cards without details have no toggle. Regular meal cards use the composer's neutral ring and soft shadow in review and after saving. Saved cheat meals have a single thin tan outline and show saved portions and alcohol grams when expanded. The approximate calorie total includes any alcohol. | ok |
+| `logging/input/` | every way to start a meal — `composer/` (the growing text field, `mode-picker/` menu and send button), `voice/` (inline waveform, recording controls and transcription into the draft), `manual/` (DB-backed ingredient rows on md+; `sheet/` the phone's stacked manual-log sheets — meal, search, food page with the vessel tape — mirroring the Flutter `sheets/manual/`), `scan/` (the one scan dialog for a barcode or a nutrition label: `camera/` `frame/` `panel/` `editor/` `result/`), `relog/` | ok |
 | `logging/feed/meal-edit/` | editing a logged or staged meal: the edit dialog (whole meal, then each dish's Servings / Amount / Size, whose vessel tape from `meal-entry/portion/tape/` is always open), and the card menus that open it — the ⋯ button and the right-click / press-and-hold menu, which also carry Remove or Discard. Saved cheat meals offer only Remove in both menus, with the same confirmation and undo as other saved meals. | ok |
 | `logging/sidebar/calendar/` | the sidebar's month-picker dialog: DayPicker config (`timeline-calendar-panel.tsx`, loaded on demand), the per-day calorie ring and its day button, the legend | ok |
 | `nutrition/` | nutrition page — primitives/rows/sections/states | **reference shape** |
@@ -400,12 +413,13 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 |---|---|---|
 | `theme/` | design tokens | **reference shape** |
 | `models/` | DTOs mirrored from the web contracts, grouped by domain: `nutrition/` `logging/` `social/` `profile/` | ok |
-| `services/` | infrastructure edges: `http/` (API client, uploads, cache policy) · `auth/` (Supabase client, session) · `billing/` · `analytics/` (PostHog + route-pattern screen tracking) · `monitoring/` (Sentry) · `push/` · `env/` | ok |
+| `services/` | infrastructure edges: `http/` (API client, uploads, cache policy) · `voice/` (meal transcription and sample deletion) · `auth/` (Supabase client, session) · `billing/` · `analytics/` (PostHog + route-pattern screen tracking) · `monitoring/` (Sentry) · `push/` · `env/` | ok |
 | `shared/widgets/` | cross-feature widget primitives, one folder per primitive, no loose file at its root: `avatar/` `badges/` `brand/` `chrome/` `dialog/` `feedback/` (skeleton, empty, refresh, announced error note, inline retry, progress) `form/` `gauge/` `icons/` `list/` `mascot/` `menu/` `motion/` `nutrition/` `panes/` (the two-pane and bounded-column frames) `sheet/` `surface/` (the screen frame, the card/button, the scroll hairline) `toast/` `typography/` | ok |
+| `shared/widgets/icons/` | Tinted SVG widgets, including Bell and the brush check. [Kallo Filled](FILLED_ICONS.md) comes from `kallo_icons`. | ok |
 | `shared/regional/` | how a day, a range and a time are written, the twin of `lib/core/regional/`; `regions.dart` is generated | ok |
 | `shared/logic/` | shared calculations and formatting, plus `keyed_action_lock.dart` for mutually exclusive actions with individual progress | ok |
 | `shared/data/` | static tables more than one feature reads — `countries.dart` | ok |
-| `shell/` | app scaffold and navigation: `header/` (the in-flow app bar and its slots), `nav/` (the floating pill tab bar, its Add sheet, and `swipe_back/`, the app-wide full-width back gesture installed through the theme), `launch/` (the launch intro curtain over the whole app, which plays once per process and lifts when the router has settled), `window/` (what the window's size and insets ask of the layout: control column, two panes, the fold), plus the routed surfaces the shell itself owns (`tab_scaffold.dart`, `route_error_screen.dart`, `splash_screen.dart`) | ok |
+| `shell/` | app scaffold and navigation: `header/` (the in-flow app bar and its slots), `nav/` (the floating bottom bar with its Add menu, the side column with its Add sheet, and `swipe_back/`, the app-wide full-width back gesture installed through the theme), `launch/` (the launch intro curtain over the whole app, which plays once per process and lifts when the router has settled), `window/` (what the window's size and insets ask of the layout: control column, two panes, the fold), plus the routed surfaces the shell itself owns (`tab_scaffold.dart`, `route_error_screen.dart`, `splash_screen.dart`) | ok |
 | `features/circle/widgets/` | `invite/` `groups/` `feed/` `share/` `states/` | ok |
 | `features/circle/data/requested_invite/` | Matches the invite in a notification to the active account’s inbox and orders the visible offers. A fresh read is required to declare an invite unavailable. | ok |
 | `features/circle/widgets/invite/link/` | the invite link: copy with a selectable fallback when the clipboard refuses, the editable link ending, and Share link only for the saved link | ok |
@@ -460,6 +474,7 @@ re-export another folder's module, which is what `card_skeletons.dart` and
 |---|---|---|
 | `scripts/_lib/` | helpers shared by the scripts themselves | ok |
 | `scripts/assets/` | brand and PWA asset generation, and the Koboyo illustration generator | ok |
+| `scripts/assets/filled-icons/` | [Kallo Filled](FILLED_ICONS.md) drawings, Lucide inventory, export tools and offline comparison gallery. | ok |
 | `scripts/bench/` | cost, KPI and baseline SQL rollups | ok |
 | `scripts/ci/` | CI gates, including `check-structure/` (the structure gate: sizes, folders, test placement, barrels and folder layout), `check-comments/` (the comment ratchet) and `check-conventions/` (the convention ratchet: import, route config, migration and library rules) | ok |
 | `scripts/cloud-run/` | Cloud Run deploy and smoke checks | ok |

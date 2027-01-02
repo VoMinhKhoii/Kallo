@@ -90,7 +90,7 @@ export function ScanAmountCard({
                   onSelect={() => {
                     if (choice.value !== selected) onSelect(choice.value);
                   }}
-                  className="gap-2.5 rounded-lg px-2.5 py-2 text-[13px]"
+                  className="gap-2.5 rounded-lg px-2.5 py-2 text-detail"
                 >
                   <Check
                     className={cn(

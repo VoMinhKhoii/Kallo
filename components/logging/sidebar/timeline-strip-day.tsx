@@ -59,10 +59,10 @@ export function TimelineStripDay({
       aria-current={isSelected ? 'date' : undefined}
       tabIndex={isVisible ? undefined : -1}
     >
-      <span className="font-semibold text-[10px] uppercase leading-none tracking-tight">
+      <span className="font-semibold text-eyebrow desk:text-xs uppercase leading-none tracking-tight">
         {dayName}
       </span>
-      <span className="font-semibold text-[13px] leading-none">{dayNum}</span>
+      <span className="font-semibold text-detail leading-none">{dayNum}</span>
       {isFuture ? (
         <span className="h-1.5 w-1.5" aria-hidden="true" />
       ) : hasMeal ? (

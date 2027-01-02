@@ -150,9 +150,22 @@ describe('SettingsDialog', () => {
       'subscriptions'
     );
     expect(screen.getByText('page:subscriptions')).toBeVisible();
+    expect(
+      within(rail).getByText('pages.subscriptions.title').querySelector('svg')
+    ).toHaveAttribute('fill', 'currentColor');
+    expect(
+      within(rail).getByText('pages.profile.title').querySelector('svg')
+    ).toHaveAttribute('fill', 'none');
     expect(within(rail).getByText('pages.subscriptions.title')).toHaveAttribute(
       'aria-current',
       'page'
+    );
+
+    await userEvent.click(within(rail).getByText('pages.profile.title'));
+    const filled = rail.querySelectorAll('svg[fill="currentColor"]');
+    expect(filled).toHaveLength(1);
+    expect(filled[0].closest('button')).toHaveTextContent(
+      'pages.profile.title'
     );
   });
 

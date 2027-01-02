@@ -125,7 +125,8 @@ class _QuickLogSheetState extends ConsumerState<QuickLogSheet> {
                 ref,
                 onManual: () => _handOffOneShot(MealLogMode.manual),
                 onScan: () => _handOffOneShot(MealLogMode.barcode),
-                onCamera: () => _handOffOneShot(MealLogMode.barcode),
+                onVoice:
+                    () => _controller.dictate(ref.read(signedInUserIdProvider)),
               ),
             ),
           ),

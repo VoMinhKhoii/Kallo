@@ -117,13 +117,13 @@ export function CompactWeightLog({
                 'border-kallo-danger/50 hover:border-kallo-danger/50'
             )}
           />
-          <span className="absolute top-1/2 right-3 -translate-y-1/2 text-kallo-text-muted text-xs">
+          <span className="absolute top-1/2 right-3 -translate-y-1/2 text-kallo-text-muted text-xs desk:text-sm">
             {t('units.kg')}
           </span>
         </div>
         <input type="hidden" {...register('loggedDate')} />
         {hasTodayWeight && !errorMessage && (
-          <p className="mt-1.5 text-kallo-text-muted text-xs">
+          <p className="mt-1.5 text-kallo-text-muted text-xs desk:text-sm">
             {t('weightCard.editHint')}
           </p>
         )}
@@ -131,7 +131,7 @@ export function CompactWeightLog({
           <p
             id="compact-weight-error"
             role="alert"
-            className="mt-1.5 text-kallo-danger text-xs"
+            className="mt-1.5 text-kallo-danger text-xs desk:text-sm"
           >
             {errorMessage}
           </p>

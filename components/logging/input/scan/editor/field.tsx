@@ -1,6 +1,6 @@
 'use client';
 
-import type { LucideIcon } from 'lucide-react';
+import type { FilledIcon } from '@kallo/icons';
 import {
   COMPOSITION_COLORS,
   COMPOSITION_ICONS,
@@ -50,7 +50,7 @@ interface ScanEditorFieldProps {
   value: string;
   error: boolean;
   /** A macro's glyph, shown in the phone row. */
-  icon?: LucideIcon;
+  icon?: FilledIcon;
   iconColor?: string;
   onChange: (value: string) => void;
 }
@@ -69,7 +69,7 @@ function ScanEditorField({
 }: ScanEditorFieldProps) {
   return (
     <label className="flex min-w-0 flex-col gap-1.5">
-      <span className="truncate font-medium text-[13px] text-kallo-text">
+      <span className="truncate font-medium text-detail text-kallo-text">
         {label}
       </span>
       <span className="relative">
@@ -114,7 +114,7 @@ function ScanEditorRow({
       {Icon && (
         <Icon className="size-4 shrink-0" style={{ color: iconColor }} />
       )}
-      <span className="min-w-0 flex-1 truncate text-[16px] text-kallo-text">
+      <span className="min-w-0 flex-1 truncate text-base text-kallo-text">
         {label}
       </span>
       <input
@@ -125,11 +125,11 @@ function ScanEditorRow({
         placeholder="—"
         onChange={(event) => onChange(event.target.value)}
         className={cn(
-          'w-24 bg-transparent text-right text-[16px] tabular-nums outline-none placeholder:text-kallo-text-muted',
+          'w-24 bg-transparent text-right text-base tabular-nums outline-none placeholder:text-kallo-text-muted',
           error ? 'text-kallo-danger' : 'text-kallo-text'
         )}
       />
-      <span className="w-9 text-[14px] text-kallo-text-muted">{unit}</span>
+      <span className="w-9 text-sm text-kallo-text-muted">{unit}</span>
     </label>
   );
 }

@@ -108,7 +108,7 @@ export function MacroTrendChart({
     // Selecting a column and dismissing the selection are the same gesture at
     // different targets, so the chart keeps its clicks to itself.
     <div
-      className="mt-4 h-[248px] w-full"
+      className="mt-4 h-[248px] w-full desk:[&_text]:text-[12px]"
       onClick={(event) => event.stopPropagation()}
     >
       <ResponsiveContainer width="100%" height="100%">
@@ -143,8 +143,7 @@ export function MacroTrendChart({
             axisLine={false}
             tick={{ fontSize: 10, fill: 'var(--kallo-text-muted)' }}
             tickFormatter={(v: number) => String(Math.round(v))}
-            // Four digits at 10px plus the tick gap, sized generously — too
-            // tight and a "3000" tick wraps.
+            tickSize={0}
             width={34}
           />
 

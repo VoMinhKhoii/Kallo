@@ -43,6 +43,7 @@ import 'package:kallo_mobile/shared/widgets/menu/kallo_menu_surface.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
 import 'package:kallo_mobile/shared/widgets/toast/top_toast.dart';
 import 'package:kallo_mobile/shared/widgets/toast/top_toast_pill.dart';
+import 'package:kallo_mobile/shell/nav/pill_nav_add_button.dart';
 import 'package:kallo_mobile/shell/window/window_layout.dart';
 
 import 'harness/pose_harness.dart';
@@ -125,7 +126,7 @@ class Surface {
   final Future<void> Function(WidgetTester tester)? close;
 }
 
-Future<void> _openAddSheet(WidgetTester tester) async {
+Future<void> _openAdd(WidgetTester tester) async {
   await tester.tap(find.bySemanticsLabel(tr('app.nav.add')));
   await tester.pumpAndSettle();
 }
@@ -207,19 +208,25 @@ final _surfaces = <Surface>[
       m.rect('table', find.byType(PlanComparison));
     },
   ),
-  const Surface(
-    'add-sheet',
+  Surface(
+    'add',
     '/dashboard',
-    KalloSheetSurface,
+    PillNavAddButton,
     scroll: false,
-    open: _openAddSheet,
+    open: _openAdd,
+    check: (tester, pose) {
+      final layout = WindowLayout.resolve(pose.size, pose.padding);
+      final overlay =
+          layout.hasControlColumn ? KalloSheetSurface : KalloMenuSurface;
+      expect(find.byType(overlay), findsOneWidget);
+    },
   ),
   Surface(
     'weight-sheet',
     '/dashboard',
     KalloSheetSurface,
     open: (tester) async {
-      await _openAddSheet(tester);
+      await _openAdd(tester);
       await tester.tap(find.text(tr('app.addSheet.logWeight')));
       await tester.pumpAndSettle();
     },

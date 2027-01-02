@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
-import { render, screen } from '@testing-library/react';
-import { createRef } from 'react';
+import { fireEvent, render, screen } from '@testing-library/react';
+import { createRef, useState } from 'react';
 import { describe, expect, it, vi } from 'vitest';
 import { FeedbackForm } from '../feedback-form';
 import type { FeedbackProblem } from '../send-feedback';
@@ -9,11 +9,12 @@ vi.mock('next-intl', () => ({
   useTranslations: () => (key: string) => key,
 }));
 
-function renderForm(problem: FeedbackProblem | null) {
-  render(
+function Form({ problem }: { problem: FeedbackProblem | null }) {
+  const [type, setType] = useState<'bug' | 'ingredient' | 'idea'>('bug');
+  return (
     <FeedbackForm
-      type="bug"
-      setType={vi.fn()}
+      type={type}
+      setType={setType}
       message="It broke"
       setMessage={vi.fn()}
       file={null}
@@ -28,7 +29,27 @@ function renderForm(problem: FeedbackProblem | null) {
   );
 }
 
+function renderForm(problem: FeedbackProblem | null) {
+  render(<Form problem={problem} />);
+}
+
 describe('FeedbackForm', () => {
+  it('moves the fill to the picked feedback category and back', () => {
+    renderForm(null);
+    const categories = ['bug', 'ingredient', 'idea'];
+    const button = (category: string) =>
+      screen.getByRole('button', { name: 'types.' + category });
+    for (const selected of [...categories, 'bug']) {
+      fireEvent.click(button(selected));
+      for (const category of categories) {
+        expect(button(category).querySelector('svg')).toHaveAttribute(
+          'fill',
+          category === selected ? 'currentColor' : 'none'
+        );
+      }
+    }
+  });
+
   it('puts a send failure under the message and above the actions', () => {
     renderForm('unconfirmedError');
 

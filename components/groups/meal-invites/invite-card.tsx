@@ -4,7 +4,6 @@ import { Check } from 'lucide-react';
 import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
-import { PremiumChip } from '@/components/billing/premium-chip';
 import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { labelFor } from '@/components/groups/invite/profile-identity';
 import { InviteActions } from '@/components/groups/meal-invites/invite-actions';
@@ -32,13 +31,9 @@ export function InviteCard({ invite }: { invite: MealShareInvite }) {
   const router = useRouter();
   const na = t('na');
   const senderLabel = labelFor(invite.from);
-  const { locked, requirePremium } = usePremiumGuard();
+  const { requirePremium } = usePremiumGuard();
   const isCheat = invite.meal.entryMode === 'cheat';
   const isSplit = invite.mode === 'split' && !isCheat;
-  // Taking a cheat offer is a cheat WRITE, which is gated. Chip it before the
-  // tap, so a free user meets the paywall instead of an error toast telling
-  // them to try again at something that can never work.
-  const cheatLocked = isCheat && locked('cheat_meal');
   const [confirming, setConfirming] = useState<InviteConfirmKind | null>(null);
 
   /** Land on the day the meal actually arrived on, which is the day it was
@@ -85,7 +80,7 @@ export function InviteCard({ invite }: { invite: MealShareInvite }) {
           </span>
         </div>
         <div className="min-w-0 flex-1">
-          <p className="wrap-anywhere font-semibold text-[15px] leading-[1.3]">
+          <p className="wrap-anywhere font-semibold text-body leading-[1.3]">
             {senderLabel}
           </p>
           <p className="text-kallo-text-muted text-sm leading-tight tracking-[-0.1px]">
@@ -94,7 +89,6 @@ export function InviteCard({ invite }: { invite: MealShareInvite }) {
             )}
           </p>
         </div>
-        {cheatLocked && <PremiumChip />}
       </div>
 
       <p className="wrap-anywhere max-h-[4lh] overflow-y-auto text-base leading-[1.3] tracking-[-0.2px]">
@@ -103,7 +97,7 @@ export function InviteCard({ invite }: { invite: MealShareInvite }) {
       {isSplit && <PortionReadout factor={invite.portionFactor} />}
 
       <div className="flex flex-wrap items-center justify-between gap-1 tabular-nums">
-        <span className="flex flex-wrap gap-x-2.5 text-kallo-text-muted text-xs leading-tight">
+        <span className="flex flex-wrap gap-x-2.5 text-kallo-text-muted text-xs desk:text-sm leading-tight">
           <span>P: {formatG(invite.meal.proteinG, na)}</span>
           <span>C: {formatG(invite.meal.carbohydrateG, na)}</span>
           <span>F: {formatG(invite.meal.fatG, na)}</span>

@@ -27,6 +27,8 @@ export const ERROR_CODES = [
   'BARCODE_NOT_CACHED',
   'OCR_INVALID_IMAGE',
   'OCR_NO_LABEL_DETECTED',
+  'VOICE_NO_SPEECH',
+  'VOICE_UNAVAILABLE',
 ] as const;
 
 export type ErrorCode = (typeof ERROR_CODES)[number];

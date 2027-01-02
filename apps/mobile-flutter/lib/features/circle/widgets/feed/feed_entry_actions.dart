@@ -2,15 +2,13 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:kallo_icons/kallo_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../models/social/circle.dart';
 import '../../../../services/billing/entitlement_state.dart';
 import '../../../../services/billing/feature_lock.dart';
-import '../../../../shared/widgets/badges/premium_chip.dart';
-import '../../../../shared/widgets/icons/filled_heart.dart';
 import '../../../../shared/widgets/toast/top_toast.dart';
-import '../../../../theme/kallo_theme.dart';
 import '../../../privacy/logic/auto_share_gate.dart';
 import '../../data/feed_mutations.dart';
 import '../../data/feed_time.dart';
@@ -111,7 +109,6 @@ class _FeedEntryActionsState extends ConsumerState<FeedEntryActions> {
   @override
   Widget build(BuildContext context) {
     final reactions = widget.entry.reactions;
-    // "Log this too" is `copy_split` — chipped and routed to the paywall.
     final copy = premiumGate(ref, PremiumFeature.copySplit);
     // No leading inset on the first action: its 44pt box starts at the content
     // column and the glyph sits flush with the meal text above, which is what
@@ -146,15 +143,7 @@ class _FeedEntryActionsState extends ConsumerState<FeedEntryActions> {
           // double tap fall through to the post underneath.
           onTap: _toggle,
           icon: LucideIcons.heart300,
-          // Lucide is a FONT here, so `Icon(fill:)` never filled the heart on
-          // the phone: the hearted state is its own SVG glyph, painted in the
-          // swipe-to-delete red so a hearted post looks hearted from across
-          // the row. Same 20 as the outline, or the post would twitch a size
-          // as it is hearted.
-          activeGlyph:
-              reactions.mine
-                  ? FilledHeart(size: KalloIcons.optical(LucideIcons.heart300))
-                  : null,
+          activeIcon: FilledIcons.heart,
           // The name is SPOKEN — the visible text beside the glyph is a bare
           // count — and the state rides the same node, so the heart announces
           // as one "Heart, 2, button" that is on or off.
@@ -184,14 +173,12 @@ class _FeedEntryActionsState extends ConsumerState<FeedEntryActions> {
         // server refuses the copy and this button was a guaranteed error. A
         // cheat meal travels as a directed invite instead, where the recipient
         // reopens the sliders and sets their own amounts.
-        if (!(widget.entry.isSelf || widget.entry.meal.isCheat)) ...[
+        if (!(widget.entry.isSelf || widget.entry.meal.isCheat))
           FeedActionButton(
             onTap: copy.tap(context, _logging ? null : _log),
             icon: LucideIcons.copy300,
             label: tr('groups.feed.logCopy'),
           ),
-          if (copy.locked) const PremiumChip(),
-        ],
       ],
     );
   }

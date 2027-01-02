@@ -2,6 +2,7 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
+import 'package:kallo_icons/kallo_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../services/billing/entitlements_provider.dart';
@@ -29,6 +30,7 @@ import '../data/linked_identities.dart';
 import '../logic/profile_summaries.dart';
 import '../logic/settings_spacing.dart';
 import '../widgets/account/ai_consent_toggle.dart';
+import '../widgets/account/voice_sample_row.dart';
 import '../widgets/account/auto_share_row.dart';
 import '../data/profile_preferences.dart';
 import '../widgets/account/profile_switch_row.dart';
@@ -189,6 +191,7 @@ class _SettingsListState extends ConsumerState<_SettingsList> {
               save: setMealReminders,
             ),
             const AiConsentToggle(),
+            const VoiceSampleRow(),
           ],
         ),
 
@@ -267,6 +270,7 @@ class _NutritionProfileGroup extends StatelessWidget {
       children: [
         ListRow(
           icon: LucideIcons.user300,
+          activeIcon: FilledIcons.user,
           selected: SettingsNavigator.selectedOf(context) == AboutYouPage,
           label: tr('settings.rows.aboutYou'),
           subline: known ? ProfileSummaries.aboutYou(profile, locale) : null,
@@ -275,6 +279,7 @@ class _NutritionProfileGroup extends StatelessWidget {
         ),
         ListRow(
           icon: LucideIcons.target300,
+          activeIcon: FilledIcons.target,
           selected: SettingsNavigator.selectedOf(context) == GoalPacePage,
           label: tr('settings.rows.goalPace'),
           subline: known ? ProfileSummaries.goal(profile, locale) : null,
@@ -283,6 +288,7 @@ class _NutritionProfileGroup extends StatelessWidget {
         ),
         ListRow(
           icon: LucideIcons.utensilsCrossed300,
+          activeIcon: FilledIcons.utensilsCrossed,
           selected: SettingsNavigator.selectedOf(context) == CookingPage,
           label: tr('settings.rows.cooking'),
           subline: known ? ProfileSummaries.cooking(profile) : null,
@@ -291,6 +297,7 @@ class _NutritionProfileGroup extends StatelessWidget {
         ),
         ListRow(
           icon: LucideIcons.globe300,
+          activeIcon: FilledIcons.globe,
           selected: SettingsNavigator.selectedOf(context) == RegionPage,
           label: tr('settings.rows.region'),
           subline: ProfileSummaries.region(profile, locale),

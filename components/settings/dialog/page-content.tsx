@@ -12,6 +12,7 @@ import { SectionHeader } from '@/components/settings/chrome/section-header';
 import { FeedbackPanel } from '@/components/settings/feedback/feedback-panel';
 import { IdentityRows } from '@/components/settings/identity/identity-rows';
 import { AiConsentRow } from '@/components/settings/privacy/ai-consent-row';
+import { VoiceSampleRow } from '@/components/settings/privacy/voice-sample-row';
 import { BodyGoalRows } from '@/components/settings/profile/body-goal-rows';
 import { CookingRows } from '@/components/settings/profile/cooking-rows';
 import { RegionalRows } from '@/components/settings/profile/regional-rows';
@@ -106,6 +107,7 @@ function pageBody({
         <SettingsGroup>
           {profile && <SharingRow key={userId} />}
           {profile && <AiConsentRow />}
+          {profile && <VoiceSampleRow key={userId} userId={userId} />}
           <ExportRow userId={userId} />
         </SettingsGroup>
       );

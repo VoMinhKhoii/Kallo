@@ -99,8 +99,10 @@ export function DesktopSidebar({
   };
 
   const navItems = NAV_ITEMS.map((item) => {
-    const Icon = item.icon;
+    const isActive = isActiveRoute(pathname, item.href);
+    const Icon = isActive ? item.activeIcon : item.icon;
     return {
+      isActive,
       id: item.id,
       label: t(item.labelKey),
       href: item.href,
@@ -140,7 +142,7 @@ export function DesktopSidebar({
             <span
               className={cn(
                 styles.label,
-                'font-medium font-sans-display text-[10px] text-kallo-text-muted uppercase tracking-[0.06em]'
+                'font-medium font-sans-display text-eyebrow desk:text-xs text-kallo-text-muted uppercase tracking-[0.06em]'
               )}
             >
               {t('sectionLabel')}
@@ -159,7 +161,7 @@ export function DesktopSidebar({
                 <SidebarNavLink
                   item={item}
                   collapsed={collapsed}
-                  isActive={isActiveRoute(pathname, item.href)}
+                  isActive={item.isActive}
                   showBadge={item.showBadge}
                 />
               </li>

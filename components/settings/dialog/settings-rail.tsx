@@ -30,25 +30,23 @@ export function SettingsRail({
   const t = useTranslations('settings');
 
   const item = (page: SettingsPageId) => {
-    const Icon = SETTINGS_PAGE_ICONS[page];
+    const selected = page === current;
+    const pair = SETTINGS_PAGE_ICONS[page];
+    const Icon = selected ? pair.activeIcon : pair.icon;
     return (
       <li key={page}>
         <button
           type="button"
           onClick={() => onShow(page)}
-          aria-current={page === current ? 'page' : undefined}
+          aria-current={selected ? 'page' : undefined}
           className={cn(
-            'flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-left text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent',
-            page === current
+            'flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-left text-body desk:text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent',
+            selected
               ? 'bg-kallo-hover font-medium text-kallo-text'
               : 'text-kallo-text-muted hover:bg-card hover:text-kallo-text'
           )}
         >
-          <Icon
-            className="size-icon-primary shrink-0"
-            strokeWidth={1.75}
-            aria-hidden="true"
-          />
+          <Icon className="size-icon-primary shrink-0" aria-hidden="true" />
           {t(`pages.${page}.title`)}
         </button>
       </li>

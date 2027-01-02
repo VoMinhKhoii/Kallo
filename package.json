@@ -35,6 +35,7 @@
     "@base-ui/react": "^1.9.0",
     "@google/genai": "^1.52.0",
     "@hookform/resolvers": "^5.9.1",
+    "@kallo/icons": "workspace:*",
     "@mdx-js/loader": "^3.1.1",
     "@mdx-js/react": "^3.1.1",
     "@next/mdx": "16.5.3",
@@ -124,5 +125,8 @@
   ],
   "patchedDependencies": {
     "postgres@3.4.9": "patches/postgres@3.4.9.patch"
-  }
+  },
+  "workspaces": [
+    "packages/kallo-icons"
+  ]
 }

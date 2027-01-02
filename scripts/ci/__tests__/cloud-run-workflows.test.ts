@@ -17,22 +17,22 @@ function readWorkflow(name: string): string {
 }
 
 describe('Cloud Run prod workflow', () => {
-  it('keeps two CPUs available between requests and scales to zero', () => {
+  it('uses one CPU with request-based billing and scales to zero', () => {
     const flags = readWorkflow('cloud-run-prod.yml')
       .match(/flags: >-\n((?: {12}[^\n]+\n)+)/)?.[1]
       .split(/\s+/);
 
     expect(flags).toEqual(
       expect.arrayContaining([
-        '--cpu=2',
-        '--no-cpu-throttling',
+        '--cpu=1',
+        '--cpu-throttling',
         '--memory=2Gi',
         '--concurrency=80',
         '--min-instances=0',
         '--max-instances=20',
       ])
     );
-    expect(flags).not.toContain('--cpu-throttling');
+    expect(flags).not.toContain('--no-cpu-throttling');
   });
 
   it('tells the service which commit it runs', () => {

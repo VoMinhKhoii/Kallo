@@ -31,6 +31,22 @@
   )
   &);
 
+@custom-variant desk (@media (min-width: 48rem) and (pointer: fine));
+
+@theme {
+  --text-body: 0.9375rem;
+  --text-detail: 0.8125rem;
+  --text-label: 0.6875rem;
+}
+
+:root {
+  @variant desk {
+    --text-body: 1rem;
+    --text-detail: 0.875rem;
+    --text-label: 0.75rem;
+  }
+}
+
 @theme inline {
   --color-background: var(--background);
   --color-foreground: var(--foreground);
@@ -112,20 +128,18 @@
      Tailwind defaults, matches the "the dashboard breathes" rule. */
   --text-base--line-height: 1.55;
   --text-sm--line-height: 1.55;
-  --text-caption: 0.8125rem; /* 13px — form labels, list captions */
+  --text-caption: 0.8125rem; /* 13px — docs and landing page only */
   --text-caption--line-height: 1.4;
   --text-caption--font-weight: 500;
-  --text-2xs: 0.6875rem; /* 11px — timestamps, meta rows */
+  --text-2xs: 0.6875rem; /* 11px — docs only */
   --text-2xs--line-height: 1.35;
-  /* Dashboard stat hero. The dashboard type scale is EXACTLY three sizes:
-     text-hero (stat numbers), text-sm (body), text-xs (labels + meta) —
-     chart ticks and tooltips included. Don't add a fourth. */
+  /* Dashboard stat hero. */
   --text-hero: 2.75rem; /* 44px */
   --text-hero--line-height: 1;
   --text-hero--letter-spacing: -0.04em;
   --text-hero--font-weight: 500;
   /* Eyebrow size only — the metrics (uppercase, 700, 0.2em tracking) live
-     in the `.eyebrow` @utility, its sole consumer. */
+     in the `.eyebrow` @utility. */
   --text-eyebrow: 0.625rem; /* 10px — uppercase section labels */
   /* ---------- Semantic spacing — rhythm on the 4px base ----------
      p-card-sm / p-card for product card padding (brand: 16–20px),
@@ -183,7 +197,6 @@
   --color-kallo-premium-fill: var(--kallo-premium-fill);
   --color-kallo-premium-edge: var(--kallo-premium-edge);
   --color-kallo-premium-ink: var(--kallo-premium-ink);
-  --color-kallo-premium-dot: var(--kallo-premium-dot);
   --color-kallo-accent-hover: var(--kallo-accent-hover);
   --color-kallo-border: var(--kallo-border);
   --color-kallo-hover: var(--kallo-hover);
@@ -298,14 +311,13 @@
      control (white here, the warm selection fill in the dark themes). */
   --kallo-segment: #edece7;
   --kallo-thumb: #ffffff;
-  /* The Premium marker on a locked entry point — the soft blue chip
-     (components/billing/premium-chip.tsx) and, on icon-only buttons, its dot
-     (premium-dot.tsx). Blue so it reads as a label, not a warning or a price;
-     the Flutter chip wears the same four values. Nothing else uses them. */
+  /* The Premium marker on a locked composer mode — the soft blue chip
+     (components/billing/premium-chip.tsx). Blue so it reads as a label, not a
+     warning or a price; the Flutter chip wears the same three values. Nothing
+     else uses them. */
   --kallo-premium-fill: #f5f8fe;
   --kallo-premium-edge: #a9c1f0;
   --kallo-premium-ink: #2f5fd0;
-  --kallo-premium-dot: #3b6fe0;
   --kallo-border: #e8e6dc;
   --kallo-hover: #f0eae0;
   --kallo-track: #f5f4f0;
@@ -432,7 +444,6 @@
   --kallo-premium-fill: #16213a;
   --kallo-premium-edge: #3b5a9a;
   --kallo-premium-ink: #9db8f5;
-  --kallo-premium-dot: #6c93f0;
   --kallo-border: #2c2b28;
   /* Selection, the sent-message bubble and hover washes: a neutral grey fill
      bright enough to find at a glance. The primary button is the inverse —

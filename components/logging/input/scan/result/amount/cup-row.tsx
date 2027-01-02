@@ -80,7 +80,7 @@ export function ScanCupRow({
                   className="object-contain object-bottom"
                 />
               </span>
-              <span className="text-[14px] text-kallo-text-muted tabular-nums">
+              <span className="text-sm text-kallo-text-muted tabular-nums">
                 {cup.sizeLabel}
               </span>
             </button>

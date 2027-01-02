@@ -44,25 +44,53 @@ const RAMP = [
     use: 'Lead paragraphs',
   },
   {
-    role: 'text-base / text-sm',
-    sample: 'Server-anchored protein and carbs, with prep modifiers honored.',
-    className: 'text-sm',
-    metrics: '16 / 14px · lh 1.55 · sans',
-    use: 'Body and UI text',
-  },
-  {
     role: 'text-caption',
     sample: 'Weight basis — cooked, drained',
     className: 'text-caption text-kallo-text-muted',
     metrics: '13px · lh 1.4 · sans 500',
-    use: 'Form labels, list captions',
+    use: 'Docs and landing page only',
   },
   {
-    role: 'text-xs / text-2xs',
-    sample: 'Logged 12 minutes ago · 3 ingredients',
+    role: 'text-2xs',
+    sample: 'On this page',
     className: 'text-2xs text-kallo-stone',
-    metrics: '12 / 11px · sans',
-    use: 'Meta rows, timestamps',
+    metrics: '11px · lh 1.35 · sans',
+    use: 'Docs only',
+  },
+] as const;
+
+const APP_ROLES = [
+  {
+    role: 'Primary',
+    size: 16,
+    sample: 'Phở tái nạm',
+    className: 'text-base',
+    classes: 'text-base, or text-body (15 on touch)',
+    use: 'What the person reads first: meal and ingredient names, calories, what they typed, posts',
+  },
+  {
+    role: 'Supporting',
+    size: 14,
+    sample: 'P:37g  C:61g  F:13g',
+    className: 'text-sm text-kallo-text-muted',
+    classes: 'text-sm, or text-detail (13 on touch)',
+    use: 'Macros beside a name, times, descriptions, form labels, buttons, tabs',
+  },
+  {
+    role: 'Navigation',
+    size: 14,
+    sample: 'Week 1  Jan 1 – 2',
+    className: 'text-sm',
+    classes: 'text-sm, or text-detail (13 on touch)',
+    use: 'Sidebar rows, the calendar tree, Settings pages',
+  },
+  {
+    role: 'Small label',
+    size: 12,
+    sample: 'Recent meals',
+    className: 'text-kallo-text-muted text-xs',
+    classes: 'text-xs, or text-label (11 on touch)',
+    use: 'Section labels, chart ticks, legends, chips, counts',
   },
 ] as const;
 
@@ -72,9 +100,30 @@ export function TypographySection() {
       accent="never bold Lora"
       eyebrow="Typography"
       id="typography"
-      intro="Two typefaces with strict jobs, on Anthropic's ramp (64/48/36/28/22, tightening leading as size grows). Lora (serif) carries every headline, number above 18px, and quoted meal string — always weight 400 or lighter, except dialog and landing page titles, which are medium (500). Be Vietnam Pro (sans) carries every button, label, and paragraph below 18px. Sentence case everywhere; UPPERCASE only in the 10px eyebrow."
+      intro="Two typefaces with strict jobs, on Anthropic's ramp (64/48/36/28/22, tightening leading as size grows). Lora (serif) carries every headline, number above 18px, and quoted meal string — always weight 400 or lighter, except dialog and landing page titles, which are medium (500). Be Vietnam Pro (sans) carries every button, label, and paragraph below 18px. Sentence case everywhere; UPPERCASE only in small section labels: 12px in the app, the 10px eyebrow elsewhere."
       title="Two faces,"
     >
+      <DsCard title="Signed-in app: three sizes on a computer">
+        <p className="mb-6 max-w-2xl text-kallo-text-muted text-sm leading-relaxed">
+          On Logging the left side is navigation at 14. The right side is the
+          feed: 16 for primary text, 14 for details, 12 for small labels. Big
+          figures and titles keep their own sizes.
+        </p>
+        <div className="space-y-5">
+          {APP_ROLES.map((r) => (
+            <div key={r.role}>
+              <p className={r.className}>{r.sample}</p>
+              <div className="mt-1 flex flex-wrap items-baseline gap-x-4">
+                <DsMeta>
+                  {r.role}, {r.size}px: {r.classes}
+                </DsMeta>
+                <p className="text-2xs text-kallo-text-muted">{r.use}</p>
+              </div>
+            </div>
+          ))}
+        </div>
+      </DsCard>
+
       <DsCard title="The ramp — each utility carries size, leading, tracking and weight">
         <div className="space-y-6">
           {RAMP.map((r) => (

@@ -16,6 +16,7 @@ import 'package:kallo_mobile/features/settings/widgets/chrome/settings_navigator
 import 'package:kallo_mobile/shared/widgets/panes/detail_pane.dart';
 import 'package:kallo_mobile/shared/widgets/form/save_dock.dart';
 import 'package:kallo_mobile/shared/widgets/list/list_row.dart';
+import 'package:kallo_icons/kallo_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import 'harness/pose_harness.dart';
@@ -319,6 +320,14 @@ void main() {
     await settlePose(tester);
     expect(find.byType(GoalPacePage), findsOneWidget);
     expect(tester.widget<ListRow>(row).selected, isTrue);
+    expect(
+      find.descendant(of: row, matching: find.byIcon(FilledIcons.target)),
+      findsOneWidget,
+    );
+    expect(
+      find.descendant(of: row, matching: find.byIcon(LucideIcons.target300)),
+      findsNothing,
+    );
     final context = tester.element(find.byType(GoalPacePage));
     pushSettingsPage(context, const AccountDeleteScreen());
     await settlePose(tester);

@@ -8,6 +8,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:kallo_mobile/features/onboarding/data/profile_row.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
+import 'package:kallo_mobile/features/privacy/data/ai_consent_providers.dart';
 import 'package:kallo_mobile/features/privacy/widgets/ai_consent_dialog.dart';
 import 'package:kallo_mobile/features/privacy/widgets/choice_dialog.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
@@ -21,7 +22,7 @@ import '../../app_fonts.dart';
 import '../../l10n_test_loader.dart';
 import 'ai_consent_test_support.dart';
 
-const _updatedEn = 'We’ve updated this notice to include Claude.';
+const _updatedEn = 'Use AI for voice too?';
 String get _errorEn => tr('logging.aiConsent.error');
 
 Finder _spinnerIn(String label) => find.descendant(
@@ -115,17 +116,18 @@ void main() {
     expect(find.textContaining(_updatedEn), findsNothing);
   });
 
-  testWidgets('the Vietnamese update line names Claude', (tester) async {
+  testWidgets('Vietnamese renewal highlights voice and names both processors', (
+    tester,
+  ) async {
     await _pumpDialog(
       tester,
       api: FakeApiClient(),
       consentedAt: '2026-09-25T12:10:00.000Z',
       locale: const Locale('vi'),
     );
-    expect(
-      find.textContaining('Thông báo này đã được cập nhật để bổ sung Claude.'),
-      findsOneWidget,
-    );
+    expect(find.text('Dùng AI cho cả ghi âm?'), findsOneWidget);
+    expect(find.textContaining('Claude và Google Gemini'), findsOneWidget);
+    expect(find.textContaining('Chỉ Google nhận'), findsOneWidget);
   });
 
   testWidgets(
@@ -136,7 +138,9 @@ void main() {
           FakeApiClient()
             ..reply = (_) {
               if (fail) throw Exception('down');
-              return {'aiProcessingConsentedAt': '2026-12-17T00:00:00Z'};
+              return {
+                'aiProcessingConsentedAt': kAiConsentTextDate.toIso8601String(),
+              };
             };
       final answers = await _pumpDialog(tester, api: api);
       await tester.tap(find.text('Allow'));
@@ -191,7 +195,9 @@ void main() {
     expect(api.puts, hasLength(1));
     expect(answers, isEmpty);
 
-    pending.complete({'aiProcessingConsentedAt': '2026-12-17T00:00:00Z'});
+    pending.complete({
+      'aiProcessingConsentedAt': kAiConsentTextDate.toIso8601String(),
+    });
     await tester.pumpAndSettle();
     expect(answers, [true]);
   });
@@ -245,7 +251,7 @@ void main() {
       locale: const Locale('vi'),
       size: const Size(320, 568),
     );
-    final title = find.text('Ước tính calo bằng AI?');
+    final title = find.text('Dùng AI cho cả ghi âm?');
     expect(title, findsOneWidget);
     final paragraph = tester.renderObject<RenderParagraph>(
       find.descendant(of: title, matching: find.byType(RichText)),
