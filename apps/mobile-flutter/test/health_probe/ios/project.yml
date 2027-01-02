@@ -22,15 +22,18 @@ targets:
   Writer:
     templates: [HealthHost]
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: fit.kallo.healthprobe.Writer
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fit.kallo.healthprobe.Writer
   Other:
     templates: [HealthHost]
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: fit.kallo.healthprobe.Other
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fit.kallo.healthprobe.Other
   Refused:
     templates: [HealthHost]
     settings:
-      PRODUCT_BUNDLE_IDENTIFIER: fit.kallo.healthprobe.Refused
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fit.kallo.healthprobe.Refused
   HealthProbeTests:
     type: bundle.ui-testing
     platform: iOS
