@@ -1,5 +1,30 @@
 # Changelog
 
+## [1.24.0](https://github.com/VoMinhKhoii/Kallo/compare/v1.23.0...v1.24.0) (2027-01-02)
+
+
+### Features
+
+* add Kallo Filled icons and an evenly spaced floating tab bar ([#829](https://github.com/VoMinhKhoii/Kallo/issues/829)) ([b733291](https://github.com/VoMinhKhoii/Kallo/commit/b733291fca66bdf89e6815480cb51eee26cd913a))
+* add paid voice meal drafts with Gemini Transcribe ([#823](https://github.com/VoMinhKhoii/Kallo/issues/823)) ([3e99286](https://github.com/VoMinhKhoii/Kallo/commit/3e992860362dbba370977c4a73f53876bbddc261))
+* **billing:** open the paywall from the microphone for free accounts ([#852](https://github.com/VoMinhKhoii/Kallo/issues/852)) ([6b590bc](https://github.com/VoMinhKhoii/Kallo/commit/6b590bc889abe8f6a044d58a6f611b6de221f076))
+* **seo:** compare a large falafel wrap with and without spreads ([#827](https://github.com/VoMinhKhoii/Kallo/issues/827)) ([0ee3cf4](https://github.com/VoMinhKhoii/Kallo/commit/0ee3cf49cdc85e39f842d08369d2c126f462f826))
+* **seo:** compare adult BMI across Korea, Malaysia and Singapore ([#836](https://github.com/VoMinhKhoii/Kallo/issues/836)) ([862aaa0](https://github.com/VoMinhKhoii/Kallo/commit/862aaa04348da2dcd17ea094a9a87618538071e2))
+* **web:** give the signed-in app one type scale ([#853](https://github.com/VoMinhKhoii/Kallo/issues/853)) ([ddab393](https://github.com/VoMinhKhoii/Kallo/commit/ddab3939847041cb4c2b07363ff565ad88bffba2))
+
+
+### Bug Fixes
+
+* **account:** let the deletion retry run without an approval ([#834](https://github.com/VoMinhKhoii/Kallo/issues/834)) ([c63bfc1](https://github.com/VoMinhKhoii/Kallo/commit/c63bfc18131ea040fe2e30baa300fa723d1f307c))
+* **billing:** mark Premium only in the composer's mode menu ([#837](https://github.com/VoMinhKhoii/Kallo/issues/837)) ([f43eca6](https://github.com/VoMinhKhoii/Kallo/commit/f43eca6f0fa7df4fe25782c5ad4b9a2956c3b098))
+* **billing:** open voice to every Premium account ([#855](https://github.com/VoMinhKhoii/Kallo/issues/855)) ([98229ed](https://github.com/VoMinhKhoii/Kallo/commit/98229ede4036ce2019857e039036e72965e6fe4d))
+* **dashboard:** show the weight card on the 31st ([#846](https://github.com/VoMinhKhoii/Kallo/issues/846)) ([f979140](https://github.com/VoMinhKhoii/Kallo/commit/f979140ee076e8f36f3181ac14fc17ef7c714b84))
+* **deps:** patch CVE-2026-162250, 162251, 162252 and 162253 ([#825](https://github.com/VoMinhKhoii/Kallo/issues/825)) ([60fb2fb](https://github.com/VoMinhKhoii/Kallo/commit/60fb2fb37193fbd5fe9303ab6c05d821e2759561))
+* **email:** make codes readable in Gmail and link launch posts ([#831](https://github.com/VoMinhKhoii/Kallo/issues/831)) ([c07fb2f](https://github.com/VoMinhKhoii/Kallo/commit/c07fb2f53284e129d01ad352b0d147a1f98a1a37))
+* **email:** set button labels in the system font ([#832](https://github.com/VoMinhKhoii/Kallo/issues/832)) ([43c68e9](https://github.com/VoMinhKhoii/Kallo/commit/43c68e95d3f46b4cdeaaf272c777b841d2019ed1))
+* restore one vCPU and request-based billing on Cloud Run ([#854](https://github.com/VoMinhKhoii/Kallo/issues/854)) ([ce9d62c](https://github.com/VoMinhKhoii/Kallo/commit/ce9d62cda3d7fe78e21e61235b9c3da18f05db11))
+* **web:** send /vn links to the Vietnamese site ([#833](https://github.com/VoMinhKhoii/Kallo/issues/833)) ([ccc95bb](https://github.com/VoMinhKhoii/Kallo/commit/ccc95bb49052f4fa47c218c20ea2194c9de76389))
+
 ## [1.23.0](https://github.com/VoMinhKhoii/Kallo/compare/v1.22.0...v1.23.0) (2026-12-29)
 
 
