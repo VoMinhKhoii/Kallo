@@ -1,0 +1,59 @@
+name: HealthProbe
+options:
+  deploymentTarget:
+    iOS: "15.5"
+targetTemplates:
+  HealthHost:
+    type: application
+    platform: iOS
+    sources:
+      - path: Host
+      - path: ../../../ios/Runner/Health
+        excludes: [HealthBridge.swift]
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        SWIFT_VERSION: "5.0"
+        CODE_SIGN_ENTITLEMENTS: Health.entitlements
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        INFOPLIST_KEY_NSHealthShareUsageDescription: Read synthetic test fixtures.
+        INFOPLIST_KEY_NSHealthUpdateUsageDescription: Write synthetic test fixtures.
+targets:
+  Writer:
+    templates: [HealthHost]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: fit.kallo.healthprobe.Writer
+  Other:
+    templates: [HealthHost]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: fit.kallo.healthprobe.Other
+  Refused:
+    templates: [HealthHost]
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: fit.kallo.healthprobe.Refused
+  HealthProbeTests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [Tests]
+    dependencies:
+      - target: Writer
+      - target: Other
+      - target: Refused
+    info:
+      path: Tests/Info.plist
+      properties:
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+    settings:
+      PRODUCT_BUNDLE_IDENTIFIER: fit.kallo.healthprobe.Tests
+      SWIFT_VERSION: "5.0"
+schemes:
+  HealthProbe:
+    build:
+      targets:
+        Writer: all
+        Other: all
+        Refused: all
+        HealthProbeTests: [test]
+    test:
+      targets: [HealthProbeTests]

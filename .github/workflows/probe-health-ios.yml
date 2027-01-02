@@ -1,0 +1,115 @@
+name: Probe iOS HealthKit
+
+on:
+  push:
+    branches: [probe/health-ios]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: probe-health-ios-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PROBE: ${{ github.workspace }}/apps/mobile-flutter/test/health_probe
+  TARGET: test/shell/poses/sim/health_main.dart
+
+jobs:
+  ios-build:
+    runs-on: xcode-27
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.47.9
+          channel: stable
+          cache: true
+      - working-directory: apps/mobile-flutter
+        run: |
+          set -o pipefail
+          flutter pub get --enforce-lockfile
+          flutter build ios --simulator --debug -t "$TARGET" --dart-define=API_BASE_URL=http://127.0.0.1:8765 2>&1 | tail -80
+          ditto -c -k --keepParent build/ios/iphonesimulator/Runner.app "$RUNNER_TEMP/Runner.app.zip"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: kallo-probe-app
+          path: ${{ runner.temp }}/Runner.app.zip
+          retention-days: 5
+
+  ios:
+    needs: ios-build
+    if: ${{ always() && !cancelled() }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { runner: macos-15, os: '18', phone: 'iPhone 16', locale: vi }
+          - { runner: xcode-27, os: '27', phone: 'iPhone 17e', locale: en }
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 65
+    env:
+      PROBE_LOCALE: ${{ matrix.locale }}
+      OUT: ${{ github.workspace }}/out
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        if: needs.ios-build.result == 'success'
+        with:
+          name: kallo-probe-app
+          path: ${{ runner.temp }}
+      - name: Boot the simulator
+        run: |
+          set -o pipefail
+          mkdir -p "$OUT"
+          UDID=$(xcrun simctl list -j | python3 "$PROBE/pick_sim.py" '${{ matrix.os }}' '${{ matrix.phone }}')
+          echo "UDID=$UDID" >> "$GITHUB_ENV"
+          xcrun simctl boot "$UDID" || true
+          xcrun simctl bootstatus "$UDID" -b | tail -5
+          xcrun simctl list devices | grep "$UDID"
+      - name: Build and run HealthKit checks
+        run: |
+          set -o pipefail
+          command -v xcodegen >/dev/null || brew install xcodegen > "$OUT/brew.txt" 2>&1
+          (cd "$PROBE/ios" && xcodegen generate)
+          derived="$RUNNER_TEMP/health-probe"
+          args=(-project "$PROBE/ios/HealthProbe.xcodeproj" -scheme HealthProbe
+                -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$derived"
+                -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO)
+          xcodebuild build-for-testing "${args[@]}" > "$OUT/build.txt" 2>&1 || { tail -100 "$OUT/build.txt"; exit 1; }
+          for app in Writer Other Refused; do
+            bundle="$derived/Build/Products/Debug-iphonesimulator/$app.app"
+            codesign --force --sign - --entitlements "$PROBE/ios/Health.entitlements" "$bundle"
+            xcrun simctl install "$UDID" "$bundle"
+          done
+          test_args=()
+          if [[ -f "$RUNNER_TEMP/Runner.app.zip" ]]; then
+            ditto -x -k "$RUNNER_TEMP/Runner.app.zip" "$RUNNER_TEMP/kallo"
+            xcrun simctl install "$UDID" "$RUNNER_TEMP/kallo/Runner.app"
+          else
+            test_args+=(-skip-testing:HealthProbeTests/HealthProbeTests/test02RealApp)
+            echo "CHECK part 2 NOT RUN: the Kallo fixture build failed"
+          fi
+          python3 "$PROBE/host.py" > "$OUT/host.txt" 2>&1 &
+          host_pid=$!
+          trap 'kill "$host_pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 15 --retry-connrefused --silent http://127.0.0.1:8765/config
+          xcodebuild test-without-building "${args[@]}" "${test_args[@]}" \
+            -resultBundlePath "$RUNNER_TEMP/health-probe.xcresult" 2>&1 \
+            | tee "$OUT/xcodebuild.txt" | grep -E 'CHECK|Test Case|error:|Executed|TEST'
+      - name: Export screenshots
+        if: always()
+        run: |
+          if [[ -d "$RUNNER_TEMP/health-probe.xcresult" ]]; then
+            xcrun xcresulttool export attachments --path "$RUNNER_TEMP/health-probe.xcresult" --output-path "$OUT/attachments"
+          fi
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: 'health-ios-${{ matrix.os }}-${{ matrix.locale }}'
+          path: out
+          retention-days: 5
+      - name: Shut down the simulator
+        if: always() && env.UDID != ''
+        run: xcrun simctl shutdown "$UDID"
