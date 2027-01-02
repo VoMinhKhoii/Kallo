@@ -191,17 +191,21 @@ class HealthSync {
     final current = now();
     final since = current.subtract(kHealthWeightHistory);
     final cursor = (await _store.load(userId)).weightCursor;
-    var found = await go(() => _channel.weights(since: since, cursor: cursor));
-    if (cursor == null && found.readings.isEmpty) return;
-    var changed = 0;
-    final deleted = found.deleted;
+    final changes = await go(
+      () => _channel.weights(since: since, cursor: cursor),
+    );
+    if (cursor == null && changes.readings.isEmpty) return;
+    final deleted = changes.deleted;
+    var removed = 0;
     for (var i = 0; i < deleted.length; i += kHealthRemovalBatch) {
       final ids = deleted.skip(i).take(kHealthRemovalBatch).toList();
-      changed += await go(() => _api.removeWeights(ids));
+      removed += await go(() => _api.removeWeights(ids));
     }
-    if (deleted.isNotEmpty) {
-      found = await go(() => _channel.weights(since: since, cursor: null));
-    }
+    if (removed > 0) onWeightsImported?.call(userId);
+    final found =
+        deleted.isEmpty
+            ? changes
+            : await go(() => _channel.weights(since: since, cursor: null));
     final latest = <String, WeightReading>{};
     for (final reading in found.readings) {
       if (reading.kg < 30 || reading.kg > 300) continue;
@@ -210,11 +214,10 @@ class HealthSync {
       final kept = latest[day];
       if (kept == null || reading.at.isAfter(kept.at)) latest[day] = reading;
     }
-    if (latest.isNotEmpty) {
-      changed += await go(() => _api.importWeights(latest));
+    if (latest.isNotEmpty && await go(() => _api.importWeights(latest)) > 0) {
+      onWeightsImported?.call(userId);
     }
-    if (changed > 0) onWeightsImported?.call(userId);
-    await _store.update(userId, (s) => s.withCursor(found.cursor));
+    await _store.update(userId, (s) => s.withCursor(changes.cursor));
   }
 
   Future<void> _recordSteps(
