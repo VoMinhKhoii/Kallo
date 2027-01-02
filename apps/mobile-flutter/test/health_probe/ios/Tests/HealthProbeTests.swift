@@ -12,6 +12,19 @@ final class HealthProbeTests: XCTestCase {
     continueAfterFailure = false
   }
 
+  func test00KalloAsksFirst() {
+    openKalloHealth()
+    for (index, label) in kalloLabels.enumerated() {
+      tapToggle([label], in: [kallo])
+      XCTAssertTrue(waitForPermission(kallo), "\(label) permission sheet missing")
+      shot("first-\(index + 1)-sheet")
+      acceptAll(kallo)
+      expectSwitch(label, on: true)
+    }
+    shot("first-4-on")
+    passed("Kallo asks first")
+  }
+
   func test01Bridge() {
     run(other, "other-ask") { [self] in acceptAll(other) }
     run(other, "other-seed")
@@ -56,23 +69,8 @@ final class HealthProbeTests: XCTestCase {
   }
 
   func test02RealApp() {
-    let vietnamese = host("/config").contains("\"vi\"")
-    kallo.launchArguments = ["-AppleLanguages", vietnamese ? "(vi)" : "(en)"]
-    kallo.launch()
-    let row = find(["Apple Health"], in: [kallo], exact: false)
-    for _ in 0..<8 where !row.isHittable { kallo.swipeUp(velocity: .slow) }
-    XCTAssertTrue(row.isHittable, kallo.debugDescription)
-    Thread.sleep(forTimeInterval: 2)
-    shot("01-settings")
-
-    let labels = vietnamese
-      ? ["Gửi bữa ăn", "Đồng bộ cân nặng hai chiều", "Lưu số bước mỗi ngày"]
-      : ["Send meals", "Sync weight both ways", "Save daily steps"]
-    for _ in 0..<4 {
-      Thread.sleep(forTimeInterval: 2)
-      if row.isHittable { row.tap() }
-      if switchFor([labels[0]], in: [kallo]).waitForExistence(timeout: 6) { break }
-    }
+    openKalloHealth()
+    let labels = kalloLabels
     for label in labels { expectSwitch(label, on: false) }
     shot("02-health-off")
     for (index, label) in labels.enumerated() {
@@ -99,6 +97,30 @@ final class HealthProbeTests: XCTestCase {
       passed("part 2 Apple Health meal screen")
     } else {
       print("CHECK part 2 Apple Health meal screen NOT RUN: fixture meal was not reachable in Health UI")
+    }
+  }
+
+  private var vietnamese: Bool { host("/config").contains("\"vi\"") }
+
+  private var kalloLabels: [String] {
+    vietnamese
+      ? ["Gửi bữa ăn", "Đồng bộ cân nặng hai chiều", "Lưu số bước mỗi ngày"]
+      : ["Send meals", "Sync weight both ways", "Save daily steps"]
+  }
+
+  private func openKalloHealth() {
+    kallo.launchArguments = ["-AppleLanguages", vietnamese ? "(vi)" : "(en)"]
+    kallo.launch()
+    let row = find(["Apple Health"], in: [kallo], exact: false)
+    for _ in 0..<8 where !row.isHittable { kallo.swipeUp(velocity: .slow) }
+    XCTAssertTrue(row.isHittable, kallo.debugDescription)
+    Thread.sleep(forTimeInterval: 2)
+    shot("01-settings")
+
+    for _ in 0..<4 {
+      Thread.sleep(forTimeInterval: 2)
+      if row.isHittable { row.tap() }
+      if switchFor([kalloLabels[0]], in: [kallo]).waitForExistence(timeout: 6) { break }
     }
   }
 
@@ -255,7 +277,6 @@ final class HealthProbeTests: XCTestCase {
         }
         if !sheetShows(app) { return }
         shot("sheet-step-\(taps + 1)")
-        for text in app.staticTexts.allElementsBoundByIndex.prefix(30) { print("STEP \(taps + 1): \(text.label)") }
         continue
       }
       app.swipeUp(velocity: .slow)
