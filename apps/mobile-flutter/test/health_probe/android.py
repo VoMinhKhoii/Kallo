@@ -47,6 +47,8 @@ def recreate():
         deny = permission_screen(screen())
         if deny:
             tap(deny)
+        sh("am", "force-stop", KALLO)
+        start(BRIDGE)
 
 def own():
     fixture("first", "seed", install=True)

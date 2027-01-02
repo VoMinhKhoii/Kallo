@@ -106,7 +106,7 @@ def bridge_begin(label):
     fails = f"HEALTH FAIL {label}"
     previous = log()
     button = wait_for(lambda: next((n for n in screen()
-        if words(n) == label and n.get("clickable") == "true"), None), label)
+        if label in (n.get("text"), n.get("content-desc"))), None), label)
     tap(button)
     return done, fails, previous.count(done), previous.count(fails)
 
