@@ -16,11 +16,6 @@ import {
 } from 'drizzle-orm';
 import type { WeightReading } from '@/lib/api/contracts/health-sync/health-sync';
 import type { WeightLogInput } from '@/lib/core/validation/weight';
-import {
-  findCurrentWeight,
-  saveProfileWeight,
-  type WeighedPerson,
-} from '@/lib/domain/weight/current-weight';
 import { db } from '@/lib/infra/db/client';
 import { bodyWeightLog } from '@/lib/infra/db/schema';
 
@@ -50,7 +45,7 @@ export async function loadTypedWeights(
 }
 
 export async function importWeights(
-  person: WeighedPerson,
+  userId: string,
   readings: WeightReading[]
 ): Promise<number> {
   return db.transaction(async (tx) => {
@@ -58,7 +53,7 @@ export async function importWeights(
       .delete(bodyWeightLog)
       .where(
         and(
-          eq(bodyWeightLog.userId, person.userId),
+          eq(bodyWeightLog.userId, userId),
           inArray(
             bodyWeightLog.healthReadingId,
             readings.map((reading) => reading.healthReadingId)
@@ -78,7 +73,7 @@ export async function importWeights(
       .insert(bodyWeightLog)
       .values(
         readings.map((reading) => ({
-          userId: person.userId,
+          userId,
           loggedDate: reading.loggedDate,
           weightKg: String(reading.weightKg),
           healthReadingId: reading.healthReadingId,
@@ -111,35 +106,22 @@ export async function importWeights(
       })
       .returning({ loggedDate: bodyWeightLog.loggedDate });
 
-    const changed = moved.length + saved.length;
-    const current = await findCurrentWeight(tx, person);
-    if (changed > 0 && current?.imported) {
-      await saveProfileWeight(tx, person.userId, current.weightKg);
-    }
-    return changed;
+    return moved.length + saved.length;
   });
 }
 
 export async function removeImportedWeights(
-  person: WeighedPerson,
+  userId: string,
   healthReadingIds: string[]
 ): Promise<number> {
-  return db.transaction(async (tx) => {
-    const before = await findCurrentWeight(tx, person);
-    const removed = await tx
-      .delete(bodyWeightLog)
-      .where(
-        and(
-          eq(bodyWeightLog.userId, person.userId),
-          inArray(bodyWeightLog.healthReadingId, healthReadingIds)
-        )
+  const removed = await db
+    .delete(bodyWeightLog)
+    .where(
+      and(
+        eq(bodyWeightLog.userId, userId),
+        inArray(bodyWeightLog.healthReadingId, healthReadingIds)
       )
-      .returning({ loggedDate: bodyWeightLog.loggedDate });
-
-    const current = await findCurrentWeight(tx, person);
-    if (removed.length > 0 && before?.imported && current) {
-      await saveProfileWeight(tx, person.userId, current.weightKg);
-    }
-    return removed.length;
-  });
+    )
+    .returning({ loggedDate: bodyWeightLog.loggedDate });
+  return removed.length;
 }

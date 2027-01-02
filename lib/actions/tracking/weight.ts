@@ -17,11 +17,8 @@ import {
 } from '@/lib/core/validation/primitives';
 import { weightLogSchema } from '@/lib/core/validation/weight';
 import { buildWeightTrendSummary } from '@/lib/domain/dashboard/weight-trend';
-import {
-  findCurrentWeight,
-  saveProfileWeight,
-  weighedPerson,
-} from '@/lib/domain/weight/current-weight';
+import { loadDashboardWeight } from '@/lib/domain/weight/current-weight';
+import { copyNewestTypedLogToProfile } from '@/lib/domain/weight/typed-weight';
 import { requireAuthAndProfile } from '@/lib/infra/auth/session';
 import { db } from '@/lib/infra/db/client';
 import { bodyWeightLog } from '@/lib/infra/db/schema';
@@ -71,7 +68,7 @@ export async function logWeightAction(input: {
   weightKg: number;
 }) {
   const parsed = weightLogSchema.parse(input);
-  const { user, profile } = await requireAuthAndProfile();
+  const { user } = await requireAuthAndProfile();
 
   return await db.transaction(async (tx) => {
     const [saved] = await tx
@@ -94,11 +91,7 @@ export async function logWeightAction(input: {
         weightKg: bodyWeightLog.weightKg,
       });
 
-    const current = await findCurrentWeight(
-      tx,
-      weighedPerson(user.id, profile)
-    );
-    if (current) await saveProfileWeight(tx, user.id, current.weightKg);
+    await copyNewestTypedLogToProfile(tx, user.id);
 
     return {
       success: true as const,
@@ -110,7 +103,7 @@ export async function logWeightAction(input: {
 
 export async function deleteWeightLogAction(input: { loggedDate: string }) {
   const parsed = deleteWeightSchema.parse(input);
-  const { user, profile } = await requireAuthAndProfile();
+  const { user } = await requireAuthAndProfile();
 
   return await db.transaction(async (tx) => {
     const [deleted] = await tx
@@ -129,11 +122,7 @@ export async function deleteWeightLogAction(input: { loggedDate: string }) {
       );
     }
 
-    const current = await findCurrentWeight(
-      tx,
-      weighedPerson(user.id, profile)
-    );
-    await saveProfileWeight(tx, user.id, current?.weightKg ?? null);
+    await copyNewestTypedLogToProfile(tx, user.id);
 
     return { success: true as const, loggedDate: deleted.loggedDate };
   });
@@ -165,13 +154,8 @@ export async function loadWeightSummaryAction(input: {
     )
     .orderBy(bodyWeightLog.loggedDate);
 
-  const latestWeight = await findCurrentWeight(
-    db,
-    weighedPerson(user.id, profile)
-  );
-
-  const profileWeight = toNumber(profile.weightKg);
-  const currentWeight = toNumber(latestWeight?.weightKg) ?? profileWeight ?? 65;
+  const currentWeight =
+    toNumber(await loadDashboardWeight(user.id, profile)) ?? 65;
   const todayWeightRow = rows.find((row) => row.loggedDate === todayDate);
   const todayWeight = toNumber(todayWeightRow?.weightKg);
   // Logged points, kept as parallel arrays: `weights` stays a bare number[]
