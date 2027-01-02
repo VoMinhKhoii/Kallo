@@ -29,7 +29,7 @@ class HealthScreen extends ConsumerWidget {
 
   static const _icons = {
     HealthKind.meals: LucideIcons.utensils300,
-    HealthKind.weight: LucideIcons.scale300,
+    HealthKind.weight: LucideIcons.gauge300,
     HealthKind.steps: LucideIcons.footprints300,
   };
 
@@ -93,6 +93,7 @@ class HealthScreen extends ConsumerWidget {
                     ),
                   if (status.on.contains(HealthKind.steps))
                     ListRow(
+                      leading: const SizedBox.shrink(),
                       label: tr('settings.health.stepsToday'),
                       value:
                           steps == null
@@ -101,6 +102,7 @@ class HealthScreen extends ConsumerWidget {
                     ),
                   if (!_isIos)
                     ListRow(
+                      leading: const SizedBox.shrink(),
                       label: tr('settings.health.manage'),
                       showChevron: true,
                       onTap: ref.read(healthChannelProvider).openSettings,
