@@ -148,13 +148,13 @@ void main() {
       group('open'),
       'Join',
       'Free includes 2 groups',
-      'To join Lunch club, leave a group or get Premium.',
+      'To join Lunch club, leave a group or get\u00a0Premium.',
     ),
     (
       friend('open'),
       'Accept',
       'Free includes 10 friends',
-      'To add Alex, remove a friend or get Premium.',
+      'To add Alex, remove a friend or get\u00a0Premium.',
     ),
   ]) {
     testWidgets('"$title" comes before the plans', (tester) async {
