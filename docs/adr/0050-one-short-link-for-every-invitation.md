@@ -12,7 +12,7 @@ People paste invitations into Messenger, Zalo, iMessage and WhatsApp. The friend
 Both links are `kallo.fit/i/<code>`.
 
 - **The code** is ten characters from `23456789bcdfghjkmnpqrstvwxyz`. It has no look-alikes (0/o, 1/i/l) and no vowels, so it never spells a word. Input is lowercased, so a retyped capital still works.
-- **Why it cannot be guessed:** 28^10 is about 3 × 10^14 codes, or 48 bits, and each lives seven days. With 10,000 links live, 1,000 guesses a second for a whole week would have a 2% chance of finding any one of them. One address gets 30 lookups a minute.
+- **Why it cannot be guessed:** 28^10 is about 3 × 10^14 codes, or 48 bits, and each lives seven days. With 10,000 links live, 1,000 guesses a second for a whole week would have a 2% chance of finding any one of them. The API also allows one address 30 lookups a minute. The web page has no such limit, so the length of the code is what protects it.
 - **The address stays short.** `proxy.ts` rewrites `/i/<code>` to the visitor's locale and does not redirect, so copying it from the address bar still gives the short link.
 - **The page speaks the visitor's language. The preview speaks the sender's**, from `user_profiles.preferred_locale`. Chat apps fetch a preview once, usually without `Accept-Language`, and show that copy to everyone.
 - **Every non-browser gets the tags in `<head>`.** Next streams metadata into the body for user agents it does not know, and Zalo does not document its crawler. A request without `Sec-Fetch-Mode` gets `facebookexternalhit` appended to its user agent, which Next answers with blocking metadata.
