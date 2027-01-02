@@ -24,7 +24,7 @@ export function useFriendLink() {
 export function useGroupLink(groupId: string) {
   const client = useQueryClient();
   const path = `/api/v1/chat-groups/${groupId}/link`;
-  const queryKey = [...chatGroupsKeys.detail(groupId), 'link'];
+  const queryKey = chatGroupsKeys.link(groupId);
   const state = useQuery({
     queryKey,
     queryFn: ({ signal }) => request<GroupLink>(path, { signal }),

@@ -90,7 +90,7 @@ class _ProfileSection extends ConsumerWidget {
             children: [
               DisplayNameRow(profile: profile),
               const _RowSeparator(),
-              InviteLinkSection(profile: profile),
+              const InviteLinkSection(),
             ],
           ),
     );

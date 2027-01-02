@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { useRegional } from '@/hooks/regional/use-regional';
 import type { InviteLink } from '@/lib/api/contracts/social/invites';
 import { shortInviteUrl } from '@/lib/app-links/open-app';
-import { formatDatedDay, formatTime } from '@/lib/core/regional/regional';
+import { formatDay } from '@/lib/core/regional/regional';
 import { type CopyHint, copyHintFor } from '../invite/copy-hint';
 
 export function ShareLink({
@@ -27,7 +27,6 @@ export function ShareLink({
   const field = useRef<HTMLInputElement>(null);
   const [copied, setCopied] = useState(false);
   const [copyHint, setCopyHint] = useState<CopyHint | null>(null);
-  const expires = new Date(link.expiresAt);
   const url = shortInviteUrl(
     link.code,
     typeof window === 'undefined' ? undefined : window.location.origin
@@ -95,7 +94,7 @@ export function ShareLink({
         {copyHint
           ? t(copyHint)
           : t('expires', {
-              date: `${formatDatedDay(regional, expires)}, ${formatTime(regional, expires)}`,
+              date: formatDay(regional, new Date(link.expiresAt)),
             })}
       </p>
       <Button

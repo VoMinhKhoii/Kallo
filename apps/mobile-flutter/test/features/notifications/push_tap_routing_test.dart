@@ -12,16 +12,18 @@ void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
 
   group('pushDestinationFor', () {
-    test('group.added opens the tapped group', () {
-      expect(
-        pushDestinationFor({
-          'type': 'group.added',
-          'targetType': 'chat_group',
-          'targetId': 'g-1',
-        }),
-        const PushDestination(path: '/circle', groupId: 'g-1'),
-      );
-    });
+    for (final type in ['group.added', 'group.joined']) {
+      test('$type opens the tapped group', () {
+        expect(
+          pushDestinationFor({
+            'type': type,
+            'targetType': 'chat_group',
+            'targetId': 'g-1',
+          }),
+          const PushDestination(path: '/circle', groupId: 'g-1'),
+        );
+      });
+    }
 
     test('chat.message opens the group, flat APNs payload included', () {
       // The server's fields sit beside `aps` at the top level — the only shape.

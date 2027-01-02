@@ -18,6 +18,7 @@ import '../../../shared/logic/display_format.dart' show todayDateString;
 const Set<String> kPushNotificationTypes = {
   'friend.joined',
   'group.added',
+  'group.joined',
   'share.invite',
   'share.invite_accepted',
   'share.reaction',
@@ -40,7 +41,11 @@ final RegExp _dayKey = RegExp(r'^\d{4}-\d{2}-\d{2}$');
 
 /// Types whose tap opens a specific chat group; everything else lands on the
 /// circle surface, which is where the shares/friend events live.
-const Set<String> kPushGroupTypes = {'group.added', 'chat.message'};
+const Set<String> kPushGroupTypes = {
+  'group.added',
+  'group.joined',
+  'chat.message',
+};
 
 /// Where a tapped notification should land.
 ///

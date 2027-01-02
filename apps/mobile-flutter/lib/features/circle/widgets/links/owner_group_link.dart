@@ -5,93 +5,55 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../models/http/api_error.dart';
-import '../../../../services/auth/session_provider.dart';
 import '../../../../services/billing/entitlement_state.dart';
 import '../../../../services/billing/feature_lock.dart';
 import '../../../../shared/widgets/dialog/kallo_confirm.dart';
+import '../../../../shared/widgets/feedback/inline_retry.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../shared/widgets/toast/top_toast.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
-import '../../data/links/group_links.dart';
+import '../../data/links/invites.dart';
 import '../groups/info/group_person_row.dart';
-import 'active_group_link.dart';
+import 'share_link.dart';
 
 class OwnerGroupLink extends ConsumerStatefulWidget {
-  const OwnerGroupLink({required this.groupId, super.key});
+  const OwnerGroupLink({
+    required this.groupId,
+    required this.groupName,
+    super.key,
+  });
+
   final String groupId;
+  final String groupName;
+
   @override
-  ConsumerState<OwnerGroupLink> createState() => _OwnerLinkState();
+  ConsumerState<OwnerGroupLink> createState() => _OwnerGroupLinkState();
 }
 
-class _OwnerLinkState extends ConsumerState<OwnerGroupLink> {
+class _OwnerGroupLinkState extends ConsumerState<OwnerGroupLink> {
   bool _expanded = false;
   bool _busy = false;
+
   String _t(String key, [Map<String, String>? args]) =>
       tr('groups.groupLink.$key', namedArgs: args);
 
-  Future<void> _submit(
-    GroupLinkKey key,
-    String action, {
-    String? code,
-    GroupApplicant? applicant,
+  Future<void> _change(
+    Future<void> Function(ProviderContainer) write, {
+    String? done,
   }) async {
     if (_busy) return;
     final container = ProviderScope.containerOf(context, listen: false);
-    final revoke = action == 'revoke';
-    if (revoke || action == 'approve') {
-      final yes = await showKalloConfirm(
-        context,
-        title:
-            revoke
-                ? _t('revokeTitle')
-                : _t('approveTitle', {'name': applicant!.label}),
-        description: _t(revoke ? 'revokeNote' : 'approveNote'),
-        confirmLabel: _t(action),
-        cancelLabel: _t('cancel'),
-        destructive: revoke,
-      );
-      if (!yes ||
-          !mounted ||
-          _busy ||
-          container.read(signedInUserIdProvider) != key.viewer) {
-        return;
-      }
-    }
     setState(() => _busy = true);
     try {
-      await manageLink(
-        container,
-        key,
-        action,
-        code: code,
-        requestId: applicant?.id,
-      );
-      if (mounted && container.read(signedInUserIdProvider) == key.viewer) {
-        showTopToast(
-          context,
-          tr(switch (action) {
-            'approve' => 'groups.groupLink.approved',
-            'decline' => 'groups.groupLink.declined',
-            'create' => 'groups.groupLink.created',
-            _ => 'groups.groupLink.revoked',
-          }),
-        );
-      }
+      await write(container);
+      if (mounted && done != null) showTopToast(context, done);
     } catch (error) {
-      if (!mounted || container.read(signedInUserIdProvider) != key.viewer) {
-        return;
-      }
-      final status = error is ApiError ? error.status : 0;
+      if (!mounted) return;
+      final locked = error is ApiError && error.status == 402;
       showTopToast(
         context,
-        tr(
-          status == 409
-              ? 'groups.groupLink.atCapacity'
-              : status == 402
-              ? 'groups.groupLink.premium'
-              : 'groups.groupLink.writeError',
-        ),
+        _t(locked ? 'premium' : 'writeError'),
         variant: TopToastVariant.error,
       );
     } finally {
@@ -99,10 +61,24 @@ class _OwnerLinkState extends ConsumerState<OwnerGroupLink> {
     }
   }
 
+  Future<void> _disable(String code) async {
+    final confirmed = await showKalloConfirm(
+      context,
+      title: _t('disableTitle'),
+      description: _t('disableNote'),
+      confirmLabel: _t('disable'),
+      cancelLabel: _t('cancel'),
+      destructive: true,
+    );
+    if (!confirmed || !mounted) return;
+    await _change(
+      (container) => disableGroupLink(container, widget.groupId, code),
+      done: _t('disabled'),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final viewer = ref.watch(signedInUserIdProvider);
-    if (viewer == null) return const SizedBox.shrink();
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
@@ -129,59 +105,63 @@ class _OwnerLinkState extends ConsumerState<OwnerGroupLink> {
               KalloSpacing.sp4,
               0,
               KalloSpacing.sp4,
-              KalloSpacing.sp4,
+              KalloSpacing.sp2,
             ),
-            child: _panel((viewer: viewer, id: widget.groupId)),
+            child: _panel(),
           ),
       ],
     );
   }
 
-  Widget _panel(GroupLinkKey key) {
-    final provider = groupLinkProvider(key);
+  Widget _panel() {
+    final provider = groupLinkProvider(widget.groupId);
     final state = ref.watch(provider);
     final gate = premiumGate(ref, PremiumFeature.unlimitedCircle);
-    void refresh() => ref.invalidate(provider);
     return state.when(
       skipLoadingOnRefresh: false,
-      loading: () => const CupertinoActivityIndicator(),
-      error:
-          (_, __) => Column(
-            children: [
-              Text(_t('loadError'), style: dashMeta()),
-              KalloButton(title: _t('retry'), onPressed: refresh),
-            ],
+      loading:
+          () => const Padding(
+            padding: EdgeInsets.all(KalloSpacing.sp4),
+            child: CupertinoActivityIndicator(),
           ),
-      data: (data) {
-        final code = data.link;
-        if (code == null) {
-          return Column(
-            crossAxisAlignment: CrossAxisAlignment.stretch,
-            children: [
-              Text(_t('ownerNote'), style: dashMeta()),
-              const SizedBox(height: KalloSpacing.sp3),
-              KalloButton(
-                title: _t('create'),
-                disabled: _busy,
-                onPressed: gate.tap(context, () => _submit(key, 'create')),
-              ),
-            ],
-          );
-        }
-        return ActiveGroupLink(
-          data: data,
-          busy: _busy,
-          refresh: refresh,
-          approveAction:
-              (applicant) => gate.tap(
-                context,
-                () => _submit(key, 'approve', applicant: applicant),
-              ),
-          onDecline:
-              (applicant) => _submit(key, 'decline', applicant: applicant),
-          onRevoke: () => _submit(key, 'revoke', code: code),
-        );
-      },
+      error:
+          (_, __) => InlineRetry(
+            message: _t('loadError'),
+            onRetry: () => ref.invalidate(provider),
+          ),
+      data: (link) => link == null ? _create(gate) : _active(link),
     );
   }
+
+  Widget _create(PremiumGate gate) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      Text(_t('ownerNote'), style: dashMeta()),
+      const SizedBox(height: KalloSpacing.sp3),
+      KalloButton(
+        title: _t('create'),
+        disabled: _busy,
+        onPressed: gate.tap(
+          context,
+          () => _change(
+            (container) => createGroupLink(container, widget.groupId),
+          ),
+        ),
+      ),
+    ],
+  );
+
+  Widget _active(InviteLink link) => Column(
+    crossAxisAlignment: CrossAxisAlignment.stretch,
+    children: [
+      ShareLink(link: link, text: _t('shareText', {'group': widget.groupName})),
+      const SizedBox(height: KalloSpacing.sp1),
+      KalloButton(
+        title: _t('disable'),
+        variant: KalloButtonVariant.danger,
+        disabled: _busy,
+        onPressed: () => _disable(link.code),
+      ),
+    ],
+  );
 }

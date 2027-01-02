@@ -8,6 +8,7 @@ import '../../../shared/widgets/dialog/kallo_confirm.dart';
 import '../../../shared/widgets/sheet/kallo_sheet.dart';
 import '../../../shared/widgets/toast/top_toast.dart';
 import '../data/chat_group_providers.dart';
+import '../data/links/invites.dart';
 import 'groups/group_picks.dart';
 import '../screens/circle_manage_screen.dart';
 import '../widgets/groups/info/group_info_sheet.dart';
@@ -115,5 +116,7 @@ Future<bool> removeGroupMemberFlow(
       );
     }
     return false;
+  } finally {
+    container.invalidate(groupLinkProvider(groupId));
   }
 }

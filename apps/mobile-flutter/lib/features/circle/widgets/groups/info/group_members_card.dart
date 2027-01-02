@@ -104,7 +104,11 @@ class GroupMembersCard extends ConsumerWidget {
           onTap: onAdd,
         ),
         if (group.myRole == 'owner' && group.kind == 'group')
-          OwnerGroupLink(key: ValueKey(group.id), groupId: group.id),
+          OwnerGroupLink(
+            key: ValueKey(group.id),
+            groupId: group.id,
+            groupName: group.name ?? '',
+          ),
         for (final member in group.members)
           Row(
             key: ValueKey(member.userId),

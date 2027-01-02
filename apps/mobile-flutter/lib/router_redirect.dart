@@ -8,7 +8,7 @@ import 'features/onboarding/data/onboarding_draft.dart';
 /// The routes a signed-OUT user may sit on: the pre-auth flow (start → wizard →
 /// save your plan) plus the auth screens and the email path pushed off each of
 /// them. `/circle/invite/*` is reachable too but is a pattern, not a member —
-/// the connect screen renders the "sign in to connect" state itself.
+/// the invitation screen renders the "sign in to join" state itself.
 ///
 /// The same set is what a signed-IN user is bounced OFF: the pre-auth flow is
 /// not a place an account can sit.
@@ -62,7 +62,7 @@ String? resolveRedirect({
   if (sessionLoading) return loc == '/' ? null : '/';
 
   if (!signedIn) {
-    if (loc == '/' && pendingInvite?.startsWith('g/') == true) {
+    if (loc == '/' && pendingInvite != null) {
       return '/circle/invite/$pendingInvite';
     }
     if (_preAuthRoutes.contains(loc) || loc.startsWith('/circle/invite/')) {

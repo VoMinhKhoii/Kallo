@@ -15,6 +15,7 @@ import {
   chatGroupMembers,
   chatGroups,
   friendships,
+  inviteLinks,
 } from '@/lib/infra/db/schema';
 
 // Also accepts a transaction so invite acceptance remains atomic.
@@ -312,6 +313,7 @@ export async function removeChatGroupMember(
     if (removed.length === 0) {
       throw Errors.notFound('Không tìm thấy thành viên.');
     }
+    await tx.delete(inviteLinks).where(eq(inviteLinks.groupId, parsed.groupId));
     return { removed: true };
   });
 }

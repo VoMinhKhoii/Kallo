@@ -14,6 +14,7 @@ import type {
   ChatGroupIdentity,
   GroupMealFeedPage,
 } from '@/lib/actions/chat-groups/types';
+import type { GroupLink } from '@/lib/api/contracts/social/invites';
 import {
   addGroupMembers,
   createChatGroup,
@@ -137,7 +138,13 @@ export function useRemoveGroupMember(groupId: string) {
   return useMutation({
     mutationFn: (memberUserId: string) =>
       removeGroupMember(groupId, memberUserId),
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: chatGroupsKeys.link(groupId) }),
     onSuccess: () => {
+      queryClient.setQueryData<GroupLink>(
+        chatGroupsKeys.link(groupId),
+        (current) => current && { link: null }
+      );
       queryClient.invalidateQueries({
         queryKey: chatGroupsKeys.detail(groupId),
       });

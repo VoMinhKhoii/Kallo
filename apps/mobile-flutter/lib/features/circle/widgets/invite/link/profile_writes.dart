@@ -30,10 +30,6 @@ final profileWritesProvider = Provider<ProfileWrites>(
   (ref) => ProfileWrites(ref.watch(signedInUserIdProvider)),
 );
 
-Future<CircleProfile> saveInviteHandle(WidgetRef ref, String handle) => ref
-    .read(profileWritesProvider)
-    ._enqueue(ref, (container) => saveCircleProfile(container, handle: handle));
-
 Future<CircleProfile> saveInviteDisplayName(
   WidgetRef ref,
   String? displayName,

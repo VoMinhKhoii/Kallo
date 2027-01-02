@@ -123,29 +123,9 @@ final myCircleProfileProvider = FutureProvider<CircleProfile>((ref) async {
   });
 });
 
-/// Read-only preview of an invite link, keyed by the inviter's slug. Resolves
-/// the inviter's identity + the viewer's relationship WITHOUT connecting — the
-/// recipient still taps Accept. Backed by `GET /api/v1/groups/invite/<slug>`.
-final invitePreviewProvider = FutureProvider.autoDispose.family<
-  InvitePreview,
-  String
->((ref, slug) async {
-  final api = ref.watch(apiClientProvider);
-  // A bad slug is a 404 (non-retryable ApiError) — surfaces as the invalid state.
-  final json = await api.get<Map<String, dynamic>>(
-    '/api/v1/groups/invite/${Uri.encodeComponent(slug)}',
-  );
-  return InvitePreview.fromJson(json);
-});
-
 // ---------------------------------------------------------------------------
 // Mutations
 // ---------------------------------------------------------------------------
-
-Future<CircleProfile> saveCircleProfile(
-  ProviderContainer container, {
-  required String handle,
-}) => _writeIdentity(container, '/api/v1/groups/profile', {'handle': handle});
 
 Future<CircleProfile> renameCircleProfile(
   ProviderContainer container,
@@ -205,28 +185,6 @@ Future<CircleProfile> removeCircleAvatar(WidgetRef ref) async {
   ref.invalidate(circleFriendsProvider);
   ref.invalidate(circleFeedProvider);
   return profile;
-}
-
-/// Accept an invite link (`POST /api/v1/groups/invite/accept`). Creates the
-/// bilateral friendship, then invalidates friends + feed so every surface
-/// reflects the new connection. Deliberately does NOT invalidate this slug's
-/// [invitePreviewProvider]: the connect panel resolves the acceptance in place
-/// (disc slides in, title crossfades), and a refetch flipping the relation to
-/// `accepted` would swap the panel for the static "already connected" shell
-/// mid-animation. The preview is autoDispose, so the next fresh mount of the
-/// connect screen refetches the true state anyway. Returns the inviter.
-Future<CircleProfile> acceptCircleInvite(WidgetRef ref, String slug) async {
-  final api = ref.read(apiClientProvider);
-  final json = await api.post<Map<String, dynamic>>(
-    '/api/v1/groups/invite/accept',
-    {'slug': slug},
-  );
-  final inviter = CircleProfile.fromJson(
-    json['inviter'] as Map<String, dynamic>,
-  );
-  ref.invalidate(circleFriendsProvider);
-  ref.invalidate(circleFeedProvider);
-  return inviter;
 }
 
 /// Remove a connection (`DELETE /api/v1/groups/friends/remove`). The removed

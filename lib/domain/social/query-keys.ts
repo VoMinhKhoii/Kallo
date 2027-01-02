@@ -54,6 +54,7 @@ export const chatGroupsKeys = {
     ['chat-groups', 'list', timezoneOffset] as const,
   detail: (groupId: string) => ['chat-groups', groupId] as const,
   feed: (groupId: string) => ['chat-groups', groupId, 'feed'] as const,
+  link: (groupId: string) => ['chat-groups', groupId, 'link'] as const,
 };
 
 /** Pending copy/split offers addressed to the actor. */

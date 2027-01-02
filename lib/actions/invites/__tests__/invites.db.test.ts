@@ -2,6 +2,7 @@ import { randomUUID } from 'node:crypto';
 import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { afterAll, describe, expect, it, vi } from 'vitest';
+import { removeChatGroupMember } from '@/lib/actions/chat-groups/membership';
 import { removeFriend } from '@/lib/actions/groups/friendship';
 import { setMealShareVisibility } from '@/lib/actions/visibility/meal-visibility';
 import { inviteCodeSchema } from '@/lib/api/contracts/social/invites';
@@ -202,6 +203,31 @@ describe.skipIf(!databaseUrl)('group invitation link', () => {
     });
     await pg()`DELETE FROM public.chat_group_members WHERE group_id=${groupId} AND user_id=${owner}`;
     expect(await previewInvitation(next, guest, db)).toBeNull();
+  });
+
+  it('stops working when the owner removes someone, until a new one is made', async () => {
+    const { db, owner, member, guest, groupId, code, create } =
+      await groupFixture();
+    await acceptInvitation(guest, code, db);
+    await expect(
+      removeChatGroupMember(member, { groupId, memberUserId: guest }, db)
+    ).rejects.toMatchObject({ status: 400 });
+    expect(await readGroupLink(owner, groupId, db)).toMatchObject({
+      link: { code },
+    });
+
+    await removeChatGroupMember(owner, { groupId, memberUserId: guest }, db);
+    for (const viewer of [guest, member, null])
+      expect(await previewInvitation(code, viewer, db)).toBeNull();
+    await expect(acceptInvitation(guest, code, db)).rejects.toMatchObject(gone);
+    expect(await readGroupLink(owner, groupId, db)).toEqual({ link: null });
+
+    const next = await create();
+    expect(next).not.toBe(code);
+    const other = await account();
+    expect(await acceptInvitation(other.id, next, db)).toMatchObject({
+      status: 'joined',
+    });
   });
 
   it('answers a blocked pair exactly like an unknown link', async () => {
