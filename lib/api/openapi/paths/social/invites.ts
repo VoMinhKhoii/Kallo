@@ -50,17 +50,4 @@ export const INVITE_PATHS: Record<string, PathItem> = {
       ok: fromZod(invitationSchema),
     }),
   },
-  '/api/og/invite/{ref}': {
-    get: open({
-      operationId: 'getInvitationImage',
-      summary: 'Preview image of an invitation',
-      description:
-        'The 1200×630 PNG chat apps show for an invitation link. Redirects to the site’s default image when the link is not active.',
-      tags: ['Public', 'Circle'],
-      parameters: [inviteRef],
-      ok: { type: 'string', format: 'binary', contentMediaType: 'image/png' },
-      okMedia: 'image/png',
-      okDescription: 'The rendered card.',
-    }),
-  },
 };

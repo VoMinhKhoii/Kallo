@@ -17,7 +17,7 @@ The Cloudflare Worker in front of the `kallo-prod` Cloud Run service. It runs on
 | `waitlist` | `/api/v1/waitlist`, `/api/v1/waitlist/confirm` | 100 / min | 429 `RATE_LIMITED` envelope |
 | `healthz` | `/api/healthz` | 100 / min | same |
 | `csp-report` | `/api/csp-report` | 100 / min | same |
-| `invite` | `GET /api/v1/invites/{ref}`, `/api/og/invite/{ref}`, `/api/v1/groups/invite/{slug}` | 100 / min | same |
+| `invite` | `GET /api/v1/invites/{ref}`, `/api/v1/groups/invite/{slug}` | 100 / min | same |
 | `barcode-image` | `/api/v1/barcode/image/{code}` | 100 / min | same |
 
 3. **Runs the meal-reminder cron** (see "Reminder cron" below).

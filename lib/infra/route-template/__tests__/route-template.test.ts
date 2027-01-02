@@ -44,7 +44,6 @@ describe('routeTemplate', () => {
     ['/vi/i/7kq2mxp9wb', '/vi/i/:param'],
     ['/api/v1/invites/7kq2mxp9wb', '/api/v1/invites/:param'],
     ['/api/v1/invites/7kq2mxp9wb/accept', '/api/v1/invites/:param/accept'],
-    ['/api/og/invite/7kq2mxp9wb', '/api/og/invite/:param'],
     ['/api/v1/chat-groups/abc123/link', '/api/v1/chat-groups/:param/link'],
     ['/vi/circle/7c9e6679-7425-40de-944b-e07fc1f09c7a', '/vi/circle/:param'],
     ['/en/circle/g/42f1', '/en/circle/g/:param'],

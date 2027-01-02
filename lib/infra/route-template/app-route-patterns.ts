@@ -44,7 +44,6 @@ export const APP_ROUTE_PATTERNS = [
   '/api/auth/send-email',
   '/api/csp-report',
   '/api/healthz',
-  '/api/og/invite/[ref]',
   '/api/og/macro-card/[shareId]',
   '/api/startupz',
   '/api/supabase-proxy/[...path]',

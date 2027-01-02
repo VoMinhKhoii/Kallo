@@ -1,7 +1,7 @@
 # 0050. One short link for every invitation
 
 Status: Accepted (2027-01-02)
-Code: `lib/actions/invites/` (`resolveInvite`, `acceptInvitation`, `readFriendLink`, `manageGroupLink`), `proxy.ts` (`serveShortInvite`), `lib/app-links/open-app.ts` (`openAppUrl`), `app/api/og/invite/[ref]/route.tsx`, `apps/mobile-flutter/lib/features/circle/logic/circle_deep_links.dart` (`inviteRefFrom`)
+Code: `lib/actions/invites/` (`resolveInvite`, `acceptInvitation`, `readFriendLink`, `manageGroupLink`), `proxy.ts` (`serveShortInvite`), `lib/app-links/open-app.ts` (`openAppUrl`), `apps/mobile-flutter/lib/features/circle/logic/circle_deep_links.dart` (`inviteRefFrom`)
 
 ## Context
 
@@ -16,7 +16,7 @@ Both links are `kallo.fit/i/<code>`.
 - **The address stays short.** `proxy.ts` rewrites `/i/<code>` to the visitor's locale and does not redirect, so copying it from the address bar still gives the short link.
 - **The page speaks the visitor's language. The preview speaks the sender's**, from `user_profiles.preferred_locale`. Chat apps fetch a preview once, usually without `Accept-Language`, and show that copy to everyone.
 - **Every non-browser gets the tags in `<head>`.** Next streams metadata into the body for user agents it does not know, and Zalo does not document its crawler. A request without `Sec-Fetch-Mode` gets `facebookexternalhit` appended to its user agent, which Next answers with blocking metadata.
-- **The preview image lives under `/api/og/invite/`**, which `robots.txt` allows by name because `/api/` is disallowed. It is `no-store`, so a disabled link stops showing a name.
+- **The preview picture is the site's own image**, the same for every link (owner, 2027-01-02). The message and the preview title already name the person or the group, and a picture that repeated the name said it a third time.
 - **The device comes from the user agent on the server.** Every guess leaves the web path open. iPhone leads with the app and turns into the App Store button 1.5 seconds after a try that led nowhere. Android leads with the web, since there is no public Play listing, and its app link carries this page as the fallback. An iPad reads as a computer.
 - **Group links use `nham://i/<code>` on iPhone; friend links use `nham://invite/<code>`.** App 1.0.8 already opens `nham://invite/…`, and the older preview and accept routes resolve codes, so friend links open in it today. It ignores `nham://i/…`, which leaves the web page in place instead of a wrong "not valid" screen.
 - **Removing a member deletes the group's link**, because the link alone lets anyone in.

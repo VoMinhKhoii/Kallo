@@ -23,9 +23,6 @@ export async function invitationMetadata(
       ? t('cardGroup', { name: invitation.name })
       : t('cardFriend', { from: invitation.from });
   const description = t('about');
-  const images = invitation
-    ? [{ url: `/api/og/invite/${ref}`, width: 1200, height: 630 }]
-    : SHARED_OPEN_GRAPH.images;
   return {
     title: { absolute: title },
     description,
@@ -35,9 +32,7 @@ export async function invitationMetadata(
       url: SITE_URL + path,
       title,
       description,
-      images,
       locale: openGraphLocale(locale),
     },
-    twitter: { card: 'summary_large_image', images },
   };
 }

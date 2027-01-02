@@ -54,11 +54,6 @@ it.each([
     });
     locale.mockResolvedValue(language);
     const meta = await metadata('7KQ2MXP9WB');
-    const image = {
-      url: '/api/og/invite/7kq2mxp9wb',
-      width: 1200,
-      height: 630,
-    };
     expect(preview).toHaveBeenCalledWith('7kq2mxp9wb', null);
     expect(meta).toMatchObject({
       title: { absolute: title },
@@ -67,10 +62,9 @@ it.each([
         title,
         url: 'https://kallo.fit/i/7kq2mxp9wb',
         siteName: 'Kallo',
-        images: [image],
+        images: SHARED_OPEN_GRAPH.images,
         locale: tag,
       },
-      twitter: { images: [image] },
     });
   }
 );

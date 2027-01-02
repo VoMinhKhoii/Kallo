@@ -78,7 +78,6 @@ const APP_SURFACES: readonly {
     getOnly: true,
   },
   { prefix: '/api/v1/invites/', exact: false, name: 'invite', getOnly: true },
-  { prefix: '/api/og/invite/', exact: false, name: 'invite' },
   { prefix: '/api/v1/barcode/image/', exact: false, name: 'barcode-image' },
 ];
 

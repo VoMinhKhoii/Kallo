@@ -59,7 +59,6 @@ export const routeInventory = {
   'api/auth/send-email/route.ts': ['webhook-sig', true, 'webhook-sig'],
   'api/csp-report/route.ts': ['none', true, 'cspReportIp'],
   'api/healthz/route.ts': ['none', false, 'healthzIp'],
-  'api/og/invite/[ref]/route.tsx': ['none', false, 'inviteLookupIp'],
   'api/og/macro-card/[shareId]/route.tsx': ['session', false, 'ogMacroCard'],
   'api/startupz/route.ts': ['none', false, 'none-cheap'],
   'api/supabase-proxy/[...path]/route.ts': ['none', true, 'auth-proxy'],
