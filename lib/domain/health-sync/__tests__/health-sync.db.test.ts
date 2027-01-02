@@ -137,6 +137,16 @@ describe.skipIf(!local)('importing weights', () => {
     ]);
   });
 
+  it('goes back to the typed weight when the reading above it moves away', async () => {
+    const owner = await person();
+    await typeWeight(owner.userId, '2026-07-01', '70.2');
+    await importWeights(owner, [reading('2026-07-03', 80, 'moves')]);
+    expect(await profileWeight(owner.userId)).toBe(80);
+
+    await importWeights(owner, [reading('2026-06-30', 80, 'moves')]);
+    expect(await profileWeight(owner.userId)).toBe(70.2);
+  });
+
   it('never makes a reading from before the last typed weight the current one', async () => {
     const owner = await person('70');
     await importWeights(owner, [reading('2025-09-01', 80)]);

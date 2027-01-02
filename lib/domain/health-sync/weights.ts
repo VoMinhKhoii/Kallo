@@ -21,8 +21,23 @@ import {
   saveProfileWeight,
   type WeighedPerson,
 } from '@/lib/domain/weight/current-weight';
-import { db } from '@/lib/infra/db/client';
+import { type AppTransaction, db } from '@/lib/infra/db/client';
 import { bodyWeightLog } from '@/lib/infra/db/schema';
+
+async function withProfileOnCurrent(
+  person: WeighedPerson,
+  change: (tx: AppTransaction) => Promise<number>
+): Promise<number> {
+  return db.transaction(async (tx) => {
+    const before = await findCurrentWeight(tx, person);
+    const changed = await change(tx);
+    const after = await findCurrentWeight(tx, person);
+    if (changed > 0 && after && (before?.imported || after.imported)) {
+      await saveProfileWeight(tx, person.userId, after.weightKg);
+    }
+    return changed;
+  });
+}
 
 export async function loadTypedWeights(
   userId: string,
@@ -53,7 +68,7 @@ export async function importWeights(
   person: WeighedPerson,
   readings: WeightReading[]
 ): Promise<number> {
-  return db.transaction(async (tx) => {
+  return withProfileOnCurrent(person, async (tx) => {
     const moved = await tx
       .delete(bodyWeightLog)
       .where(
@@ -111,12 +126,7 @@ export async function importWeights(
       })
       .returning({ loggedDate: bodyWeightLog.loggedDate });
 
-    const changed = moved.length + saved.length;
-    const current = await findCurrentWeight(tx, person);
-    if (changed > 0 && current?.imported) {
-      await saveProfileWeight(tx, person.userId, current.weightKg);
-    }
-    return changed;
+    return moved.length + saved.length;
   });
 }
 
@@ -124,8 +134,7 @@ export async function removeImportedWeights(
   person: WeighedPerson,
   healthReadingIds: string[]
 ): Promise<number> {
-  return db.transaction(async (tx) => {
-    const before = await findCurrentWeight(tx, person);
+  return withProfileOnCurrent(person, async (tx) => {
     const removed = await tx
       .delete(bodyWeightLog)
       .where(
@@ -136,10 +145,6 @@ export async function removeImportedWeights(
       )
       .returning({ loggedDate: bodyWeightLog.loggedDate });
 
-    const current = await findCurrentWeight(tx, person);
-    if (removed.length > 0 && before?.imported && current) {
-      await saveProfileWeight(tx, person.userId, current.weightKg);
-    }
     return removed.length;
   });
 }
