@@ -76,7 +76,7 @@ describe('useBlockFriend', () => {
 });
 
 describe('useRemoveFriend', () => {
-  it("refreshes the unread marker, whose newest share may be the removed friend's", async () => {
+  it('refetches every cached surface that could still show the removed friend', async () => {
     mockRemoveFriend.mockResolvedValueOnce(undefined);
     const hook = renderMutation(useRemoveFriend);
 
@@ -88,6 +88,8 @@ describe('useRemoveFriend', () => {
       expect.arrayContaining([
         ['friends'],
         ['circle-feed'],
+        ['friends-thread-feed'],
+        ['share-thread'],
         ['chat-groups'],
         ['friends-feed-read-marker'],
       ])

@@ -5,6 +5,7 @@ import type { ReactNode } from 'react';
 import { expect, it, vi } from 'vitest';
 import { useRemoveGroupMember } from '@/hooks/social/circle/use-chat-groups';
 import { useGroupLink } from '@/hooks/social/circle/use-invites';
+import { shareThreadKeys } from '@/lib/domain/social/query-keys';
 
 const { read, remove } = vi.hoisted(() => ({
   read: vi.fn(),
@@ -26,8 +27,7 @@ function useOwnerPanel() {
   };
 }
 
-function panel() {
-  const client = new QueryClient();
+function panel(client = new QueryClient()) {
   return renderHook(useOwnerPanel, {
     wrapper: ({ children }: { children: ReactNode }) => (
       <QueryClientProvider client={client}>{children}</QueryClientProvider>
@@ -38,11 +38,15 @@ function panel() {
 it('drops the link the moment a removal succeeds, before the refetch answers', async () => {
   read.mockResolvedValueOnce(live).mockReturnValue(new Promise(() => {}));
   remove.mockResolvedValue({ removed: true });
-  const { result } = panel();
+  const client = new QueryClient();
+  const post = shareThreadKeys.detail('post');
+  client.setQueryData(post, 'visible');
+  const { result } = panel(client);
   await waitFor(() => expect(result.current.link).toEqual(live));
   await act(() => result.current.removal.mutateAsync('cedar'));
   await waitFor(() => expect(result.current.link).toEqual({ link: null }));
   expect(read).toHaveBeenCalledTimes(2);
+  expect(client.getQueryState(post)?.isInvalidated).toBe(true);
 });
 
 it('reads the link again when the removal may or may not have landed', async () => {

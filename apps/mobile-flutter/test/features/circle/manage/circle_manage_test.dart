@@ -612,23 +612,29 @@ void main() {
       expect(find.text("Couldn't load this group"), findsOneWidget);
     });
 
-    testWidgets('an owner alone in the group can leave, not report', (
+    testWidgets('an owner alone in the group deletes it, never leaves it', (
       tester,
     ) async {
-      await _pump(
-        tester,
-        _api(
-          groups: [_group('g1', 'Team lunch')],
-          myRole: 'owner',
-          aloneInGroup: true,
-        ),
-        tab: CircleManageTab.circle,
+      final api = _api(
+        groups: [_group('g1', 'Team lunch')],
+        myRole: 'owner',
+        aloneInGroup: true,
       );
+      await _pump(tester, api, tab: CircleManageTab.circle);
 
       await tester.tap(_more('Team lunch'));
       await tester.pumpAndSettle();
-      expect(find.text('Leave group'), findsOneWidget);
+      expect(find.text('Leave group'), findsNothing);
       expect(find.text('Report group'), findsNothing);
+      await tester.tap(find.text('Delete group'));
+      await tester.pumpAndSettle();
+      expect(_writes(api), isEmpty);
+      await tester.tap(find.text('Delete for everyone'));
+      await tester.pumpAndSettle();
+      final request = _writes(api).single;
+      expect(request.method, 'DELETE');
+      expect(request.path, '/api/v1/chat-groups/g1');
+      expect(_moreOn(tester, 'Team lunch'), isFalse);
     });
 
     testWidgets('a group just left is off until the list drops it', (

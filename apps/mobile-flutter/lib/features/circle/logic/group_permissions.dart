@@ -5,7 +5,7 @@ import '../../../models/social/chat_group.dart';
 ///
 /// - **Report** resolves a group to its creator (`report-targets.ts`) and a
 ///   self-report is rejected (`reports.ts`), so the owner cannot report it.
-({bool report, bool leave, bool transfer}) groupActionsFor(
+({bool report, bool leave, bool transfer, bool disband}) groupActionsFor(
   ChatGroupDetail detail,
 ) {
   final owner = detail.myRole == 'owner';
@@ -14,7 +14,8 @@ import '../../../models/social/chat_group.dart';
   final othersRemain = detail.members.any((m) => m.role != 'owner');
   return (
     report: !owner,
-    leave: !owner || !othersRemain,
+    leave: !owner,
     transfer: owner && othersRemain && detail.kind == 'group',
+    disband: owner && !othersRemain && detail.kind == 'group',
   );
 }

@@ -22,6 +22,7 @@ void main() {
       report: true,
       leave: true,
       transfer: false,
+      disband: false,
     ));
   });
 
@@ -30,14 +31,16 @@ void main() {
       report: false,
       leave: false,
       transfer: true,
+      disband: false,
     ));
   });
 
-  test('an owner alone may leave but not report', () {
+  test('an owner alone deletes the group instead of leaving it', () {
     expect(groupActionsFor(detail('owner', [])), (
       report: false,
-      leave: true,
+      leave: false,
       transfer: false,
+      disband: true,
     ));
   });
 }

@@ -145,6 +145,7 @@ export function useRemoveGroupMember(groupId: string) {
         chatGroupsKeys.link(groupId),
         (current) => current && { link: null }
       );
+      queryClient.invalidateQueries({ queryKey: shareThreadKeys.all });
       queryClient.invalidateQueries({
         queryKey: chatGroupsKeys.detail(groupId),
       });

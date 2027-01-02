@@ -15,6 +15,7 @@ import '../../../../theme/kallo_theme.dart';
 import '../../data/chat_group_providers.dart';
 import '../../data/feed_providers.dart';
 import '../../logic/group_permissions.dart';
+import '../../logic/groups/disband_group_flow.dart';
 import '../../logic/groups/transfer_group_flow.dart';
 import '../../logic/moderation_flows.dart';
 import 'manage_row.dart';
@@ -132,6 +133,13 @@ class _GroupRowState extends ConsumerState<GroupRow> {
           destructive: true,
           onPick:
               () => _leaveWith(() => leaveGroupFlow(context, ref, group.id)),
+        ),
+      if (allowed.disband)
+        KalloMorphMenuRow(
+          label: tr('groups.info.disband'),
+          icon: LucideIcons.trash2300,
+          destructive: true,
+          onPick: () => _leaveWith(() => disbandGroupFlow(context, detail)),
         ),
     ];
   }

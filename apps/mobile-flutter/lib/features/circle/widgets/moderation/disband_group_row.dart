@@ -4,13 +4,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../models/social/chat_group.dart';
-import '../../../../services/auth/session_provider.dart';
-import '../../../../shared/widgets/dialog/kallo_confirm.dart';
 import '../../../../shared/widgets/list/grouped_list_card.dart';
 import '../../../../shared/widgets/list/list_row.dart';
-import '../../../../shared/widgets/toast/top_toast.dart';
 import '../../data/chat_group_providers.dart';
 import '../../data/feed_providers.dart';
+import '../../logic/groups/disband_group_flow.dart';
 
 class DisbandGroupRow extends ConsumerStatefulWidget {
   const DisbandGroupRow({required this.group, super.key});
@@ -24,44 +22,17 @@ class _DisbandGroupRowState extends ConsumerState<DisbandGroupRow> {
   Future<void> _confirm() async {
     if (_deleting) return;
     final sheet = ModalRoute.of(context);
-    if (sheet?.isCurrent != true) return;
     final group = widget.group;
     final container = ProviderScope.containerOf(context, listen: false);
-    final viewer = container.read(signedInUserIdProvider);
-    final yes = await showKalloConfirm(
+    final deleted = await disbandGroupFlow(
       context,
-      title: tr(
-        'groups.info.disbandTitle',
-        namedArgs: {'name': group.name ?? ''},
-      ),
-      description: tr('groups.info.disbandBody'),
-      confirmLabel: tr('groups.info.disbandConfirm'),
-      cancelLabel: tr('common.cancel'),
-      destructive: true,
+      group,
+      onConfirmed: () => setState(() => _deleting = true),
     );
-    if (!yes ||
-        !mounted ||
-        _deleting ||
-        sheet?.isCurrent != true ||
-        container.read(signedInUserIdProvider) != viewer) {
+    if (!deleted) {
+      if (mounted && _deleting) setState(() => _deleting = false);
       return;
     }
-    setState(() => _deleting = true);
-    try {
-      await disbandGroup(container, group.id);
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _deleting = false);
-      showTopToast(
-        context,
-        tr('groups.info.disbandError'),
-        variant: TopToastVariant.error,
-      );
-      return;
-    }
-    if (container.read(signedInUserIdProvider) != viewer) return;
-    final selected = container.read(circleSelectedViewProvider.notifier);
-    if (selected.state == group.id) selected.state = null;
     if (sheet != null && sheet.isCurrent) {
       sheet.navigator?.pop();
       await sheet.completed;
