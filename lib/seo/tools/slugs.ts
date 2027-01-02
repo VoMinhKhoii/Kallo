@@ -24,7 +24,7 @@ export const TOOL_PAGES_REVISED: Record<ToolSlug, string> = {
   'calorie-deficit-calculator': '2026-11-05',
   'macro-calculator': '2026-11-05',
   'protein-calculator': '2026-12-25',
-  'bmi-calculator': '2026-12-30',
+  'bmi-calculator': '2027-01-02',
 };
 
 /** The locale-relative folder every tool page sits under. */
