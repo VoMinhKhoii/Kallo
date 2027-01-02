@@ -72,6 +72,7 @@ vi.mock('@/lib/infra/db/schema', () => ({
     loggedDate: 'bodyWeightLog.loggedDate',
     weightKg: 'bodyWeightLog.weightKg',
     healthReadingId: 'bodyWeightLog.healthReadingId',
+    healthMeasuredAt: 'bodyWeightLog.healthMeasuredAt',
     createdAt: 'bodyWeightLog.createdAt',
   },
   userProfiles: {

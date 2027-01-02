@@ -36,10 +36,9 @@ extension HealthStore {
       )
     }
     guard entries.isEmpty || !meals.isEmpty else { throw HealthFailure.noAccess }
-    for (id, meal) in meals {
-      try await deleteMeals([id])
-      try await store.save(meal)
-    }
+    guard !meals.isEmpty else { return }
+    try await deleteMeals(meals.map(\.0))
+    try await store.save(meals.map(\.1))
   }
 
   func deleteMeals(_ ids: [String]) async throws {

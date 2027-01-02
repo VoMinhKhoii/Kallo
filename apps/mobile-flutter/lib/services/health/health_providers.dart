@@ -1,16 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../services/auth/session_provider.dart';
-import '../../../services/health/health_channel.dart';
-import '../../../services/health/health_models.dart';
-import '../../../shared/logic/display_format.dart' show todayDateString;
-import '../../dashboard/data/dashboard_cache.dart';
-import '../../dashboard/data/dashboard_providers.dart';
-import '../../dashboard/data/weight_history_provider.dart';
-import '../../nutrition/providers/nutrition_overview_provider.dart';
+import '../../shared/logic/display_format.dart' show todayDateString;
+import '../auth/session_provider.dart';
 import 'health_api.dart';
+import 'health_channel.dart';
+import 'health_models.dart';
 import 'health_settings_store.dart';
-import '../logic/health_sync.dart';
+import 'health_sync.dart';
 
 final healthSyncProvider = Provider<HealthSync>(
   (ref) => HealthSync(
@@ -18,13 +14,6 @@ final healthSyncProvider = Provider<HealthSync>(
     api: ref.watch(healthApiProvider),
     store: ref.watch(healthSettingsStoreProvider),
     signedInUserId: () => ref.read(signedInUserIdProvider),
-    onWeightsImported: (userId) {
-      DashboardCache.forget(userId);
-      ref.invalidate(dashboardBundleProvider);
-      ref.invalidate(weightHistoryProvider);
-      ref.invalidate(olderDaysProvider);
-      ref.invalidate(nutritionOverviewProvider);
-    },
   ),
 );
 

@@ -31,6 +31,7 @@ const healthReadingIdSchema = z.string().min(1).max(64);
 
 const weightReadingSchema = weightLogSchema.extend({
   healthReadingId: healthReadingIdSchema,
+  measuredAt: z.iso.datetime(),
 });
 
 export type WeightReading = z.infer<typeof weightReadingSchema>;

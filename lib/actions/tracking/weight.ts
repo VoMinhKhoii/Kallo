@@ -82,7 +82,11 @@ export async function logWeightAction(input: {
       })
       .onConflictDoUpdate({
         target: [bodyWeightLog.userId, bodyWeightLog.loggedDate],
-        set: { weightKg: String(parsed.weightKg), healthReadingId: null },
+        set: {
+          weightKg: String(parsed.weightKg),
+          healthReadingId: null,
+          healthMeasuredAt: null,
+        },
       })
       .returning({
         loggedDate: bodyWeightLog.loggedDate,

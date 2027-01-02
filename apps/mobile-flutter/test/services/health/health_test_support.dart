@@ -1,7 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kallo_mobile/features/health/data/health_api.dart';
-import 'package:kallo_mobile/features/health/data/health_settings_store.dart';
+import 'package:kallo_mobile/services/health/health_api.dart';
+import 'package:kallo_mobile/services/health/health_settings_store.dart';
 import 'package:kallo_mobile/services/health/health_channel.dart';
 import 'package:kallo_mobile/services/health/health_models.dart';
 
@@ -70,12 +70,13 @@ class FakePhone {
 class FakeServer implements HealthApi {
   List<HealthMeal> saved = [];
   List<DayWeight> typed = [];
-  final imported = <DayReading>[];
+  final imported = <String, WeightReading>{};
   final removed = <List<String>>[];
   final steps = <DaySteps>[];
   final windows = <(DateTime, DateTime)>[];
   int changed = 1;
   void Function()? duringMeals;
+  void Function()? duringRemoval;
   Object? importError;
 
   @override
@@ -89,15 +90,16 @@ class FakeServer implements HealthApi {
   Future<List<DayWeight>> typedWeights(String from, String to) async => typed;
 
   @override
-  Future<int> importWeights(List<DayReading> readings) async {
+  Future<int> importWeights(Map<String, WeightReading> byDay) async {
     if (importError case final error?) throw error;
-    imported.addAll(readings);
+    imported.addAll(byDay);
     return changed;
   }
 
   @override
   Future<int> removeWeights(List<String> ids) async {
     removed.add(ids);
+    duringRemoval?.call();
     return changed;
   }
 

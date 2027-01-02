@@ -7,6 +7,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../services/auth/session_provider.dart';
 import '../../../services/health/health_channel.dart';
 import '../../../services/health/health_models.dart';
+import '../../../services/health/health_providers.dart';
 import '../../../shared/logic/display_format.dart' show formatCount;
 import '../../../shared/widgets/chrome/sub_page_header.dart';
 import '../../../shared/widgets/list/grouped_list_card.dart';
@@ -16,9 +17,8 @@ import '../../../shared/widgets/surface/scroll_separator.dart';
 import '../../../shared/widgets/toast/top_toast.dart';
 import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_theme.dart';
-import '../../settings/logic/settings_spacing.dart';
-import '../../settings/widgets/account/profile_switch_row.dart';
-import '../data/health_providers.dart';
+import '../logic/settings_spacing.dart';
+import '../widgets/account/profile_switch_row.dart';
 
 bool get _isIos => defaultTargetPlatform == TargetPlatform.iOS;
 
@@ -29,7 +29,7 @@ class HealthScreen extends ConsumerWidget {
 
   static const _icons = {
     HealthKind.meals: LucideIcons.utensils300,
-    HealthKind.weight: LucideIcons.scale300,
+    HealthKind.weight: LucideIcons.gauge300,
     HealthKind.steps: LucideIcons.footprints300,
   };
 
@@ -93,6 +93,7 @@ class HealthScreen extends ConsumerWidget {
                     ),
                   if (status.on.contains(HealthKind.steps))
                     ListRow(
+                      leading: const SizedBox.shrink(),
                       label: tr('settings.health.stepsToday'),
                       value:
                           steps == null
@@ -101,6 +102,7 @@ class HealthScreen extends ConsumerWidget {
                     ),
                   if (!_isIos)
                     ListRow(
+                      leading: const SizedBox.shrink(),
                       label: tr('settings.health.manage'),
                       showChevron: true,
                       onTap: ref.read(healthChannelProvider).openSettings,

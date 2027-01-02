@@ -1,6 +1,5 @@
 import 'server-only';
 import { and, desc, eq, gte, isNull, or } from 'drizzle-orm';
-import { toUtcDayKey } from '@/lib/core/date/day-key';
 import type { AppDb } from '@/lib/infra/db/client';
 import { bodyWeightLog, userProfiles } from '@/lib/infra/db/schema';
 
@@ -21,7 +20,7 @@ export async function findCurrentWeight(
         eq(bodyWeightLog.userId, userId),
         or(
           isNull(bodyWeightLog.healthReadingId),
-          gte(bodyWeightLog.loggedDate, toUtcDayKey(joinedAt))
+          gte(bodyWeightLog.healthMeasuredAt, joinedAt)
         )
       )
     )

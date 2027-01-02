@@ -177,7 +177,7 @@ If a day has both rows, the confirmation wins. Never record a skip in `day_compl
 
 ### Weights and steps from the phone's health store
 
-`body_weight_log.health_reading_id` is the id Apple Health or Health Connect gave the reading that filled the day, and null when the weight was typed in Kallo. An import inserts and updates rows that have an id and never touches one that is null. When a reading is deleted on the phone, its id finds the row to remove. Read the current weight through `findCurrentWeight` (`lib/domain/weight/current-weight.ts`), which skips readings from before the person joined.
+`body_weight_log.health_reading_id` is the id Apple Health or Health Connect gave the reading that filled the day, and null when the weight was typed in Kallo. `health_measured_at` is the moment of that reading, and the latest one of a day is kept. An import inserts and updates rows that have an id and never touches one that is null. When a reading is deleted on the phone, its id finds the row to remove. Read the current weight through `findCurrentWeight` (`lib/domain/weight/current-weight.ts`), which skips readings from before the person joined.
 
 `daily_steps` holds one step total per person and local date, replaced when the phone sends that day again. Only the account export reads it so far ([ADR 0050](adr/0050-the-phones-health-store-is-synced-from-the-app.md)).
 

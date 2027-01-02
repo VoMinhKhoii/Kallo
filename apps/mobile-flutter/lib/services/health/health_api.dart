@@ -1,11 +1,9 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../services/health/health_models.dart';
-import '../../../services/http/api_client.dart';
+import '../http/api_client.dart';
+import 'health_models.dart';
 
 typedef DayWeight = ({String date, double kg});
-
-typedef DayReading = ({String date, double kg, String id});
 
 class HealthApi {
   const HealthApi(this._api);
@@ -49,14 +47,15 @@ class HealthApi {
     ];
   }
 
-  Future<int> importWeights(List<DayReading> readings) async {
+  Future<int> importWeights(Map<String, WeightReading> byDay) async {
     final json = await _api.post<Map<String, dynamic>>('$_root/weights', {
       'readings': [
-        for (final reading in readings)
+        for (final MapEntry(key: day, value: reading) in byDay.entries)
           {
-            'loggedDate': reading.date,
+            'loggedDate': day,
             'weightKg': reading.kg,
             'healthReadingId': reading.id,
+            'measuredAt': reading.at.toUtc().toIso8601String(),
           },
       ],
     });

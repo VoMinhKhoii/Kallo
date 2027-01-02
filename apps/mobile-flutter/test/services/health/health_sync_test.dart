@@ -1,8 +1,9 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kallo_mobile/features/health/data/health_settings_store.dart';
-import 'package:kallo_mobile/features/health/logic/health_sync.dart';
+import 'package:kallo_mobile/services/health/health_settings_store.dart';
+import 'package:kallo_mobile/services/health/health_sync.dart';
 import 'package:kallo_mobile/services/health/health_channel.dart';
 import 'package:kallo_mobile/services/health/health_models.dart';
 
@@ -50,9 +51,8 @@ void main() {
       api: server,
       store: store,
       signedInUserId: () => signedIn,
-      onWeightsImported: refreshed.add,
       now: () => now,
-    );
+    )..onWeightsImported = refreshed.add;
   });
 
   tearDown(() => folder.delete(recursive: true));
@@ -152,15 +152,16 @@ void main() {
         reading(DateTime(2026, 12, 31, 7), 70.9, 'before'),
       ];
       await turnOn(HealthKind.weight);
-      expect(server.imported, [
-        (date: '2027-01-01', kg: 71.24, id: 'late'),
-        (date: '2026-12-31', kg: 70.9, id: 'before'),
-      ]);
+      expect(server.imported, {
+        '2027-01-01': (id: 'late', at: DateTime(2027, 1, 1, 21), kg: 71.239),
+        '2026-12-31': (id: 'before', at: DateTime(2026, 12, 31, 7), kg: 70.9),
+      });
       expect(refreshed, [_user]);
     });
 
-    test('drops impossible and future readings', () async {
+    test('drops impossible, future and very old readings', () async {
       phone.readings = [
+        reading(DateTime(2025, 12, 31, 7), 70),
         reading(DateTime(2027, 1, 1, 7), 12),
         reading(DateTime(2027, 1, 1, 8), 420),
         reading(DateTime(2027, 1, 2, 23), 70),
@@ -178,9 +179,9 @@ void main() {
         expect((await store.load(_user)).weightCursor, isNull);
 
         server.importError = null;
-        await sync.afterWrite(_user, HealthKind.weight, null);
+        await sync.afterWrite(_user, HealthKind.weight, '2027-01-02');
         expect((await store.load(_user)).weightCursor, 'next');
-        await sync.afterWrite(_user, HealthKind.weight, null);
+        await sync.afterWrite(_user, HealthKind.weight, '2027-01-02');
         expect(phone.cursorSeen, 'next');
       },
     );
@@ -190,7 +191,7 @@ void main() {
       expect((await store.load(_user)).weightCursor, isNull);
 
       phone.readings = [reading(DateTime(2026, 6, 1, 7), 74)];
-      await sync.afterWrite(_user, HealthKind.weight, null);
+      await sync.afterWrite(_user, HealthKind.weight, '2027-01-02');
       expect(server.imported, hasLength(1));
       expect((await store.load(_user)).weightCursor, 'next');
     });
@@ -203,6 +204,31 @@ void main() {
       expect(server.imported, isEmpty);
       expect(refreshed, [_user]);
     });
+
+    test('sends nothing more once another account has signed in', () async {
+      await store.update(_user, (s) => s.withCursor('before'));
+      phone
+        ..deleted = ['gone']
+        ..readings = [reading(DateTime(2027, 1, 1, 7), 70)];
+      server.duringRemoval = () => signedIn = 'someone-else';
+      await turnOn(HealthKind.weight);
+      expect(server.removed, hasLength(1));
+      expect(server.imported, isEmpty);
+      expect((await store.load(_user)).weightCursor, 'before');
+    });
+
+    test(
+      'keeps a weight whose day is outside the window asked about',
+      () async {
+        phone.weights['${_weight}2026-12-26'] = 70;
+        await store.update(
+          _user,
+          (s) => s.withKind(HealthKind.weight, enabled: true),
+        );
+        await sync.catchUp(_user);
+        expect(phone.weights, {'${_weight}2026-12-26': 70.0});
+      },
+    );
 
     test('leaves the charts alone when nothing changed', () async {
       phone.readings = [reading(DateTime(2027, 1, 1, 7), 70)];
@@ -257,11 +283,25 @@ void main() {
     ]);
   });
 
-  test('stops once a part is turned off', () async {
+  test('turning a part off stops a sync that is already running', () async {
+    phone.steps = [
+      {'date': '2027-01-02', 'steps': 640},
+    ];
+    for (final kind in [HealthKind.meals, HealthKind.steps]) {
+      await store.update(_user, (s) => s.withKind(kind, enabled: true));
+    }
+    server.saved = [_saved('new', 1)];
+    server.duringMeals = () => unawaited(sync.turnOff(_user, HealthKind.steps));
+    await sync.catchUp(_user);
+    expect(phone.meals, hasLength(1));
+    expect(server.steps, isEmpty);
+  });
+
+  test('does nothing for a part that is off', () async {
     await turnOn(HealthKind.meals);
     await sync.turnOff(_user, HealthKind.meals);
     server.windows.clear();
-    await sync.afterWrite(_user, HealthKind.meals, null);
+    await sync.afterWrite(_user, HealthKind.meals, '2027-01-02');
     expect(server.windows, isEmpty);
   });
 }
