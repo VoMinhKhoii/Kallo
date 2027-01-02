@@ -5,7 +5,7 @@ import sys
 from device import (
     BRIDGE, KALLO, OUT, PERMISSION, FIXTURE, MODE, adb, answer, bridge,
     bridge_begin, bridge_end, find, fixture, grant, host, install, log,
-    permission_screen, press, screen, sh, shot, start, tap, wait_for, words,
+    health_prompt, permission_screen, screen, sh, shot, start, tap, wait_for, words,
 )
 
 def request():
@@ -19,9 +19,9 @@ def request():
     def outcome():
         if log().count(pending[0]) > pending[2]:
             return "returned"
-        nodes = screen()
-        deny = permission_screen(nodes)
-        if deny:
+        nodes = health_prompt()
+        if nodes:
+            deny = permission_screen(nodes)
             tap(deny)
             return "prompted"
         return None
@@ -35,7 +35,7 @@ def recreate():
     sh("pm", "clear-permission-flags", KALLO, PERMISSION + "WRITE_NUTRITION", *flags)
     before = log().count("activity created")
     pending = bridge_begin("Request")
-    wait_for(lambda: permission_screen(screen()), "sheet before activity recreation")
+    wait_for(health_prompt, "sheet before activity recreation")
     try:
         sh("am", "broadcast", "-a", "fit.kallo.app.probe.RECREATE", "-p", KALLO)
         wait_for(lambda: log().count("activity created") > before, "activity recreation", 30)
@@ -53,10 +53,12 @@ def own():
     grant(KALLO, "WRITE_NUTRITION", "WRITE_WEIGHT")
     start(BRIDGE)
     bridge("Own records")
-    fixture("first", "audit-update")
-    start(BRIDGE)
-    bridge("Delete meals")
-    fixture("first", "audit-delete")
+    try:
+        fixture("first", "audit-update")
+    finally:
+        start(BRIDGE)
+        bridge("Delete meals")
+        fixture("first", "audit-delete")
 
 def weights():
     grant(KALLO, "READ_WEIGHT")

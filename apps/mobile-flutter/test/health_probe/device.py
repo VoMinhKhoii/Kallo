@@ -24,7 +24,7 @@ def sh(*args):
     return adb("shell", *args)
 
 def log():
-    return adb("logcat", "-d", "-v", "brief", "-s", "flutter", "HealthFixture", "HealthProbe",
+    return adb("logcat", "-b", "main", "-d", "-v", "brief", "-s", "flutter", "HealthFixture", "HealthProbe",
                "AndroidRuntime")
 
 def wait_for(predicate, label, seconds=75):
@@ -82,8 +82,11 @@ def fixture(role, action, install=False):
     package = FIXTURE if role == "first" else FIXTURE + ".second"
     if install:
         adb("install", "-r", str(ARTIFACT / f"fixture-{role}.apk"), timeout=180)
-        grant(package, "WRITE_WEIGHT", "WRITE_STEPS", "WRITE_NUTRITION",
-              "READ_NUTRITION", "READ_WEIGHT", "READ_STEPS")
+        grants = log().count("PASS grant")
+        start(f"{package}/{FIXTURE}.FixtureActivity", "--es", "check", "grant")
+        answer(True)
+        wait_for(lambda: log().count("PASS grant") > grants or failure("FAIL grant"),
+                 f"fixture permissions for {role}")
     marker = f"PASS {action}"
     prior = log().count(marker)
     sh("am", "force-stop", package)
@@ -93,9 +96,9 @@ def fixture(role, action, install=False):
     print(f"PASS {package} {action}", flush=True)
 
 def failure(prefix):
-    for line in reversed(log().splitlines()):
-        if prefix in line:
-            raise AssertionError(line.split(prefix, 1)[1].strip())
+    matches = [line.split(prefix, 1)[1].strip() for line in log().splitlines() if prefix in line]
+    if matches:
+        raise AssertionError("; ".join(dict.fromkeys(matches[-3:])))
     return None
 
 def bridge_begin(label):
@@ -135,7 +138,8 @@ def permission_button(nodes, positive):
         label = words(n).lower().replace("’", "'")
         key = n.get("resource-id", "").split("/")[-1]
         if positive:
-            if label in ("allow", "allow selected") or key in ("permission_allow_button", "allow_button"):
+            if label in ("allow", "allow selected", "allow access") or key in (
+                    "permission_allow_button", "allow_button", "grant_button"):
                 return n
         elif label in ("don't allow", "do not allow", "cancel", "deny", "not now") or key in (
                 "permission_deny_button", "permission_deny_and_dont_ask_again_button", "cancel_button"):
@@ -149,25 +153,33 @@ def permission_screen(nodes):
         return deny_button
     return None
 
-def answer(positive, capture=False):
-    def prompt():
-        nodes = screen()
-        return nodes if permission_screen(nodes) else None
+def health_prompt():
+    nodes = screen()
+    if permission_screen(nodes):
+        return nodes
+    if any("get started with health connect" in " ".join(words(n).lower().split()) for n in nodes):
+        button = next((n for n in nodes if words(n).lower() == "get started"), None)
+        if button:
+            tap(button)
+    return None
 
-    nodes = wait_for(prompt, "system health permission sheet", 35)
+def answer(positive, capture=False):
+    nodes = wait_for(health_prompt, "system health permission sheet", 35)
     if capture:
         shot("03-permission-sheet")
     if not positive:
         tap(permission_screen(nodes))
         return
-    toggle = next((n for n in nodes if "allow all" in words(n).lower()
-                   and n.get("checkable") == "true"), None)
-    if toggle is not None and toggle.get("checked") != "true":
+
+    for _ in range(6):
+        toggles = [n for n in nodes if n.get("checkable") == "true"
+                   and n.get("checked") == "false" and n.get("enabled") == "true"]
+        if not toggles:
+            break
+        toggle = next((n for n in toggles if "allow all" in words(n).lower()), toggles[0])
         tap(toggle)
-    elif toggle is None:
-        for n in nodes:
-            if n.get("checkable") == "true" and n.get("checked") == "false":
-                tap(n)
+        nodes = screen()
+
     button = wait_for(
         lambda: permission_button(screen(), True), "allow health access", 30)
     tap(button)
@@ -184,6 +196,5 @@ def install():
     OUT.mkdir(parents=True, exist_ok=True)
     adb("install", "-r", APK, timeout=240)
     adb("reverse", "tcp:8765", "tcp:8765")
-    adb("logcat", "-c")
     sh("input", "keyevent", "KEYCODE_WAKEUP")
     sh("wm", "dismiss-keyguard")
