@@ -167,7 +167,7 @@ export const TRACKING_PATHS: Record<string, PathItem> = {
       operationId: 'importWeights',
       summary: 'Save weights read from the phone’s health store',
       description:
-        'One reading per day. A weight typed in Kallo for the same day is kept. A reading from before the account existed shows in the history and never becomes the current weight.',
+        'One reading per day. A weight typed in Kallo for the same day is kept, and so is a later reading. A reading from before the account existed shows in the history and never becomes the current weight.',
       tags: TAGS,
       extraErrors: PAYLOAD_TOO_LARGE_ERROR,
       body: fromZod(importWeightsSchema),

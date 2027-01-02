@@ -185,10 +185,11 @@ Future<String?> logSharedMeal(ProviderContainer ref, String shareId) async {
   // The dashboard reads its ring off a separate bundle/day cache, so heal it
   // too or the Today + week-strip ring keep the pre-log total.
   DashboardCache.forgetAll();
-  HealthWrites.meal();
   ref.invalidate(dashboardBundleProvider);
   ref.invalidate(olderDaysProvider);
   ref.invalidate(dashboardDayProvider);
   final meal = json['meal'];
-  return meal is Map ? meal['loggedAt'] as String? : null;
+  final loggedAt = meal is Map ? meal['loggedAt'] as String? : null;
+  if (loggedAt != null) HealthWrites.mealAt(loggedAt);
+  return loggedAt;
 }

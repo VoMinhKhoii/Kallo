@@ -7,21 +7,29 @@ import {
   inArray,
   isNotNull,
   isNull,
+  lt,
   lte,
   ne,
   or,
   sql,
 } from 'drizzle-orm';
 import type { WeightReading } from '@/lib/api/contracts/health-sync/health-sync';
-import { toUtcDayKey } from '@/lib/core/date/day-key';
 import type { WeightLogInput } from '@/lib/core/validation/weight';
 import {
   findCurrentWeight,
   saveProfileWeight,
   type WeighedPerson,
 } from '@/lib/domain/weight/current-weight';
-import { db } from '@/lib/infra/db/client';
+import { type AppTransaction, db } from '@/lib/infra/db/client';
 import { bodyWeightLog } from '@/lib/infra/db/schema';
+
+async function followCurrentWeight(
+  tx: AppTransaction,
+  person: WeighedPerson
+): Promise<void> {
+  const current = await findCurrentWeight(tx, person);
+  if (current !== null) await saveProfileWeight(tx, person.userId, current);
+}
 
 export async function loadTypedWeights(
   userId: string,
@@ -61,6 +69,7 @@ export async function importWeights(
           loggedDate: reading.loggedDate,
           weightKg: String(reading.weightKg),
           healthReadingId: reading.healthReadingId,
+          healthMeasuredAt: new Date(reading.measuredAt),
         }))
       )
       .onConflictDoUpdate({
@@ -68,19 +77,28 @@ export async function importWeights(
         set: {
           weightKg: sql`excluded.weight_kg`,
           healthReadingId: sql`excluded.health_reading_id`,
+          healthMeasuredAt: sql`excluded.health_measured_at`,
         },
         setWhere: and(
           isNotNull(bodyWeightLog.healthReadingId),
           or(
-            ne(bodyWeightLog.healthReadingId, sql`excluded.health_reading_id`),
-            ne(bodyWeightLog.weightKg, sql`excluded.weight_kg`)
+            lt(
+              bodyWeightLog.healthMeasuredAt,
+              sql`excluded.health_measured_at`
+            ),
+            and(
+              eq(
+                bodyWeightLog.healthReadingId,
+                sql`excluded.health_reading_id`
+              ),
+              ne(bodyWeightLog.weightKg, sql`excluded.weight_kg`)
+            )
           )
         ),
       })
       .returning({ loggedDate: bodyWeightLog.loggedDate });
 
-    const current = changed.length > 0 && (await findCurrentWeight(tx, person));
-    if (current) await saveProfileWeight(tx, person.userId, current);
+    if (changed.length > 0) await followCurrentWeight(tx, person);
     return changed.length;
   });
 }
@@ -100,13 +118,7 @@ export async function removeImportedWeights(
       )
       .returning({ loggedDate: bodyWeightLog.loggedDate });
 
-    if (removed.some((row) => row.loggedDate >= toUtcDayKey(person.joinedAt))) {
-      await saveProfileWeight(
-        tx,
-        person.userId,
-        await findCurrentWeight(tx, person)
-      );
-    }
+    if (removed.length > 0) await followCurrentWeight(tx, person);
     return removed.length;
   });
 }

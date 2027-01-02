@@ -1,16 +1,16 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kallo_mobile/features/health/data/health_api.dart';
-import 'package:kallo_mobile/features/health/data/health_settings_store.dart';
-import 'package:kallo_mobile/features/health/screens/health_screen.dart';
+import 'package:kallo_mobile/services/health/health_api.dart';
+import 'package:kallo_mobile/services/health/health_settings_store.dart';
+import 'package:kallo_mobile/features/settings/screens/health_screen.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/health/health_models.dart';
 import 'package:kallo_mobile/shared/widgets/form/kallo_switch.dart';
 
 import '../../l10n_test_loader.dart';
 import '../onboarding/onboarding_test_support.dart';
-import '../settings/settings_test_support.dart';
-import 'health_test_support.dart';
+import '../../services/health/health_test_support.dart';
+import 'settings_test_support.dart';
 
 void main() {
   setUpAll(() => initOnboardingTest(fonts: false));

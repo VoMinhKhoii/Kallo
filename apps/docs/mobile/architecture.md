@@ -34,7 +34,7 @@ lib/
     push/                push notifications: one method channel to native code, which
                          registers and draws them (APNs on iOS, FCM on Android)
     health/              Apple Health and Health Connect: one method channel to native
-                         code; the sync rules are in features/health (ADR 0050)
+                         code, and the sync rules (ADR 0050)
     env/                 compile-time config (String.fromEnvironment / --dart-define)
   models/              DTOs grouped by domain: http/ nutrition/ logging/ social/ profile/
   features/            one folder per surface (see below)

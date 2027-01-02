@@ -1,11 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../services/health/health_models.dart';
-import '../../../services/http/api_client.dart';
+import '../http/api_client.dart';
+import 'health_models.dart';
 
 typedef DayWeight = ({String date, double kg});
 
-typedef DayReading = ({String date, double kg, String id});
+typedef DayReading = ({String date, double kg, String id, DateTime at});
 
 class HealthApi {
   const HealthApi(this._api);
@@ -57,6 +57,7 @@ class HealthApi {
             'loggedDate': reading.date,
             'weightKg': reading.kg,
             'healthReadingId': reading.id,
+            'measuredAt': reading.at.toUtc().toIso8601String(),
           },
       ],
     });

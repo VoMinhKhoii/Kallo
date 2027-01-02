@@ -1,5 +1,5 @@
 {
-  "id": "402bf751-d6c3-4eb9-8bd9-dda3ed1e950d",
+  "id": "fe1f841e-a014-496f-aee7-822d997a0dec",
   "prevId": "c48b40c3-e508-486e-b82c-6ef83cc3efc5",
   "version": "7",
   "dialect": "postgresql",
@@ -789,6 +789,12 @@
         "health_reading_id": {
           "name": "health_reading_id",
           "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "health_measured_at": {
+          "name": "health_measured_at",
+          "type": "timestamp with time zone",
           "primaryKey": false,
           "notNull": false
         },
