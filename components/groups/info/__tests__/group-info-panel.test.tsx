@@ -102,7 +102,7 @@ describe('leave a named group', () => {
     mutate.mock.calls[0][1].onSuccess();
     expect(push).toHaveBeenCalledWith('/circle');
   });
-  it('does not turn an open transfer confirmation into a regular leave when the last candidate leaves', async () => {
+  it('offers only Delete once the owner is the last member', async () => {
     const user = userEvent.setup();
     const view = render(<GroupInfoPanel group={group} />);
     await user.click(screen.getByRole('button', { name: 'transferLeave' }));
@@ -112,7 +112,8 @@ describe('leave a named group', () => {
       />
     );
     expect(screen.queryByRole('alertdialog')).toBeNull();
-    expect(screen.getByRole('button', { name: 'leave' })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'leave' })).toBeNull();
+    expect(screen.getByRole('button', { name: 'disband' })).toBeVisible();
     expect(mutate).not.toHaveBeenCalled();
   });
   it('omits my blocked members and explains how to leave when nobody is eligible', async () => {

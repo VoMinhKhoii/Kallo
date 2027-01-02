@@ -95,7 +95,23 @@ export function FriendRequestAction({ profile, groupId, edge }: Props) {
             ? t('requestUndo')
             : t('requestSend')
       }
-      cancelLabel={common('cancel')}
+      cancelLabel={
+        incoming
+          ? t('requestDecline')
+          : edge
+            ? t('requestKeep')
+            : common('cancel')
+      }
+      onDecline={
+        incoming && edge
+          ? () =>
+              perform({
+                action: 'decline',
+                friendshipId: edge.friendshipId,
+                targetUserId,
+              })
+          : undefined
+      }
       pending={write.isPending}
       onConfirm={() => {
         if (edge)
@@ -106,24 +122,6 @@ export function FriendRequestAction({ profile, groupId, edge }: Props) {
           });
         else perform({ action: 'send', groupId, targetUserId });
       }}
-    >
-      {incoming && edge && (
-        <Button
-          type="button"
-          className="justify-self-center rounded-xl"
-          variant="ghost"
-          disabled={write.isPending}
-          onClick={() =>
-            perform({
-              action: 'decline',
-              friendshipId: edge.friendshipId,
-              targetUserId,
-            })
-          }
-        >
-          {t('requestDecline')}
-        </Button>
-      )}
-    </ConfirmDialog>
+    />
   );
 }

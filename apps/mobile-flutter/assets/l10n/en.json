@@ -1724,7 +1724,10 @@
     "info": {
       "title": "Group info",
       "membersHeading": "Members",
-      "memberCount": "{count} members",
+      "memberCount": {
+        "one": "{} member",
+        "other": "{} members"
+      },
       "owner": "Owner",
       "addPeople": "Add people",
       "addMembers": "Add members",
@@ -1887,6 +1890,7 @@
       "requestAccept": "Accept",
       "requestDecline": "Decline",
       "requestUndo": "Cancel request",
+      "requestKeep": "Keep",
       "requestFriends": "You’re friends now",
       "requestCancelled": "Request cancelled",
       "requestDeclined": "Request declined",

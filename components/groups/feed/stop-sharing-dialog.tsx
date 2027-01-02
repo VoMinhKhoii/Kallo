@@ -1,11 +1,12 @@
 'use client';
 
 import { useMutation, useQueryClient } from '@tanstack/react-query';
-import { EyeOff } from 'lucide-react';
 import { useTranslations } from 'next-intl';
+import type { RefObject } from 'react';
 import { toast } from 'sonner';
 import { ConfirmDialog } from '@/components/shared/confirm-dialog/confirm-dialog';
 import { dailyMealsKeys, loggingDayKeys } from '@/lib/domain/meals/query-keys';
+import { cacheMealShare } from '@/lib/domain/meals/save/cache-meal-share';
 import { setMealShareVisibility } from '@/lib/domain/social/circle-client';
 import {
   feedsWith,
@@ -14,9 +15,17 @@ import {
   removeFeedEntry,
 } from '@/lib/domain/social/feed/feed-cache';
 
-import { cacheMealShare } from '@/lib/domain/meals/save/cache-meal-share';
-
-export function StopSharingButton({ mealId }: { mealId: string }) {
+export function StopSharingDialog({
+  mealId,
+  open,
+  onOpenChange,
+  returnFocusRef,
+}: {
+  mealId: string;
+  open: boolean;
+  onOpenChange: (open: boolean) => void;
+  returnFocusRef: RefObject<HTMLElement | null>;
+}) {
   const t = useTranslations('groups.shareControl');
   const cancel = useTranslations('groups.feed');
   const client = useQueryClient();
@@ -33,6 +42,7 @@ export function StopSharingButton({ mealId }: { mealId: string }) {
       invalidateFeedQueries(client);
       client.invalidateQueries({ queryKey: loggingDayKeys.all });
       client.invalidateQueries({ queryKey: dailyMealsKeys.all });
+      onOpenChange(false);
       toast.success(t('unsharedToast'), { id: toastId });
     },
     onError: (error) => {
@@ -42,16 +52,9 @@ export function StopSharingButton({ mealId }: { mealId: string }) {
   });
   return (
     <ConfirmDialog
-      trigger={
-        <button
-          type="button"
-          className="inline-flex min-h-11 items-center gap-1 transition-colors hover:text-kallo-text disabled:opacity-50"
-          disabled={stop.isPending}
-        >
-          <EyeOff className="size-icon-inline" aria-hidden="true" />
-          {t('stop')}
-        </button>
-      }
+      open={open}
+      onOpenChange={onOpenChange}
+      returnFocusRef={returnFocusRef}
       title={t('stopTitle')}
       description={t('stopBody')}
       confirmLabel={t('stop')}

@@ -11,7 +11,8 @@ import {
   HANDLE_MIN_LENGTH,
   validateHandle,
 } from '@/lib/domain/social/identity/handles';
-import { InviteDisplayName, InviteFieldEditor } from './invite-field-editor';
+import { InviteDisplayName } from './invite-display-name';
+import { InviteFieldEditor } from './invite-field-editor';
 import { ShareInviteLink } from './share-invite-link';
 
 interface Draft {

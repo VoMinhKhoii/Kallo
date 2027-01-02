@@ -60,10 +60,8 @@ class FeedActionButton extends StatelessWidget {
   final VoidCallback? onTap;
   final IconData icon;
 
-  /// Visible label beside the glyph — the heart's count, "Log this too". It
-  /// is also what a labelled action is ANNOUNCED as: the text merges into this
-  /// button's own semantics node, so it needs no [semanticLabel] beside it.
-  /// Null prints nothing, which is how a zero count disappears.
+  /// The count beside the glyph. Null prints nothing, which is how a zero
+  /// count disappears.
   final String? label;
 
   /// Spoken name for an action whose [label] does not name it — a glyph-only
@@ -73,8 +71,8 @@ class FeedActionButton extends StatelessWidget {
   final IconData? activeIcon;
 
   /// The on/off state a screen reader announces, for an action that HAS one.
-  /// Null is an action that is simply pressed (reply, "Log this too") rather
-  /// than one that stays on.
+  /// Null is an action that is simply pressed (reply) rather than one that
+  /// stays on.
   final bool? toggled;
 
   /// Where the glyph sits in its box — `centerLeft` for a row's FIRST action,
@@ -135,16 +133,10 @@ class FeedActionButton extends StatelessWidget {
         ),
       ),
     );
-    // ALWAYS a button. Wrapping only when [semanticLabel] was given left "Log
-    // this too" as a bare tappable label — VoiceOver read the words and never
-    // said "button", so the one action with a visible name was the one that
-    // did not announce as a control.
-    //
     // Only [semanticLabel] is passed as the name: [label] is already inside
-    // this node as text and merges into it, so naming it again reads the
-    // action twice ("Log this too, Log this too"). The heart is that merge —
-    // "Heart" here, its count as the text inside — and lands as one node
-    // reading "Heart, 2, button".
+    // this node as text and merges into it. The heart is that merge — "Heart"
+    // here, its count as the text inside — and lands as one node reading
+    // "Heart, 2, button".
     return Semantics(
       button: true,
       label: semanticLabel,

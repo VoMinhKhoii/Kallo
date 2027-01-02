@@ -1,12 +1,10 @@
 'use client';
 
-import { Check, Loader2, Pencil, X } from 'lucide-react';
+import { Check, Loader2, X } from 'lucide-react';
 import { useTranslations } from 'next-intl';
-import { useId, useState } from 'react';
-import { toast } from 'sonner';
+import { useId } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { useRenameProfile } from '@/hooks/profile/use-profile';
 import { cn } from '@/lib/core/ui/cn';
 import { isComposingKey } from '@/lib/core/ui/input-composition';
 
@@ -109,70 +107,5 @@ export function InviteFieldEditor({
         {issue || (isName ? t('appearHint') : t('editHint'))}
       </p>
     </>
-  );
-}
-
-export function InviteDisplayName({ name }: { name: string | null }) {
-  const t = useTranslations('groups.invite');
-  const rename = useRenameProfile();
-  const valueId = useId();
-  const [draft, setDraft] = useState<string | null>(null);
-  const [failed, setFailed] = useState(false);
-  const current = name?.trim() || '';
-  const next = draft?.trim() || '';
-  const canSave = next !== current && !rename.isPending;
-
-  function edit(value: string | null) {
-    setFailed(false);
-    setDraft(value);
-  }
-
-  function save() {
-    if (!canSave || draft === null) return;
-    setFailed(false);
-    rename.mutate(next || null, {
-      onSuccess: () => {
-        edit(null);
-        toast.success(t('appearSaved'));
-      },
-      onError: () => setFailed(true),
-    });
-  }
-
-  return (
-    <div className="space-y-1.5">
-      <p className="font-medium text-kallo-text text-sm">{t('appearTitle')}</p>
-      {draft === null ? (
-        <button
-          type="button"
-          className="flex min-h-11 w-full min-w-0 items-center gap-2 rounded-xl border border-kallo-border bg-card px-3 text-left text-sm hover:bg-kallo-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent"
-          onClick={() => edit(current)}
-          aria-label={t('appearEdit')}
-          aria-describedby={valueId}
-        >
-          <span
-            id={valueId}
-            className={cn(
-              'min-w-0 flex-1 truncate',
-              current ? 'text-kallo-text' : 'text-kallo-text-muted'
-            )}
-          >
-            {current || t('appearFallback')}
-          </span>
-          <Pencil className="size-icon-inline text-kallo-text-muted" />
-        </button>
-      ) : (
-        <InviteFieldEditor
-          field="name"
-          value={draft}
-          issue={failed ? t('appearError') : ''}
-          canSave={canSave}
-          saving={rename.isPending}
-          onChange={edit}
-          onSave={save}
-          onCancel={() => edit(null)}
-        />
-      )}
-    </div>
   );
 }

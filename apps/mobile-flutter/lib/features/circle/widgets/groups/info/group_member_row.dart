@@ -20,6 +20,7 @@ class GroupMemberRow extends StatelessWidget {
   const GroupMemberRow({
     required this.profile,
     required this.role,
+    this.action,
     this.onRemove,
     this.onRemoved,
     super.key,
@@ -29,6 +30,8 @@ class GroupMemberRow extends StatelessWidget {
 
   /// Quiet role text ("Owner", "You · Owner"), or null.
   final String? role;
+
+  final Widget? action;
 
   /// Confirms and performs the removal; resolves true once the member is
   /// gone. Null makes the row inert (not the owner, or the owner's own row).
@@ -41,19 +44,27 @@ class GroupMemberRow extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final role = this.role;
+    final action = this.action;
     final row = GroupPersonRow(
-      leading: ProfileAvatarDisc(profile: profile, size: GroupPersonRow.face),
+      leading: ExcludeSemantics(
+        child: ProfileAvatarDisc(profile: profile, size: GroupPersonRow.face),
+      ),
       label: profile.label,
-      trailing: role == null ? null : Text(role, style: dashMeta()),
+      spokenLabel: [profile.label, if (role != null) role].join(', '),
+      trailing: Row(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (action != null) Semantics(container: true, child: action),
+          if (role != null)
+            Padding(
+              padding: const EdgeInsets.only(left: KalloSpacing.sp3),
+              child: ExcludeSemantics(child: Text(role, style: dashMeta())),
+            ),
+        ],
+      ),
     );
     final remove = onRemove;
-    if (remove == null) {
-      return Semantics(
-        label: [profile.label, if (role != null) role].join(', '),
-        excludeSemantics: true,
-        child: row,
-      );
-    }
+    if (remove == null) return Semantics(container: true, child: row);
     Future<void> removeFromMenu() async {
       if (await remove()) onRemoved?.call();
     }
@@ -63,11 +74,10 @@ class GroupMemberRow extends StatelessWidget {
       namedArgs: {'name': profile.label},
     );
     return Semantics(
-      label: profile.label,
+      container: true,
       customSemanticsActions: {
         CustomSemanticsAction(label: removeLabel): removeFromMenu,
       },
-      excludeSemantics: true,
       child: GestureDetector(
         onLongPress: removeFromMenu,
         child: Dismissible(

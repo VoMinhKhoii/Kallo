@@ -5,10 +5,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../models/http/api_error.dart';
 import '../../../../models/social/circle.dart';
 import '../../../../services/auth/session_provider.dart';
+import '../../../../shared/widgets/dialog/kallo_confirm.dart';
 import '../../../../shared/widgets/surface/kallo_small_button.dart';
 import '../../../../shared/widgets/toast/top_toast.dart';
 import '../../data/requests/friend_requests.dart';
-import '../moderation/circle_action_sheet.dart';
 
 class FriendRequestAction extends ConsumerStatefulWidget {
   const FriendRequestAction({
@@ -47,7 +47,7 @@ class _FriendRequestActionState extends ConsumerState<FriendRequestAction> {
             ? '${profile.label} (@${profile.handle})'
             : profile.label;
     try {
-      final action = await showCircleActionSheet<FriendRequestChange>(
+      final agreed = await showKalloChoice(
         context,
         title: _text(
           incoming
@@ -57,37 +57,34 @@ class _FriendRequestActionState extends ConsumerState<FriendRequestAction> {
               : 'requestOutgoing',
           name: name,
         ),
-        message: _text(
+        description: _text(
           incoming
               ? 'requestAcceptBody'
               : edge == null
               ? 'requestSendBody'
               : 'requestCancelBody',
         ),
-        actions: [
-          if (incoming) ...[
-            CircleSheetAction(
-              label: _text('requestAccept'),
-              value: FriendRequestChange.accept,
-            ),
-            CircleSheetAction(
-              label: _text('requestDecline'),
-              value: FriendRequestChange.decline,
-              destructive: true,
-            ),
-          ] else if (edge == null)
-            CircleSheetAction(
-              label: _text('requestSend'),
-              value: FriendRequestChange.send,
-            )
-          else
-            CircleSheetAction(
-              label: _text('requestUndo'),
-              value: FriendRequestChange.cancel,
-              destructive: true,
-            ),
-        ],
+        confirmLabel: _text(
+          incoming
+              ? 'requestAccept'
+              : edge == null
+              ? 'requestSend'
+              : 'requestUndo',
+        ),
+        otherLabel: switch (edge) {
+          null => tr('common.cancel'),
+          _ when incoming => _text('requestDecline'),
+          _ => _text('requestKeep'),
+        },
+        destructive: edge != null && !incoming,
       );
+      final action = switch (agreed) {
+        true when incoming => FriendRequestChange.accept,
+        true when edge == null => FriendRequestChange.send,
+        true => FriendRequestChange.cancel,
+        false when incoming => FriendRequestChange.decline,
+        _ => null,
+      };
       if (!mounted ||
           action == null ||
           ref.read(signedInUserIdProvider) != viewer ||

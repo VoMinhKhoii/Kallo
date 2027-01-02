@@ -208,8 +208,10 @@ void main() {
   });
 
   Future<void> openInvite(WidgetTester tester, FakeApiClient api) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await pump(
       tester,
       Builder(

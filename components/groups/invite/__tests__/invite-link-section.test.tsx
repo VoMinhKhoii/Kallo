@@ -80,20 +80,26 @@ it('keeps the handle open during composition and after a newer edit', () => {
   );
 });
 
-it('edits the display name without sending a handle or replacing the link', () => {
+it('offers Save only while the name differs, and never touches the link', () => {
   profileQuery.data = { handle: 'an01', displayName: 'Trà' };
   const { rerender } = renderSection();
-  fireEvent.click(screen.getByRole('button', { name: 'appearEdit' }));
   const field = screen.getByRole('textbox', { name: 'appearTitle' });
-  expect(field).toHaveFocus();
+  const saveButton = () => screen.queryByRole('button', { name: 'save' });
+  const type = (value: string) => fireEvent.change(field, { target: { value } });
   expect(field).toHaveValue('Trà');
-  fireEvent.change(field, { target: { value: '  Trà xanh  ' } });
-  fireEvent.keyDown(field, { key: 'Enter', isComposing: true });
-  expect(rename).not.toHaveBeenCalled();
-  fireEvent.keyDown(field, { key: 'Enter' });
+  expect(saveButton()).toBeNull();
+  for (const unchanged of ['Tràs', 'Trà', 'Trà ', '', '   ']) {
+    type(unchanged);
+    if (unchanged === 'Tràs') expect(saveButton()).toBeVisible();
+    else expect(saveButton()).toBeNull();
+  }
+  type('  Trà xanh  ');
+  fireEvent.click(screen.getByRole('button', { name: 'save' }));
   expect(rename).toHaveBeenCalledWith('Trà xanh', expect.any(Object));
   expect(mutate).not.toHaveBeenCalled();
+  const error = vi.spyOn(console, 'error').mockImplementation(() => {});
   act(() => rename.mock.lastCall?.[1].onError(new Error('offline')));
+  error.mockRestore();
   expect(screen.getByText('appearError')).toBeVisible();
   expect(field).toHaveValue('  Trà xanh  ');
   fireEvent.click(screen.getByRole('button', { name: 'save' }));
@@ -104,26 +110,9 @@ it('edits the display name without sending a handle or replacing the link', () =
       <InviteLinkSection />
     </ResponsiveModal>
   );
-  expect(screen.getByText('Trà xanh')).toBeVisible();
-  expect(
-    (screen.getByRole('textbox', { name: 'yourLink' }) as HTMLInputElement)
-      .value
-  ).toContain('/invite/an01');
-});
-
-it('can cancel a name or explicitly clear it without claiming a new link', () => {
-  profileQuery.data = { handle: 'an01', displayName: 'Sample' };
-  renderSection();
-  fireEvent.click(screen.getByRole('button', { name: 'appearEdit' }));
-  fireEvent.click(screen.getByRole('button', { name: 'cancel' }));
-  expect(rename).not.toHaveBeenCalled();
-  fireEvent.click(screen.getByRole('button', { name: 'appearEdit' }));
-  fireEvent.change(screen.getByRole('textbox', { name: 'appearTitle' }), {
-    target: { value: '' },
-  });
-  fireEvent.click(screen.getByRole('button', { name: 'save' }));
-  expect(rename).toHaveBeenCalledWith(null, expect.any(Object));
-  expect(mutate).not.toHaveBeenCalled();
+  expect(field).toHaveValue('Trà xanh');
+  expect(saveButton()).toBeNull();
+  expect(screen.queryByRole('button', { name: 'cancel' })).toBeNull();
 });
 
 describe('the profile request fails', () => {

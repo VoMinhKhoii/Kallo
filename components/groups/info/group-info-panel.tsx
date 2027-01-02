@@ -55,6 +55,8 @@ export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
   const [editing, setEditing] = useState(false);
   const [draft, setDraft] = useState('');
   const isOwner = group.myRole === 'owner';
+  const canDelete = isOwner && group.kind === 'group';
+  const alone = canDelete && group.members.length === 1;
   const name = group.name ?? '';
 
   const saveRename = () => {
@@ -118,7 +120,7 @@ export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
           {t('memberCount', { count: group.members.length })}
         </span>
       </div>
-      {isOwner && group.kind === 'group' && (
+      {canDelete && (
         <Section title={link('manage')} defaultOpen={false}>
           <OwnerGroupLink key={group.id} groupId={group.id} />
         </Section>
@@ -133,11 +135,9 @@ export function GroupInfoPanel({ group }: { group: ChatGroupDetail }) {
       </Section>
 
       <div className="border-kallo-border border-t pt-2">
-        <GroupLeaveButton group={group} />
+        {!alone && <GroupLeaveButton group={group} />}
+        {canDelete && <DisbandGroupButton key={group.id} group={group} />}
       </div>
-      {isOwner && group.kind === 'group' && (
-        <DisbandGroupButton key={group.id} group={group} />
-      )}
     </div>
   );
 }
