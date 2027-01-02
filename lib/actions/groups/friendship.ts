@@ -152,7 +152,11 @@ export async function connectWithInviter(
       // accepted_at on this flip.
       await tx
         .update(friendships)
-        .set({ status: 'accepted', updatedAt: new Date() })
+        .set({
+          status: 'accepted',
+          requestedBy: inviter.userId,
+          updatedAt: new Date(),
+        })
         .where(
           and(
             eq(friendships.id, existing[0].id),

@@ -158,10 +158,12 @@ void main() {
   testWidgets('a refused deletion preserves the group and allows retry', (
     tester,
   ) async {
-    final state = await open(tester, reject: true);
+    var reads = 0;
+    final state = await open(tester, reject: true, onDetail: () => reads++);
     await tap(tester, 'Delete group');
     await tap(tester, 'Delete for everyone');
     expect(state.api.requests.single.method, 'DELETE');
+    expect(reads, 2);
     expect(state.container.read(circleSelectedViewProvider), 'lunch');
     expect(find.text('Delete group'), findsOneWidget);
   });

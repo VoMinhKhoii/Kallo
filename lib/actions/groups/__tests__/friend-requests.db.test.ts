@@ -3,6 +3,8 @@ import { drizzle } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import { afterAll, describe, expect, it, vi } from 'vitest';
 import { getChatGroup } from '@/lib/actions/chat-groups/details';
+import { acceptInvitation } from '@/lib/actions/invites/invitation';
+import { readFriendLink } from '@/lib/actions/invites/links';
 import { setMealShareVisibility } from '@/lib/actions/visibility/meal-visibility';
 import { canViewShare } from '@/lib/domain/social/shares/share-visibility';
 import { encodeDbUrl } from '@/lib/infra/db/client';
@@ -227,6 +229,16 @@ describe.skipIf(!databaseUrl)('friend requests from a shared group', () => {
     ])
       await expect(send(x, y, id)).rejects.toMatchObject({ status: 404 });
     expect(await listCircle(b, db)).toEqual([]);
+  });
+  it('credits the person whose link was accepted over a pending request', async () => {
+    const { sender, recipient, friendshipId } = await pair();
+    const link = await readFriendLink(recipient, db);
+    expect(await acceptInvitation(sender, link.code, db)).toMatchObject({
+      status: 'joined',
+    });
+    const [edge] =
+      await pg()`SELECT status, requested_by FROM public.friendships WHERE id=${friendshipId}`;
+    expect(edge).toEqual({ status: 'accepted', requested_by: recipient });
   });
   it('serializes simultaneous requests and a cancel racing acceptance', async () => {
     const a = await account(),

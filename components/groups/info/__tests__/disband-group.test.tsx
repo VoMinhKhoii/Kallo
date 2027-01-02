@@ -88,4 +88,28 @@ describe('GroupInfoPanel', () => {
     expect(client.getQueryData(feed)).toBeUndefined();
     expect(client.getQueryData(post)).toBeUndefined();
   });
+
+  it('reads the group again when the deletion is refused', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => undefined);
+    const user = userEvent.setup();
+    const client = new QueryClient();
+    const detail = chatGroupsKeys.detail(GROUP.id);
+    const list = chatGroupsKeys.list(0);
+    client.setQueryData(detail, GROUP);
+    client.setQueryData(list, [GROUP]);
+    remove.mockRejectedValue(new Error('gone'));
+    render(
+      <QueryClientProvider client={client}>
+        <GroupInfoPanel group={{ ...GROUP, myRole: 'owner' }} />
+      </QueryClientProvider>
+    );
+    await user.click(screen.getByRole('button', { name: 'disband' }));
+    await user.click(
+      await screen.findByRole('button', { name: 'disbandConfirm' })
+    );
+    await waitFor(() =>
+      expect(client.getQueryState(detail)?.isInvalidated).toBe(true)
+    );
+    expect(client.getQueryState(list)?.isInvalidated).toBe(true);
+  });
 });

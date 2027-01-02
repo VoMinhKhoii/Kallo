@@ -90,14 +90,17 @@ Future<void> disbandGroup(
   Future<void> Function()? onDeleted,
 }) async {
   final api = container.read(apiClientProvider);
-  await api
-      .delete<Map<String, dynamic>>(
-        '/api/v1/chat-groups/${Uri.encodeComponent(groupId)}',
-      )
-      .timeout(_groupRequestTimeout);
-  await onDeleted?.call();
-  container.invalidate(chatGroupsProvider);
-  container.invalidate(chatGroupDetailProvider(groupId));
+  try {
+    await api
+        .delete<Map<String, dynamic>>(
+          '/api/v1/chat-groups/${Uri.encodeComponent(groupId)}',
+        )
+        .timeout(_groupRequestTimeout);
+    await onDeleted?.call();
+  } finally {
+    container.invalidate(chatGroupsProvider);
+    container.invalidate(chatGroupDetailProvider(groupId));
+  }
   container.invalidate(sharedMealFeedProvider(groupId));
   container.invalidate(sharedMealEntryProvider);
 }

@@ -73,6 +73,11 @@ export function useDisbandChatGroup(groupId: string) {
     onError: (error) => {
       console.error('Could not delete group', error);
       toast.error(t('disbandError'), { id: 'delete-group-' + groupId });
+      void client.invalidateQueries({
+        queryKey: chatGroupsKeys.detail(groupId),
+        exact: true,
+      });
+      void client.invalidateQueries({ queryKey: chatGroupsKeys.lists() });
     },
   });
 }
