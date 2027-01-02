@@ -13,6 +13,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:uuid/uuid.dart';
 
 import '../../../services/auth/session_provider.dart';
+import '../../../services/health/health_writes.dart';
 import '../../../services/http/api_client.dart';
 import '../../../models/social/circle.dart';
 import '../../dashboard/data/dashboard_cache.dart';
@@ -184,6 +185,7 @@ Future<String?> logSharedMeal(ProviderContainer ref, String shareId) async {
   // The dashboard reads its ring off a separate bundle/day cache, so heal it
   // too or the Today + week-strip ring keep the pre-log total.
   DashboardCache.forgetAll();
+  HealthWrites.meal();
   ref.invalidate(dashboardBundleProvider);
   ref.invalidate(olderDaysProvider);
   ref.invalidate(dashboardDayProvider);

@@ -19,12 +19,16 @@ import '../../../theme/calm_tokens.dart';
 import '../../../theme/kallo_theme.dart';
 import '../../circle/data/circle_providers.dart';
 import '../../circle/screens/circle_manage_screen.dart';
+import '../../health/data/health_providers.dart';
+import '../../health/screens/health_screen.dart';
 import '../../onboarding/data/profile_row.dart';
 import '../../onboarding/providers/onboarding_providers.dart'
     show onboardingResumeProvider, profileProvider;
 import '../../onboarding/widgets/onboarding_dialog.dart';
 import '../../onboarding/widgets/onboarding_nudge.dart';
 import '../../privacy/data/auto_share_choice_providers.dart';
+import '../../../services/health/health_channel.dart';
+import '../../../services/health/health_models.dart';
 import '../../../services/push/push_service.dart';
 import '../data/linked_identities.dart';
 import '../logic/profile_summaries.dart';
@@ -121,6 +125,7 @@ class _SettingsListState extends ConsumerState<_SettingsList> {
     final permission = ref.watch(pushPermissionProvider).valueOrNull;
     final phoneAllowsReminders =
         permission == null || permission == PushPermission.granted;
+    final health = ref.watch(healthAvailabilityProvider).valueOrNull;
     final showSubscription = ref.watch(subscriptionSectionVisibleProvider);
     final identityState = ref.watch(myCircleProfileProvider);
     final linkedIdentities = ref.watch(linkedIdentitiesProvider);
@@ -192,6 +197,18 @@ class _SettingsListState extends ConsumerState<_SettingsList> {
             ),
             const AiConsentToggle(),
             const VoiceSampleRow(),
+            if (health == HealthAvailability.available ||
+                health == HealthAvailability.needsInstall)
+              ListRow(
+                icon: LucideIcons.heartPulse300,
+                selected: SettingsNavigator.selectedOf(context) == HealthScreen,
+                label: healthStoreName(),
+                showChevron: true,
+                onTap:
+                    health == HealthAvailability.available
+                        ? () => pushSettingsPage(context, const HealthScreen())
+                        : ref.read(healthChannelProvider).openSettings,
+              ),
           ],
         ),
 

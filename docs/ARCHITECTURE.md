@@ -413,7 +413,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 |---|---|---|
 | `theme/` | design tokens | **reference shape** |
 | `models/` | DTOs mirrored from the web contracts, grouped by domain: `nutrition/` `logging/` `social/` `profile/` | ok |
-| `services/` | infrastructure edges: `http/` (API client, uploads, cache policy) · `voice/` (meal transcription and sample deletion) · `auth/` (Supabase client, session) · `billing/` · `analytics/` (PostHog + route-pattern screen tracking) · `monitoring/` (Sentry) · `push/` · `env/` | ok |
+| `services/` | infrastructure edges: `http/` (API client, uploads, cache policy) · `voice/` (meal transcription and sample deletion) · `auth/` (Supabase client, session) · `billing/` · `analytics/` (PostHog + route-pattern screen tracking) · `monitoring/` (Sentry) · `push/` · `health/` (the channel to Apple Health and Health Connect) · `env/` | ok |
 | `shared/widgets/` | cross-feature widget primitives, one folder per primitive, no loose file at its root: `avatar/` `badges/` `brand/` `chrome/` `dialog/` `feedback/` (skeleton, empty, refresh, announced error note, inline retry, progress) `form/` `gauge/` `icons/` `list/` `mascot/` `menu/` `motion/` `nutrition/` `panes/` (the two-pane and bounded-column frames) `sheet/` `surface/` (the screen frame, the card/button, the scroll hairline) `toast/` `typography/` | ok |
 | `shared/widgets/icons/` | Tinted SVG widgets, including Bell and the brush check. [Kallo Filled](FILLED_ICONS.md) comes from `kallo_icons`. | ok |
 | `shared/regional/` | how a day, a range and a time are written, the twin of `lib/core/regional/`; `regions.dart` is generated | ok |
@@ -435,7 +435,7 @@ The admin console itself is admin.kallo.fit, a separate repo (`kallo-aws-analyti
 | `features/feedback/logic/` | `FeedbackSender` reuses an uploaded screenshot and the report ID for an unchanged retry. `FeedbackProblem` distinguishes file selection, upload, delivery and limit errors. | ok |
 | `features/nutrition/widgets/` | `summary/` `charts/` `nutrients/` `scope/` `states/` | ok |
 | `features/settings/widgets/` | `profile/` handles profile recovery, `list/` and `chrome/` compose the Settings pages, and `account/` includes `AutoShareRow`, which verifies the stored preference after a failed change. | ok |
-| `features/<f>/` | one product surface each — auth, circle, dashboard, feedback, logging, nutrition, onboarding, paywall, privacy (the AI and Circle sharing dialogs, gates and records), settings, today_widget (keeps a private account-bound copy of today’s last reading and sends a snapshot without an account ID to the iOS and Android widgets, see `apps/docs/mobile/today-widget.md`) | split |
+| `features/<f>/` | one product surface each — auth, circle, dashboard, feedback, health (the sync rules and the page that turns each part on, ADR 0050), logging, nutrition, onboarding, paywall, privacy (the AI and Circle sharing dialogs, gates and records), settings, today_widget (keeps a private account-bound copy of today’s last reading and sends a snapshot without an account ID to the iOS and Android widgets, see `apps/docs/mobile/today-widget.md`) | split |
 
 There is no `lib/data/`. Everything that folder held was infrastructure, so it merged into
 `services/`; no genuinely static table was left to justify keeping it.

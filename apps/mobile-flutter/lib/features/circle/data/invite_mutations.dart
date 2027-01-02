@@ -9,6 +9,7 @@ library;
 
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
+import '../../../services/health/health_writes.dart';
 import '../../../services/http/api_client.dart';
 import '../../dashboard/data/dashboard_cache.dart';
 import '../../dashboard/data/dashboard_providers.dart'
@@ -53,6 +54,7 @@ Future<String> acceptMealShareInvite(
   // A newly-logged meal must also heal the dashboard's Today + week-strip ring,
   // which read off a separate bundle/day cache.
   DashboardCache.forgetAll();
+  HealthWrites.meal();
   container.invalidate(dashboardBundleProvider);
   container.invalidate(olderDaysProvider);
   container.invalidate(dashboardDayProvider);

@@ -158,6 +158,25 @@ App Store builds (distribution signing) use **production**; since dev builds poi
 hosts (Xcode 14+, iOS 16+, Apple silicon or T2, macOS 13+); verify production delivery and
 device-specific behavior on a physical device.
 
+### Apple Health (HealthKit): what CI cannot do for you
+
+`Runner.entitlements` carries `com.apple.developer.healthkit`. One-time, by a human, before the
+next TestFlight build:
+
+1. Apple Developer → Identifiers → `com.khoivo.nham`, and again for `com.khoivo.nham.beta` →
+   enable **HealthKit** → Save. Leave Clinical Health Records and Background Delivery off.
+2. From `apps/mobile-flutter/ios`, with `MATCH_GIT_URL` / `MATCH_PASSWORD` exported:
+   `bundle exec fastlane match appstore --force`, for both apps. CI fails at `match` or at
+   codesign until this has run.
+
+`healthkit` must stay out of `UIRequiredDeviceCapabilities`. Xcode adds it when the capability is
+ticked in its editor, and it would stop the app from installing where Health is missing.
+
+Before the App Store submission, say in the description that Kallo works with Apple Health, add
+Health and Fitness data to the App Privacy answers (linked to the user, app functionality, no
+tracking), and have the privacy policy that names it live on `kallo.fit`. Review asks for all three
+([guidelines 2.5.1 and 5.1.3](https://developer.apple.com/app-store/review/guidelines/)).
+
 ### Home-screen widget (App Group) — what CI cannot do for you
 
 The widget adds a third bundle, the WidgetKit extension

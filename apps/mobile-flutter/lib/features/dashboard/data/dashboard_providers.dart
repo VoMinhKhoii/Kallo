@@ -26,6 +26,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../services/auth/session_provider.dart';
 import '../../../shared/logic/display_format.dart' show todayDateString;
 import '../logic/progress/day_span.dart' show kProgressDays, shiftDay, utcDay;
+import '../../../services/health/health_writes.dart';
 import '../../../services/http/api_client.dart';
 import '../../circle/data/circle_providers.dart'
     show refreshInvitesAfterRelease;
@@ -343,6 +344,7 @@ Future<void> logWeight(
     'weightKg': weightKg,
   });
   DashboardCache.forget(args.userId);
+  HealthWrites.weight(loggedDate);
   ref.invalidate(dashboardBundleProvider(args));
   // The iron target follows the latest weigh-in, so every cached nutrition
   // overview is stale too.

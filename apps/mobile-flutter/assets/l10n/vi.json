@@ -2143,6 +2143,19 @@
     "reminders": {
       "label": "Nhắc ghi bữa ăn",
       "error": "Không thể cập nhật nhắc ghi bữa ăn"
+    },
+    "health": {
+      "meals": "Gửi bữa ăn",
+      "weight": "Đồng bộ cân nặng hai chiều",
+      "steps": "Lưu số bước mỗi ngày",
+      "stepsToday": "Số bước hôm nay",
+      "noSteps": "Chưa có",
+      "manage": "Quản lý quyền truy cập",
+      "note": "Cân nặng và số bước được lưu vào tài khoản Kallo của bạn. Cân nặng bạn nhập trong Kallo không bao giờ bị thay thế.",
+      "noteIos": "Nếu thiếu dữ liệu, hãy kiểm tra quyền của Kallo trong ứng dụng Sức khỏe.",
+      "noAccess": "Hãy cho phép Kallo trong Health Connect trước",
+      "noAccessIos": "Hãy cho phép Kallo trong ứng dụng Sức khỏe trước",
+      "error": "Không đổi được cài đặt này"
     }
   },
   "errors": {
