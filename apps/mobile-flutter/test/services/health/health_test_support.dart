@@ -15,6 +15,7 @@ class FakePhone {
   final meals = <String, int>{};
   final weights = <String, double>{};
   List<Map<String, Object>> readings = [];
+  List<Map<String, Object>>? stillThere;
   List<Map<String, Object>> steps = [];
   List<String> deleted = [];
   String? cursorSeen;
@@ -57,7 +58,11 @@ class FakePhone {
         (args!['ids']! as List).forEach(weights.remove);
       case 'readWeights':
         cursorSeen = args!['cursor'] as String?;
-        return {'cursor': 'next', 'readings': readings, 'deleted': deleted};
+        return {
+          'cursor': 'next',
+          'readings': cursorSeen == null ? stillThere ?? readings : readings,
+          'deleted': cursorSeen == null ? <String>[] : deleted,
+        };
       case 'readSteps':
         return steps;
     }

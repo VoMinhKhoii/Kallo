@@ -220,6 +220,20 @@ void main() {
       expect(refreshed, [_user]);
     });
 
+    test('goes back to the reading before a deleted one', () async {
+      await store.update(_user, (s) => s.withCursor('before'));
+      phone
+        ..deleted = ['wrong']
+        ..stillThere = [reading(DateTime(2027, 1, 2, 7), 70)];
+      await turnOn(HealthKind.weight);
+      expect(server.removed, [
+        ['wrong'],
+      ]);
+      expect(server.imported.keys, ['2027-01-02']);
+      expect(server.imported.values.single.kg, 70);
+      expect((await store.load(_user)).weightCursor, 'next');
+    });
+
     test('sends nothing more once another account has signed in', () async {
       await store.update(_user, (s) => s.withCursor('before'));
       phone
