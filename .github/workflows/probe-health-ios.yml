@@ -76,11 +76,10 @@ jobs:
           derived="$RUNNER_TEMP/health-probe"
           args=(-project "$PROBE/ios/HealthProbe.xcodeproj" -scheme HealthProbe
                 -destination "platform=iOS Simulator,id=$UDID" -derivedDataPath "$derived"
-                -parallel-testing-enabled NO CODE_SIGNING_ALLOWED=NO)
+                -parallel-testing-enabled NO)
           xcodebuild build-for-testing "${args[@]}" > "$OUT/build.txt" 2>&1 || { tail -100 "$OUT/build.txt"; exit 1; }
           for app in Writer Other Refused; do
             bundle="$derived/Build/Products/Debug-iphonesimulator/$app.app"
-            codesign --force --sign - --entitlements "$PROBE/ios/Health.entitlements" "$bundle"
             xcrun simctl install "$UDID" "$bundle"
           done
           test_args=()

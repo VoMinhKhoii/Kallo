@@ -62,12 +62,17 @@ final class HealthProbeTests: XCTestCase {
     let row = find(["Apple Health"], in: [kallo], exact: false)
     for _ in 0..<8 where !row.isHittable { kallo.swipeUp(velocity: .slow) }
     XCTAssertTrue(row.isHittable, kallo.debugDescription)
+    Thread.sleep(forTimeInterval: 2)
     shot("01-settings")
-    row.tap()
 
     let labels = vietnamese
       ? ["Gửi bữa ăn", "Đồng bộ cân nặng hai chiều", "Lưu số bước mỗi ngày"]
       : ["Send meals", "Sync weight both ways", "Save daily steps"]
+    for _ in 0..<4 {
+      Thread.sleep(forTimeInterval: 2)
+      if row.isHittable { row.tap() }
+      if switchFor([labels[0]], in: [kallo]).waitForExistence(timeout: 6) { break }
+    }
     for label in labels { expectSwitch(label, on: false) }
     shot("02-health-off")
     for (index, label) in labels.enumerated() {

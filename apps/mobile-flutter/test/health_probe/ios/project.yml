@@ -2,6 +2,11 @@ name: HealthProbe
 options:
   deploymentTarget:
     iOS: "15.5"
+settings:
+  base:
+    CODE_SIGN_IDENTITY: "-"
+    CODE_SIGN_STYLE: Manual
+    AD_HOC_CODE_SIGNING_ALLOWED: YES
 targetTemplates:
   HealthHost:
     type: application
