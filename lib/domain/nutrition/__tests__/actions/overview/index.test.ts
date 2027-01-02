@@ -26,6 +26,10 @@ vi.mock('@/lib/infra/auth/session', () => ({
   requireAuthAndProfile: mockRequireAuthAndProfile,
 }));
 
+vi.mock('@/lib/domain/weight/current-weight', () => ({
+  loadProfileWeight: vi.fn().mockResolvedValue(null),
+}));
+
 vi.mock('@/lib/domain/nutrition/actions/overview/query', () => ({
   countLoggedDaysLast30: mockCountLoggedDaysLast30,
   fetchDailyCalorieTotals: mockFetchDailyCalorieTotals,

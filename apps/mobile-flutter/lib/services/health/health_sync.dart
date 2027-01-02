@@ -109,7 +109,11 @@ class HealthSync {
       if (kind == HealthKind.steps && access.steps.mayUse)
         () => _recordSteps(userId, first, last),
     ];
-    var sent = steps.isNotEmpty;
+    var sent = switch (kind) {
+      HealthKind.meals => access.meals.mayUse,
+      HealthKind.weight => access.weightOut.mayUse,
+      HealthKind.steps => access.steps.mayUse,
+    };
     for (final step in steps) {
       try {
         await step();

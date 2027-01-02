@@ -249,7 +249,7 @@ another domain module is a smell worth a second look.
 | `settings/` | the contracts the settings dialog, its pages and hooks share: `pages.ts` (page ids, rail groups, the `?settings=` URL param), `profile-form.ts` (the profile form's data model) |
 | `social/` | `identity/` `feed/` `shares/` `chat/` — the circle and its group chats, plus `query-keys.ts`, the cache addresses its write side shares with `hooks/social/`; `moderation/` (App Store 1.2): `blocks.ts` (the one symmetric block predicate over `user_blocks`, and the pair lock block/accept/remove share), `removals.ts` (`hasRemoved` over `friend_removals`: a removed friend cannot reconnect through the remover's link), `text-filter.ts` over the curated `objectionable-terms.ts` (422 `objectionable_content` on UGC writes), and `report-targets.ts` (resolves a reported target to its owner, gated on what the reporter could see ignoring blocks). Visibility seams every read folds in: `shares/share-visibility.ts` (`shareAccessSql` for share-by-id, `groupShareVisibleSql` for group reads), `chat/message-visibility.ts` (`visibleChatMessageSql`) and `shares/shareable-meal.ts` (the text filter at the moment a meal becomes visible to others); `group-picks/` keeps a group's picks to friends still eligible in the latest list and ties a refused submission to the exact selection it was raised for |
 | `waitlist/` | signup, confirm, token |
-| `weight/` | `current-weight.ts`: which logged weight counts as the current one, and keeping the profile on it |
+| `weight/` | `current-weight.ts`: whether the typed weight or a newer scale reading counts as current; `typed-weight.ts`: saving a weight someone typed |
 
 ### `lib/` root
 
