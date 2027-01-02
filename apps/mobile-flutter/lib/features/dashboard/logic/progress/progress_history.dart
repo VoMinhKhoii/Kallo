@@ -20,6 +20,7 @@ class ProgressHistory {
   }) : today = utcDay(todayDate),
        goal = recentWeights?.goalDirection ?? WeightGoalDirection.flat,
        anchorKg = recentWeights?.weightPlaceholder ?? 65,
+       currentKg = recentWeights?.currentWeight,
        weighIns = joinWeighIns(
          recent: recentWeights,
          older: archive?.weights ?? olderWeights,
@@ -43,6 +44,7 @@ class ProgressHistory {
   final DateTime today;
   final WeightGoalDirection goal;
   final double anchorKg;
+  final double? currentKg;
   final WeightSummaryData? olderWeights;
   final ProgressArchive? archive;
   final bool archiveFailed;
@@ -106,6 +108,7 @@ class ProgressHistory {
     span: span,
     goal: goal,
     lineFrom: _lineFrom(view, span),
+    currentKg: span.contains(today) ? currentKg : null,
   );
 
   bool recentCovers(DaySpan span) =>

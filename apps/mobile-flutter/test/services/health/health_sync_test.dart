@@ -220,6 +220,20 @@ void main() {
       expect(refreshed, [_user]);
     });
 
+    test('goes back to the reading before a deleted one', () async {
+      await store.update(_user, (s) => s.withCursor('before'));
+      phone
+        ..deleted = ['wrong']
+        ..stillThere = [reading(DateTime(2027, 1, 2, 7), 70)];
+      await turnOn(HealthKind.weight);
+      expect(server.removed, [
+        ['wrong'],
+      ]);
+      expect(server.imported.keys, ['2027-01-02']);
+      expect(server.imported.values.single.kg, 70);
+      expect((await store.load(_user)).weightCursor, 'next');
+    });
+
     test('sends nothing more once another account has signed in', () async {
       await store.update(_user, (s) => s.withCursor('before'));
       phone
@@ -312,6 +326,22 @@ void main() {
       (date: '2027-01-01', steps: 8200),
       (date: '2027-01-02', steps: 640),
     ]);
+  });
+
+  test('reading the settings during a write never finds them empty', () async {
+    await store.update(
+      _user,
+      (s) => s.withKind(HealthKind.meals, enabled: true),
+    );
+    var writing = true;
+    final writes = Future.wait([
+      for (var i = 0; i < 200; i++)
+        store.update(_user, (s) => s.withCursor('$i')),
+    ]).whenComplete(() => writing = false);
+    while (writing) {
+      expect((await store.load(_user)).on, {HealthKind.meals});
+    }
+    await writes;
   });
 
   test('turning a part off stops a sync that is already running', () async {

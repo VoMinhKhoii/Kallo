@@ -90,11 +90,14 @@ class WeightCard extends StatelessWidget {
     DateTime? picked, {
     required bool isLatest,
   }) {
-    final shown =
+    final newest = page.points.lastOrNull ?? (isLatest ? page.lastKnown : null);
+    final kg =
         picked != null
-            ? page.on(picked)
-            : page.points.lastOrNull ?? (isLatest ? page.lastKnown : null);
-    return shown?.kg.toStringAsFixed(1) ?? ProgressHero.noFigure;
+            ? page.on(picked)?.kg
+            : newest == null
+            ? null
+            : page.currentKg ?? newest.kg;
+    return kg?.toStringAsFixed(1) ?? ProgressHero.noFigure;
   }
 }
 

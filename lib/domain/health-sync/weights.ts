@@ -99,7 +99,13 @@ export async function importWeights(
                 bodyWeightLog.healthReadingId,
                 sql`excluded.health_reading_id`
               ),
-              ne(bodyWeightLog.weightKg, sql`excluded.weight_kg`)
+              or(
+                ne(bodyWeightLog.weightKg, sql`excluded.weight_kg`),
+                ne(
+                  bodyWeightLog.healthMeasuredAt,
+                  sql`excluded.health_measured_at`
+                )
+              )
             )
           )
         ),
