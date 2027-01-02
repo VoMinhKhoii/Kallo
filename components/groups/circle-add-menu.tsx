@@ -12,16 +12,9 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 
-/**
- * The single Circle header action: one button (a bare person-plus glyph on
- * phones, as in the Flutter header; brown and labelled from md) that opens a
- * small menu with the two creation paths. Each item opens the shared invite
- * dialog on the matching tab. Consolidates what used to be a header "Add friend" button plus
- * a "+ New" switcher pill into one control.
- */
 export function CircleAddMenu() {
   const t = useTranslations('groups.page');
-  const [tab, setTab] = useState<'friend' | 'group' | null>(null);
+  const [action, setAction] = useState<'friend' | 'group' | null>(null);
   const { requirePremium } = usePremiumGuard();
 
   return (
@@ -40,7 +33,7 @@ export function CircleAddMenu() {
               strokeWidth={1.5}
               aria-hidden="true"
             />
-            <span className="hidden font-medium font-sans-display text-xs desk:text-sm leading-normal md:inline">
+            <span className="hidden font-medium font-sans-display text-[12px] md:inline">
               {t('addFriend')}
             </span>
             <ChevronDown
@@ -56,7 +49,7 @@ export function CircleAddMenu() {
           <DropdownMenuItem
             onSelect={() => {
               if (!requirePremium('unlimited_circle')) return;
-              setTab('group');
+              setAction('group');
             }}
             className="gap-2 font-sans-display text-detail text-kallo-text"
           >
@@ -64,7 +57,7 @@ export function CircleAddMenu() {
             {t('createGroup')}
           </DropdownMenuItem>
           <DropdownMenuItem
-            onSelect={() => setTab('friend')}
+            onSelect={() => setAction('friend')}
             className="gap-2 font-sans-display text-detail text-kallo-text"
           >
             <UserPlus className="size-icon-inline" />
@@ -73,15 +66,7 @@ export function CircleAddMenu() {
         </DropdownMenuContent>
       </DropdownMenu>
 
-      {tab && (
-        <AddFriendDialog
-          defaultTab={tab}
-          open
-          onOpenChange={(next) => {
-            if (!next) setTab(null);
-          }}
-        />
-      )}
+      {action && <AddFriendDialog action={action} onChange={setAction} />}
     </>
   );
 }

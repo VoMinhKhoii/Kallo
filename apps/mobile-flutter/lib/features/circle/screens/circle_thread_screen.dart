@@ -22,6 +22,7 @@ import '../../../shared/widgets/chrome/page_header.dart';
 import '../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../shared/widgets/surface/scroll_separator.dart';
 import '../../../theme/kallo_motion.dart';
+import '../data/share_entry_provider.dart';
 import '../data/thread_providers.dart';
 import '../widgets/thread/thread_body.dart';
 import '../widgets/thread/thread_composer.dart';
@@ -182,6 +183,10 @@ class _CircleThreadScreenState extends ConsumerState<CircleThreadScreen> {
   @override
   Widget build(BuildContext context) {
     ref.watch(threadFocusProvider(widget.shareId));
+    ref.listen(
+      shareStoppedProvider(widget.shareId),
+      (_, _) => _lastReady = null,
+    );
     final view = ref.watch(threadEntryProvider(_ref));
     final userId = ref.watch(signedInUserIdProvider);
     // A page that has shown a post does not go blank while it refetches one.

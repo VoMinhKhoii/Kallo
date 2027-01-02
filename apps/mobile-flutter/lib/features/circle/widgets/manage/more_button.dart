@@ -6,11 +6,11 @@ import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_theme.dart';
 
 /// The row's one way into its negative actions: a muted `⋯` at the tertiary
-/// size on the app's 44pt target, opening an action sheet.
+/// size on the app's 44pt target, opening a menu.
 ///
 /// Quiet on purpose. Report, block and remove have to be there for the App
 /// Store (guideline 1.2), but a column of red buttons down a list of friends
-/// reads as hostile; red lives inside the sheet, on the rows that take
+/// reads as hostile; red lives inside the menu, on the rows that take
 /// something away.
 class MoreButton extends StatelessWidget {
   const MoreButton({super.key, required this.name, required this.onPressed});

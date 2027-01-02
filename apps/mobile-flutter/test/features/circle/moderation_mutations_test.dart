@@ -1,9 +1,12 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:kallo_mobile/features/circle/data/chat_group_providers.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
+import 'package:kallo_mobile/features/circle/data/local_blocks.dart';
 import 'package:kallo_mobile/features/circle/data/moderation_mutations.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
 import 'package:kallo_mobile/models/social/moderation.dart';
+import 'package:kallo_mobile/services/auth/session_provider.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
 
 import 'circle_feed_test_support.dart';
@@ -30,7 +33,10 @@ void main() {
       return <String, dynamic>{};
     });
     container = ProviderContainer(
-      overrides: [apiClientProvider.overrideWithValue(api)],
+      overrides: [
+        apiClientProvider.overrideWithValue(api),
+        signedInUserIdProvider.overrideWithValue('me'),
+      ],
     );
     ref = ContainerWidgetRef(container);
   });
@@ -62,6 +68,26 @@ void main() {
       blocked.close();
     },
   );
+
+  test('a group member read after an unblock is not hidden', () async {
+    api.handler =
+        (_) async => <String, dynamic>{
+          'group': {
+            'id': 'lunch',
+            'kind': 'group',
+            'name': 'Lunch club',
+            'myRole': 'member',
+            'members': [
+              {'userId': _userId, 'handle': 'phofan', 'role': 'owner'},
+            ],
+          },
+        };
+    await blockCircleUser(ref, _userId);
+    await unblockCircleUser(ref, _userId);
+    final group = await container.read(chatGroupDetailProvider('lunch').future);
+    final blocks = container.read(localBlocksProvider);
+    expect(blocks.hides(_userId, group.members.single), isFalse);
+  });
 
   test('unblocking posts to the unblock endpoint', () async {
     await unblockCircleUser(ref, _userId);

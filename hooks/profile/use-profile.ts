@@ -6,7 +6,6 @@ import {
   fetchMyProfile,
   removeMyAvatar,
   renameMyProfile,
-  saveMyProfile,
   uploadMyAvatar,
 } from '@/lib/domain/social/circle-client';
 import { friendsKeys, profileKeys } from '@/lib/domain/social/query-keys';
@@ -26,19 +25,10 @@ function useInvalidateIdentity() {
   };
 }
 
-export function useSaveProfile() {
-  const onSuccess = useInvalidateIdentity();
-  return useMutation({
-    mutationFn: (input: { handle: string; displayName?: string | null }) =>
-      saveMyProfile(input),
-    onSuccess,
-  });
-}
-
 export function useRenameProfile() {
   const onSuccess = useInvalidateIdentity();
   return useMutation({
-    mutationFn: (displayName: string) => renameMyProfile(displayName),
+    mutationFn: renameMyProfile,
     onSuccess,
   });
 }

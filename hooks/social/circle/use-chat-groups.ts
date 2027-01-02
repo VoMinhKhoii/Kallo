@@ -1,20 +1,25 @@
 'use client';
 
 import {
+  type QueryClient,
   useInfiniteQuery,
   useMutation,
   useQuery,
   useQueryClient,
 } from '@tanstack/react-query';
+import { useTranslations } from 'next-intl';
+import { toast } from 'sonner';
 import { useProtectedRead } from '@/hooks/pagination/use-protected-read';
 import type {
   ChatGroupDetail,
   ChatGroupIdentity,
   GroupMealFeedPage,
 } from '@/lib/actions/chat-groups/types';
+import type { GroupLink } from '@/lib/api/contracts/social/invites';
 import {
   addGroupMembers,
   createChatGroup,
+  disbandGroup,
   fetchChatGroup,
   fetchGroupMealFeed,
   fetchMyChatGroups,
@@ -22,7 +27,10 @@ import {
   removeGroupMember,
   renameGroup,
 } from '@/lib/domain/social/chat/client';
-import { chatGroupsKeys } from '@/lib/domain/social/query-keys';
+import {
+  chatGroupsKeys,
+  shareThreadKeys,
+} from '@/lib/domain/social/query-keys';
 
 export function useMyChatGroups() {
   const timezoneOffset = new Date().getTimezoneOffset();
@@ -43,6 +51,41 @@ export function useCreateChatGroup() {
   });
 }
 
+function rereadGroup(client: QueryClient, groupId: string) {
+  const detail = { queryKey: chatGroupsKeys.detail(groupId), exact: true };
+  void client.invalidateQueries(detail);
+  void client.invalidateQueries({ queryKey: chatGroupsKeys.lists() });
+  void client.invalidateQueries({ queryKey: shareThreadKeys.all });
+}
+
+export function useDisbandChatGroup(groupId: string) {
+  const client = useQueryClient();
+  const t = useTranslations('groups.info');
+  return useMutation({
+    mutationFn: () => disbandGroup(groupId),
+    onSuccess: async () => {
+      const detail = { queryKey: chatGroupsKeys.detail(groupId) };
+      const lists = { queryKey: chatGroupsKeys.lists() };
+      await Promise.all([
+        client.cancelQueries(detail),
+        client.cancelQueries(lists),
+      ]);
+      toast.dismiss('delete-group-' + groupId);
+      client.removeQueries(detail);
+      client.removeQueries({ queryKey: shareThreadKeys.all });
+      client.setQueriesData<ChatGroupIdentity[]>(lists, (current) =>
+        current?.filter((g) => g.id !== groupId)
+      );
+      void client.invalidateQueries(lists);
+    },
+    onError: (error) => {
+      console.error('Could not delete group', error);
+      toast.error(t('disbandError'), { id: 'delete-group-' + groupId });
+      rereadGroup(client, groupId);
+    },
+  });
+}
+
 export function useChatGroup(groupId: string) {
   const { read, retry } = useProtectedRead(
     chatGroupsKeys.detail(groupId),
@@ -58,11 +101,24 @@ export function useChatGroup(groupId: string) {
 export function useLeaveChatGroup() {
   const queryClient = useQueryClient();
   return useMutation({
-    mutationFn: (groupId: string) => leaveGroup(groupId),
-    onSuccess: (_data, groupId) => {
+    mutationFn: ({
+      groupId,
+      newOwnerUserId,
+    }: {
+      groupId: string;
+      newOwnerUserId?: string;
+    }) => leaveGroup(groupId, newOwnerUserId),
+    onError: (_error, { groupId }) => rereadGroup(queryClient, groupId),
+    onSuccess: (_data, { groupId }) => {
       queryClient.cancelQueries({ queryKey: chatGroupsKeys.detail(groupId) });
       queryClient.removeQueries({ queryKey: chatGroupsKeys.detail(groupId) });
-      queryClient.invalidateQueries({ queryKey: chatGroupsKeys.lists() });
+      queryClient.removeQueries({ queryKey: shareThreadKeys.all });
+      const lists = { queryKey: chatGroupsKeys.lists() };
+      queryClient.cancelQueries(lists);
+      queryClient.setQueriesData<ChatGroupIdentity[]>(lists, (groups) =>
+        groups?.filter((group) => group.id !== groupId)
+      );
+      queryClient.invalidateQueries(lists);
     },
   });
 }
@@ -86,7 +142,14 @@ export function useRemoveGroupMember(groupId: string) {
   return useMutation({
     mutationFn: (memberUserId: string) =>
       removeGroupMember(groupId, memberUserId),
+    onError: () =>
+      queryClient.invalidateQueries({ queryKey: chatGroupsKeys.link(groupId) }),
     onSuccess: () => {
+      queryClient.setQueryData<GroupLink>(
+        chatGroupsKeys.link(groupId),
+        (current) => current && { link: null }
+      );
+      queryClient.invalidateQueries({ queryKey: shareThreadKeys.all });
       queryClient.invalidateQueries({
         queryKey: chatGroupsKeys.detail(groupId),
       });

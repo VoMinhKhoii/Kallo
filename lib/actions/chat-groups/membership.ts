@@ -8,16 +8,14 @@ import {
 import { groupAddedKey } from '@/lib/domain/notifications/group-keys';
 import { withNotifications } from '@/lib/domain/notifications/with-notifications';
 import { orderedPair } from '@/lib/domain/social/friendship';
-import {
-  assertGroupCapacity,
-  assertUnlimitedCircleActor,
-} from '@/lib/domain/social/quota/circle-quota';
+import { assertGroupCapacity } from '@/lib/domain/social/quota/circle-quota';
 import type { AppTransaction } from '@/lib/infra/db/client';
 import { db as defaultDb } from '@/lib/infra/db/client';
 import {
   chatGroupMembers,
   chatGroups,
   friendships,
+  inviteLinks,
 } from '@/lib/infra/db/schema';
 
 // Also accepts a transaction so invite acceptance remains atomic.
@@ -142,11 +140,6 @@ export async function requireGroupAccess(
   };
 }
 
-/**
- * Remove only the actor's membership. A named-group owner must first become
- * the final member (or transfer/remove members in a future management flow),
- * preventing a live group from being left without an owner.
- */
 export async function leaveChatGroup(
   actorId: string,
   groupId: string,
@@ -250,9 +243,6 @@ export async function addChatGroupMembers(
     if (toInsert.length === 0) {
       return { added: 0 };
     }
-    // Adding members is premium, and every added member needs room for
-    // another group of their own (their cap → 409 naming them).
-    await assertUnlimitedCircleActor(tx, actorId);
     await assertGroupCapacity(tx, toInsert);
 
     const inserted = await tx
@@ -323,6 +313,7 @@ export async function removeChatGroupMember(
     if (removed.length === 0) {
       throw Errors.notFound('Không tìm thấy thành viên.');
     }
+    await tx.delete(inviteLinks).where(eq(inviteLinks.groupId, parsed.groupId));
     return { removed: true };
   });
 }

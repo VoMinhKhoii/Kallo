@@ -20,6 +20,7 @@ import {
   createChatGroupSchema,
   renameChatGroupSchema,
 } from '@/lib/core/validation/chat';
+import { uuidSchema } from '@/lib/core/validation/primitives';
 
 /** Drop repeated ids, keeping first-seen order. The action dedupes too; doing
  * it at the boundary means the bound applies to distinct people. */
@@ -42,6 +43,8 @@ export const addChatGroupMembersBodySchema = z.object({
 export const renameChatGroupBodySchema = z.object({
   name: renameChatGroupSchema.shape.name,
 });
+
+export const transferGroupBodySchema = z.object({ newOwnerUserId: uuidSchema });
 
 export type CreateChatGroupBody = z.infer<typeof createChatGroupBodySchema>;
 export type AddChatGroupMembersBody = z.infer<

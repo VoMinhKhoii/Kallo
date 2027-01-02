@@ -233,7 +233,7 @@ describe('the published OpenAPI document', () => {
     expect(wrong).toEqual([]);
   });
 
-  it('names the six public operations', () => {
+  it('names the seven public operations', () => {
     const publicIds = everyOperation()
       .filter(({ op }) => !op['x-internal'])
       .map(({ op }) => op.operationId)
@@ -243,6 +243,7 @@ describe('the published OpenAPI document', () => {
       'getAuthClientConfig',
       'getBarcodeProductImage',
       'getHealth',
+      'getInvitation',
       'getInvitePreview',
       'joinWaitlist',
     ]);

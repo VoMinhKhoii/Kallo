@@ -1,10 +1,10 @@
 'use client';
 
 import { HeartFilled } from '@kallo/icons';
-import { Copy, Heart, MessageCircle } from 'lucide-react';
+import { Heart, MessageCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { FeedEntryIdentity } from '@/components/groups/feed/feed-entry-identity';
+import { FeedEntryMenu } from '@/components/groups/feed/feed-entry-menu';
 import { labelFor } from '@/components/groups/invite/profile-identity';
 import {
   compositionFromGrams,
@@ -14,7 +14,6 @@ import { CompositionBar } from '@/components/shared/nutrition/composition-bar';
 import { MacroScale } from '@/components/shared/nutrition/macro-scale';
 import { ProfileAvatar } from '@/components/shared/profile-avatar';
 import { useToggleReaction } from '@/hooks/social/responses/use-toggle-reaction';
-import { useLogSharedMeal } from '@/hooks/social/sharing/use-log-shared-meal';
 import { Link } from '@/i18n/navigation';
 import type { CircleFeedEntry } from '@/lib/actions/groups/types';
 import { capitalizeFirst } from '@/lib/core/text/capitalize';
@@ -30,14 +29,12 @@ function withCount(label: string, count: number): string {
 }
 
 /** The action tier (`size-icon-action`, 18), optically adjusted per glyph —
- * mobile's `KalloIcons._optical`. `message-circle` and `copy` fill ~20 of
- * Lucide's 24 grid while `heart` tapers to a point, so at one number the heart
- * reads a size smaller than the two beside it. A fourth glyph in this row
- * gets an entry here, not its own number at the call site. */
+ * mobile's `KalloIcons._optical`. `message-circle` fills ~20 of Lucide's 24
+ * grid while `heart` tapers to a point, so at one number the heart reads a
+ * size smaller than the glyph beside it. */
 const ACTION_GLYPH = {
   heart: 'size-[20px]',
   reply: 'size-[17px]',
-  copy: 'size-[17px]',
 } as const;
 
 /** One flat Threads-style meal post with portion and share-scoped actions. */
@@ -46,8 +43,6 @@ export function FeedEntry({ entry }: { entry: CircleFeedEntry }) {
   const t = useTranslations('groups.feed');
   const locale = useLocale();
   const toggleReaction = useToggleReaction();
-  const logSharedMeal = useLogSharedMeal();
-  const { requirePremium } = usePremiumGuard();
   const { friend, meal } = entry;
 
   const label = entry.isSelf ? tWall('you') : labelFor(friend);
@@ -78,97 +73,80 @@ export function FeedEntry({ entry }: { entry: CircleFeedEntry }) {
   const replyLabel = withCount(t('reply'), entry.repliesTotal);
 
   return (
-    <div className="flex gap-3">
-      <ProfileAvatar avatarUrl={friend.avatarUrl} label={label} />
-      <div className="min-w-0 flex-1">
-        <FeedEntryIdentity label={label} meal={meal} />
-        <p className="font-medium font-sans-display text-body text-kallo-text leading-[1.45]">
-          {capitalizeFirst(meal.rawInput)}
-        </p>
-        {hasNutrition && (
-          <div className="mt-2.5 flex flex-col gap-1">
-            {composition.totalKcal > 0 && (
-              <CompositionBar
-                segments={composition.segments}
-                variant="compact"
-              />
-            )}
-            {/* Meal-text size, under the bar, leading the legend — the same
+    <FeedEntryMenu entry={entry}>
+      <div className="flex gap-3">
+        <ProfileAvatar avatarUrl={friend.avatarUrl} label={label} />
+        <div className="min-w-0 flex-1">
+          <FeedEntryIdentity label={label} meal={meal} />
+          <p className="font-medium font-sans-display text-body text-kallo-text leading-[1.45]">
+            {capitalizeFirst(meal.rawInput)}
+          </p>
+          {hasNutrition && (
+            <div className="mt-2.5 flex flex-col gap-1">
+              {composition.totalKcal > 0 && (
+                <CompositionBar
+                  segments={composition.segments}
+                  variant="compact"
+                />
+              )}
+              {/* Meal-text size, under the bar, leading the legend — the same
                 anatomy as mobile's MealBlock, where kcal is `dashBody()` at the
                 head of a spaceBetween row. Figure and unit are ONE string
                 (mobile's `fmtKcal`), so the two can never wrap apart.
                 `flex-wrap` is the last resort for a row that still does not
                 fit (a cheat "≈ 1,234 kcal" over 3-digit grams): the last
                 figure drops a line instead of running past the column. */}
-            <MacroScale
-              className="flex-wrap gap-y-1"
-              // Whole grams: a phone's post column is ~278px, and kcal plus
-              // three one-decimal figures broke "716 kcal" onto two lines.
-              grams={wholeGrams(grams)}
-              leading={
-                <span className="whitespace-nowrap font-medium font-sans-display text-body text-kallo-text tabular-nums">
-                  {kcalLabel}
-                </span>
-              }
-            />
-          </div>
-        )}
-        <div className="mt-2.5 flex items-center gap-6 font-sans-display text-sm text-kallo-text-muted tabular-nums leading-normal">
-          <button
-            type="button"
-            aria-label={heartLabel}
-            aria-pressed={entry.reactions.mine}
-            disabled={toggleReaction.isPending}
-            onClick={() => toggleReaction.mutate(meal.shareId)}
-            className={cn(
-              'inline-flex items-center gap-1 transition-colors hover:text-kallo-text disabled:opacity-50',
-              entry.reactions.mine && 'text-kallo-text'
-            )}
-          >
-            <ReactionIcon
+              <MacroScale
+                className="flex-wrap gap-y-1"
+                // Whole grams: a phone's post column is ~278px, and kcal plus
+                // three one-decimal figures broke "716 kcal" onto two lines.
+                grams={wholeGrams(grams)}
+                leading={
+                  <span className="whitespace-nowrap font-medium font-sans-display text-body text-kallo-text tabular-nums">
+                    {kcalLabel}
+                  </span>
+                }
+              />
+            </div>
+          )}
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-6 gap-y-1 font-sans-display text-kallo-text-muted text-sm tabular-nums leading-normal">
+            <button
+              type="button"
+              aria-label={heartLabel}
+              aria-pressed={entry.reactions.mine}
+              disabled={toggleReaction.isPending}
+              onClick={() => toggleReaction.mutate(meal.shareId)}
               className={cn(
-                ACTION_GLYPH.heart,
-                entry.reactions.mine && 'text-kallo-danger'
+                'inline-flex items-center gap-1 transition-colors hover:text-kallo-text disabled:opacity-50',
+                entry.reactions.mine && 'text-kallo-text'
               )}
-            />
-            {/* Zero reads as a scoreboard on a post nobody has answered —
+            >
+              <ReactionIcon
+                className={cn(
+                  ACTION_GLYPH.heart,
+                  entry.reactions.mine && 'text-kallo-danger'
+                )}
+              />
+              {/* Zero reads as a scoreboard on a post nobody has answered —
                 Threads shows the glyph alone until there is a figure. The
                 reply glyph beside it already hid its own 0; the heart was the
                 one holdout. */}
-            {reactionCount > 0 && <span>{reactionCount}</span>}
-          </button>
-          {/* The thread lives on the post's own page, not under the card: a
+              {reactionCount > 0 && <span>{reactionCount}</span>}
+            </button>
+            {/* The thread lives on the post's own page, not under the card: a
               feed row that carries its replies stops being one glanceable post.
               A count on the glyph is what says there is anything to open. */}
-          <Link
-            href={circleThreadHref(meal.shareId)}
-            aria-label={replyLabel}
-            className="inline-flex items-center gap-1 transition-colors hover:text-kallo-text"
-          >
-            <MessageCircle className={ACTION_GLYPH.reply} />
-            {entry.repliesTotal > 0 && <span>{entry.repliesTotal}</span>}
-          </Link>
-          {/* Split half is still deferred — it needs a confirmation step.
-              Hidden for a cheat post: it has no item rows to reproduce, so the
-              server refuses it (log-shared.ts) and the button was a guaranteed
-              error. A cheat meal travels as a directed invite instead, where
-              the recipient can set their own amounts. */}
-          {!(entry.isSelf || meal.entryMode === 'cheat') && (
-            <button
-              type="button"
-              disabled={logSharedMeal.isPending}
-              onClick={() => {
-                if (!requirePremium('copy_split')) return;
-                logSharedMeal.mutate({ shareId: meal.shareId, factor: 1 });
-              }}
-              className="inline-flex items-center gap-1 transition-colors hover:text-kallo-text disabled:opacity-50"
+            <Link
+              href={circleThreadHref(meal.shareId)}
+              aria-label={replyLabel}
+              className="inline-flex items-center gap-1 transition-colors hover:text-kallo-text"
             >
-              <Copy className={ACTION_GLYPH.copy} />
-              <span>{t('logCopy')}</span>
-            </button>
-          )}
+              <MessageCircle className={ACTION_GLYPH.reply} />
+              {entry.repliesTotal > 0 && <span>{entry.repliesTotal}</span>}
+            </Link>
+          </div>
         </div>
       </div>
-    </div>
+    </FeedEntryMenu>
   );
 }

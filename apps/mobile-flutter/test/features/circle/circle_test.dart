@@ -1,7 +1,6 @@
 import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
-import 'package:kallo_mobile/features/circle/logic/circle_deep_links.dart';
 import 'package:kallo_mobile/shared/widgets/avatar/profile_avatar.dart';
 import 'package:kallo_mobile/models/social/circle.dart';
 
@@ -67,66 +66,6 @@ void main() {
       expect(entry.meal.caloriesKcal, 540.0);
       expect(entry.meal.carbohydrateG, isNull);
       expect(entry.meal.fatG, 12.5);
-    });
-  });
-
-  group('InvitePreview.fromJson', () {
-    test('maps status strings to relations and reads signedOut', () {
-      InvitePreview parse(String? status, {bool signedOut = false}) =>
-          InvitePreview.fromJson({
-            'inviter': const {'userId': 'u', 'handle': 'alice'},
-            'status': status,
-            'signedOut': signedOut,
-          });
-
-      expect(parse('self').relation, InviteRelation.self);
-      expect(parse('accepted').relation, InviteRelation.accepted);
-      expect(parse('blocked').relation, InviteRelation.blocked);
-      expect(parse('none').relation, InviteRelation.none);
-      expect(parse(null).relation, InviteRelation.none);
-      expect(parse('none', signedOut: true).signedOut, true);
-    });
-  });
-
-  group('inviteSlugFrom', () {
-    test('extracts the slug from custom-scheme and https invite links', () {
-      expect(inviteSlugFrom(Uri.parse('nham://invite/alice_1')), 'alice_1');
-      expect(
-        inviteSlugFrom(Uri.parse('https://nham.app/en/invite/bob')),
-        'bob',
-      );
-      expect(
-        inviteSlugFrom(Uri.parse('https://nham.app/invite/carol')),
-        'carol',
-      );
-    });
-
-    test('lowercases the slug (handles are stored lowercase)', () {
-      expect(inviteSlugFrom(Uri.parse('nham://invite/Alice_1')), 'alice_1');
-      expect(
-        inviteSlugFrom(Uri.parse('https://nham.app/en/invite/BOB')),
-        'bob',
-      );
-    });
-
-    test('returns null for non-invite links', () {
-      expect(inviteSlugFrom(Uri.parse('nham://auth-callback')), isNull);
-      expect(inviteSlugFrom(Uri.parse('https://nham.app/dashboard')), isNull);
-    });
-
-    test('returns null when the slug is not a handle', () {
-      // https invite links reach the app now, so a crafted one must not route
-      // anywhere but the connect screen: no empty slug, no `..`, no `%2F`.
-      for (final link in [
-        'https://kallo.fit/en/invite/',
-        'nham://invite/',
-        'https://kallo.fit/en/invite/..%2F..%2Fsettings',
-        'https://kallo.fit/en/invite/foo%2Fbar',
-        'https://kallo.fit/en/invite/a%3Fx%3D1',
-        'https://kallo.fit/en/invite/ab',
-      ]) {
-        expect(inviteSlugFrom(Uri.parse(link)), isNull, reason: link);
-      }
     });
   });
 

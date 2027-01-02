@@ -34,7 +34,6 @@ class GroupInfoSheet extends ConsumerStatefulWidget {
   });
   final String groupId;
 
-  /// The long-press menu opens straight on add or rename; back is the info.
   final GroupSheetLevel initial;
 
   /// Prefills the rename field when [initial] is rename.

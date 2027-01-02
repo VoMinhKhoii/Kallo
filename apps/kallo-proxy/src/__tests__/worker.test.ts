@@ -63,6 +63,7 @@ describe('classifySurface', () => {
     ['/api/healthz', 'healthz'],
     ['/api/csp-report', 'csp-report'],
     ['/api/v1/groups/invite/abc123', 'invite'],
+    ['/api/v1/invites/7kq2mxp9wb', 'invite'],
     ['/api/v1/barcode/image/8935001234567', 'barcode-image'],
   ])('%s is the %s surface', (path, name) => {
     expect(at(path)).toBe(name);
@@ -85,6 +86,7 @@ describe('classifySurface', () => {
 
   it('covers the invite lookup, not the signed-in invite accept', () => {
     expect(at('/api/v1/groups/invite/accept', 'POST')).toBeNull();
+    expect(at('/api/v1/invites/7kq2mxp9wb/accept', 'POST')).toBeNull();
     expect(at('/api/v1/groups/invite/abc123', 'GET')).toBe('invite');
   });
 });

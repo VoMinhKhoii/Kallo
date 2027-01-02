@@ -13,7 +13,7 @@ import 'features/circle/data/circle_providers.dart';
 import 'features/circle/screens/circle_screen.dart';
 import 'features/circle/screens/circle_thread_screen.dart';
 import 'features/circle/widgets/thread/thread_capsule_shadow.dart';
-import 'features/circle/screens/connect_screen.dart';
+import 'features/circle/screens/invitation_screen.dart';
 import 'features/dashboard/screens/dashboard_screen.dart';
 import 'features/logging/screens/logging_screen.dart';
 import 'shell/nav/over_shell/log_page.dart';
@@ -158,8 +158,10 @@ final routerProvider = Provider<GoRouter>((ref) {
         path: '/circle/invite/:slug',
         parentNavigatorKey: _rootKey,
         builder:
-            (context, state) =>
-                ConnectScreen(slug: state.pathParameters['slug'] ?? ''),
+            (context, state) => InvitationScreen(
+              key: ValueKey(state.matchedLocation),
+              inviteRef: state.pathParameters['slug'] ?? '',
+            ),
       ),
       // Settings pushes over the shell from the header avatar — it's an
       // account surface, not a primary tab destination. Beside a control

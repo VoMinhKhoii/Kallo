@@ -15,9 +15,6 @@ import 'circle_list.dart';
 import 'display_name_row.dart';
 import 'link/invite_link_section.dart';
 
-/// Opens the invite surface: your shareable link (with an editable end), your
-/// display name, and your circle. No username search, no requests — people
-/// connect by opening your link and tapping Accept.
 Future<void> showAddFriendSheet(BuildContext context) {
   return showNhamSheet<void>(
     context,
@@ -93,7 +90,7 @@ class _ProfileSection extends ConsumerWidget {
             children: [
               DisplayNameRow(profile: profile),
               const _RowSeparator(),
-              InviteLinkSection(profile: profile),
+              const InviteLinkSection(),
             ],
           ),
     );

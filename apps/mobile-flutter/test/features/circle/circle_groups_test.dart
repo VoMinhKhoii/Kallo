@@ -173,43 +173,39 @@ void main() {
     );
     await tester.longPress(find.text('Weekend hikers'));
     await tester.pumpAndSettle();
-    expect(find.text('View group'), findsOneWidget);
+    expect(find.byType(GroupInfoSheet), findsOneWidget);
+    expect(find.byType(KalloMenuSurface), findsNothing);
     expect(find.text('Add members'), findsOneWidget);
     // Rename is the owner's.
     expect(find.text('Rename group'), findsNothing);
 
     await tester.tap(find.text('Add members'));
     await tester.pumpAndSettle();
-    // Straight onto the sheet's second level.
     expect(find.byType(GroupAddPage), findsOneWidget);
   });
 
-  testWidgets('a group menu that loads after you left Circle stays shut', (
+  testWidgets('holding another group opens its sheet without changing feeds', (
     tester,
   ) async {
     final detail = Completer<ChatGroupDetail>();
-    final here = ValueNotifier(true);
-    addTearDown(here.dispose);
-    await pumpCircleScreen(
+    await pump(
       tester,
-      ValueListenableBuilder(
-        valueListenable: here,
-        builder: (_, value, child) => TickerMode(enabled: value, child: child!),
-        child: const Scaffold(body: ViewSwitcher()),
-      ),
-      overrides: [
-        chatGroupsProvider.overrideWith((_) => [group(unread: false)]),
-        circleFeedProvider.overrideWith((_) => Stream.value(const [])),
-        friendsReadMarkerProvider.overrideWith(
-          (_) async => FriendsReadMarker(DateTime.utc(2026)),
-        ),
+      groups: AsyncData([group(unread: false)]),
+      extra: [
         circleFriendsProvider.overrideWith((_) async => const []),
         chatGroupDetailProvider('g1').overrideWith((_) => detail.future),
       ],
     );
+    final scope = ProviderScope.containerOf(
+      tester.element(find.byType(ViewSwitcher)),
+    );
     await tester.longPress(find.text('Weekend hikers'));
-    here.value = false;
     await tester.pump();
+    await tester.pump(const Duration(milliseconds: 600));
+    expect(find.byType(GroupInfoSheet), findsOneWidget);
+    expect(scope.read(circleSelectedViewProvider), isNull);
+    Navigator.pop(tester.element(find.byType(GroupInfoSheet)));
+    await tester.pumpAndSettle();
     detail.complete(
       const ChatGroupDetail(
         id: 'g1',
@@ -220,16 +216,21 @@ void main() {
       ),
     );
     await tester.pumpAndSettle();
+    expect(find.byType(GroupInfoSheet), findsNothing);
     expect(find.byType(KalloMenuSurface), findsNothing);
-
-    here.value = true;
-    await tester.pump();
-    await tester.longPress(find.text('Weekend hikers'));
+    expect(scope.read(circleSelectedViewProvider), isNull);
+    await tester.tap(find.text('Weekend hikers'));
     await tester.pumpAndSettle();
-    expect(find.text('View group'), findsOneWidget);
+    expect(scope.read(circleSelectedViewProvider), 'g1');
+    expect(find.byType(GroupInfoSheet), findsNothing);
+    await tester.tap(find.text('Weekend hikers'));
+    await tester.pumpAndSettle();
+    expect(find.byType(GroupInfoSheet), findsOneWidget);
   });
 
-  testWidgets("the owner's long-press menu also offers rename", (tester) async {
+  testWidgets("holding a group as its owner opens the sheet with rename", (
+    tester,
+  ) async {
     await pump(
       tester,
       groups: AsyncData([group(unread: false)]),
@@ -237,6 +238,7 @@ void main() {
     );
     await tester.longPress(find.text('Weekend hikers'));
     await tester.pumpAndSettle();
+    expect(find.byType(GroupInfoSheet), findsOneWidget);
     expect(find.text('Rename group'), findsOneWidget);
   });
 
@@ -289,32 +291,35 @@ void main() {
     );
   });
 
-  testWidgets('a held tab stays pressed once the long press takes over', (
-    tester,
-  ) async {
-    await pump(
-      tester,
-      groups: AsyncData([group(unread: false)]),
-      extra: openGroup(role: 'member'),
-    );
-    final gesture = await tester.startGesture(
-      tester.getCenter(find.text('Weekend hikers')),
-    );
-    await tester.pump(kLongPressTimeout + const Duration(milliseconds: 100));
-    // The long press has won the arena and cancelled the tap; the finger is
-    // still down, so the tab must still read as pressed.
-    final scale = tester.widget<AnimatedScale>(
-      find
-          .descendant(
-            of: find.byType(CircleTab),
-            matching: find.byType(AnimatedScale),
-          )
-          .at(1),
-    );
-    expect(scale.scale, lessThan(1));
-    await gesture.up();
-    await tester.pumpAndSettle();
-  });
+  testWidgets(
+    'a held tab gives way to the sheet as soon as the hold is recognized',
+    (tester) async {
+      await pump(
+        tester,
+        groups: AsyncData([group(unread: false)]),
+        extra: openGroup(role: 'member'),
+      );
+      final gesture = await tester.startGesture(
+        tester.getCenter(find.text('Weekend hikers')),
+      );
+      await tester.pump(kLongPressTimeout ~/ 2);
+      final scale = tester.widget<AnimatedScale>(
+        find
+            .descendant(
+              of: find.byType(CircleTab),
+              matching: find.byType(AnimatedScale),
+            )
+            .at(1),
+      );
+      expect(scale.scale, lessThan(1));
+      expect(find.byType(GroupInfoSheet), findsNothing);
+      await tester.pump(kLongPressTimeout);
+      expect(find.byType(GroupInfoSheet), findsOneWidget);
+      await gesture.up();
+      await tester.pumpAndSettle();
+      expect(find.byType(GroupInfoSheet), findsOneWidget);
+    },
+  );
 
   testWidgets('a tab can be selected from VoiceOver', (tester) async {
     final semantics = tester.ensureSemantics();

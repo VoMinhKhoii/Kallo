@@ -5,13 +5,14 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../../../shared/data/surface_cast.dart';
 import '../../../../shared/widgets/feedback/kallo_refresh.dart';
 import '../../../../shared/widgets/feedback/kallo_surface_state.dart';
-import '../../../../shared/widgets/feedback/sliver_centered_state.dart';
 import '../../../../shared/widgets/surface/kallo_primitives.dart';
 import '../../../../shared/widgets/panes/pane_insets.dart';
 import '../../../../theme/kallo_theme.dart';
+import '../../../../shell/nav/nav_actions.dart';
 import '../../data/feed_providers.dart';
 import '../../data/feed_time.dart';
 import '../../data/local_blocks.dart';
+import '../../data/page_reads/circle_page_reads.dart';
 import '../states/circle_error.dart';
 import '../states/circle_skeleton.dart';
 import '../states/group_gone.dart';
@@ -28,11 +29,7 @@ class ThreadFeed extends ConsumerWidget {
     this.scope,
     this.onLeaveGone,
     this.isRetrying = false,
-    this.emptyTitleKey = 'groups.page.friendsEmptyTitle',
-    this.emptyDescriptionKey = 'groups.page.friendsNoMealToday',
-    this.emptyNamedArgs = const {},
-    this.emptyPose = SurfaceKind.empty,
-    this.showAddFriend = true,
+    this.emptyGroupTitle,
     super.key,
   });
 
@@ -51,15 +48,7 @@ class ThreadFeed extends ConsumerWidget {
   final VoidCallback onAddFriend;
   final String? scope;
   final VoidCallback? onLeaveGone;
-  final String emptyTitleKey;
-  final String? emptyDescriptionKey;
-  final Map<String, String> emptyNamedArgs;
-
-  /// Which capybara stands on the empty wall: the friends scope gets the
-  /// telescope (looking for someone), a group the box (nobody home yet).
-  final SurfaceKind emptyPose;
-
-  final bool showAddFriend;
+  final String? emptyGroupTitle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -90,9 +79,7 @@ class ThreadFeed extends ConsumerWidget {
                 isRetrying: isRetrying || feed.isLoading,
               ),
             ),
-        data:
-            (state) =>
-                _dataList(context, state, ref.watch(localBlocksProvider)),
+        data: (state) => _dataList(context, state, ref),
       ),
     );
   }
@@ -130,24 +117,27 @@ class ThreadFeed extends ConsumerWidget {
             ],
       );
 
-  /// The same scroll view holding a SURFACE STATE — empty, failed — instead of
-  /// feed content: the header stays at the top, and [state] takes the whole
-  /// page under it and sits at the middle of that, because a state pinned to
-  /// the header's underside with the page blank beneath reads as content still
-  /// loading.
-  ///
-  /// The header sliver therefore pays NO bottom inset; the inset is paid inside
-  /// the fill sliver instead, since a trailing spacer below a sliver that
-  /// already fills the viewport lands below the fold and pushes nothing.
   Widget _stateScroll(BuildContext context, Widget state) =>
       KalloRefreshableScroll(
         onRefresh: onRefresh,
         slivers:
             (bottomInset) => [
               _headerSliver,
-              SliverCenteredState(
-                padding: _pad(context, KalloSpacing.sp3, bottomInset),
-                child: state,
+              SliverLayoutBuilder(
+                builder:
+                    (context, bounds) => SliverToBoxAdapter(
+                      child: ConstrainedBox(
+                        constraints: BoxConstraints(
+                          minHeight: (bounds.viewportMainAxisExtent -
+                                  bounds.precedingScrollExtent)
+                              .clamp(0.0, double.infinity),
+                        ),
+                        child: Padding(
+                          padding: _pad(context, KalloSpacing.sp3, bottomInset),
+                          child: Center(child: state),
+                        ),
+                      ),
+                    ),
               ),
             ],
       );
@@ -155,8 +145,9 @@ class ThreadFeed extends ConsumerWidget {
   Widget _dataList(
     BuildContext context,
     SharedMealFeedState state,
-    LocalBlocks blocks,
+    WidgetRef ref,
   ) {
+    final blocks = ref.watch(localBlocksProvider);
     // Posts by someone the viewer has just blocked leave at once, not when
     // the refetch the block started lands (`local_blocks.dart`).
     final entries = [
@@ -165,7 +156,7 @@ class ThreadFeed extends ConsumerWidget {
           withoutBlockedReplies(blocks, entry),
     ];
     if (entries.isEmpty) {
-      return _stateScroll(context, _empty());
+      return _stateScroll(context, _empty(context, ref));
     }
     final children = <Widget>[];
     for (final day in groupEntriesByDay(entries)) {
@@ -182,18 +173,27 @@ class ThreadFeed extends ConsumerWidget {
     return _contentScroll(context, children);
   }
 
-  Widget _empty() => KalloSurfaceState(
-    area: SurfaceArea.circle,
-    kind: emptyPose,
-    title: tr(emptyTitleKey, namedArgs: emptyNamedArgs),
-    subtitle: emptyDescriptionKey?.tr(namedArgs: emptyNamedArgs),
-    action:
-        showAddFriend
-            ? KalloButton(
-              title: tr('groups.page.addFriend'),
-              variant: KalloButtonVariant.cta,
-              onPressed: onAddFriend,
-            )
-            : null,
-  );
+  Widget _empty(BuildContext context, WidgetRef ref) {
+    final emptyAction =
+        scope == null ? ref.watch(emptyFriendsActionProvider) : null;
+    final connected = emptyAction == FriendFeedAction.openLogging;
+    final description =
+        connected ? 'groups.page.firstShare' : 'groups.page.friendsNoMealToday';
+    final action =
+        connected ? 'groups.page.openLogging' : 'groups.page.addFriend';
+    return KalloSurfaceState(
+      area: SurfaceArea.circle,
+      kind: scope == null ? SurfaceKind.empty : SurfaceKind.emptyAlt,
+      title: emptyGroupTitle ?? tr('groups.page.friendsEmptyTitle'),
+      subtitle: scope == null ? tr(description) : null,
+      action:
+          emptyAction == null
+              ? null
+              : KalloButton(
+                title: tr(action),
+                variant: KalloButtonVariant.cta,
+                onPressed: connected ? () => goToLogging(context) : onAddFriend,
+              ),
+    );
+  }
 }

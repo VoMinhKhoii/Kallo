@@ -12,7 +12,7 @@ import 'package:kallo_mobile/features/auth/screens/sign_in_screen.dart';
 import 'package:kallo_mobile/features/auth/screens/sign_up_screen.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/feed_entry.dart';
 import 'package:kallo_mobile/features/circle/widgets/invite/circle_add_menu.dart';
-import 'package:kallo_mobile/features/circle/screens/connect_screen.dart';
+import 'package:kallo_mobile/features/circle/screens/invitation_screen.dart';
 import 'package:kallo_mobile/features/auth/widgets/auth_submit_button.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_screen.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_thread_screen.dart';
@@ -418,7 +418,7 @@ final _surfaces = <Surface>[
   const Surface(
     'invite',
     '/circle/invite/pose-invite',
-    ConnectScreen,
+    InvitationScreen,
     scroll: false,
   ),
 ];

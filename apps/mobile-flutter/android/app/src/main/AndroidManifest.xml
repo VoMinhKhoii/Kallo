@@ -64,6 +64,7 @@
                 <data android:pathPrefix="/en/invite/"/>
                 <data android:pathPrefix="/vi/invite/"/>
                 <data android:pathPrefix="/invite/"/>
+                <data android:pathPrefix="/i/"/>
                 <data android:path="/en/logging"/>
                 <data android:path="/vi/logging"/>
                 <data android:path="/en/dashboard"/>

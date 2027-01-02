@@ -2,18 +2,14 @@
 // every query must carry an explicit actor predicate (see ./types.ts).
 
 import { eq } from 'drizzle-orm';
+import { inviteCodeSchema } from '@/lib/api/contracts/social/invites';
 import { Errors } from '@/lib/core/errors/catalog';
 import {
   handleSchema,
   renameProfileSchema,
   upsertPublicProfileSchema,
 } from '@/lib/core/validation/social';
-import { handleFromName } from '@/lib/domain/social/identity/handle-from-name';
-import {
-  HANDLE_MAX_LENGTH,
-  isValidHandle,
-  validateHandle,
-} from '@/lib/domain/social/identity/handles';
+import { validateHandle } from '@/lib/domain/social/identity/handles';
 import { generateInviteSlug } from '@/lib/domain/social/identity/invite-slug';
 import {
   publicProfileColumns,
@@ -59,6 +55,8 @@ export async function upsertPublicProfile(
   if (existing[0] && existing[0].userId !== actorId) {
     throw Errors.conflict('Handle này đã được sử dụng.');
   }
+  if (!existing[0] && inviteCodeSchema.safeParse(handle).success)
+    throw Errors.validationFailed('Handle này đã được giữ chỗ.');
 
   // Seed the warm-palette avatar/swatch from the handle when the caller does
   // not supply one, so every claimed profile renders a stable, distinct color.
@@ -219,75 +217,19 @@ export async function getProfileBySlug(
   return rows[0] ? toPublicIdentity(rows[0]) : null;
 }
 
-// ---------------------------------------------------------------------------
-// renameMyProfile — set the display name and re-derive the handle from it
-// ---------------------------------------------------------------------------
-// The invite handle follows the display name by default ("what should we call
-// you" is the one identity input), so a rename updates both in a single
-// UPDATE. Outstanding invite links stop working — same accepted consequence
-// as editing the slug directly via upsertPublicProfile — but the old handle
-// stays reserved for this user, so those links never reach anyone else. A
-// derived base someone else gave up is refused like a taken one (23505) and
-// gets a suffix below.
-
 export async function renameMyProfile(
   actorId: string,
-  displayName: string,
+  displayName: string | null,
   db: Db = defaultDb
 ): Promise<PublicProfile> {
   const name = renameProfileSchema.parse({ displayName }).displayName;
-  // The handle is derived from this name, so one check covers both.
   assertAcceptableText(name);
-
-  // Ensure the profile row exists (rename may be the first profile touch).
-  const current = await getOrCreateMyProfile(actorId, null, db);
-
-  const base = handleFromName(name) ?? generateInviteSlug();
-
-  // A name whose slug already matches the current handle (exactly, or up to a
-  // digit suffix from an earlier collision) keeps the handle — don't churn the
-  // invite link for a no-op rename.
-  const keepsHandle =
-    current.handle === base ||
-    (current.handle.startsWith(base) &&
-      /^\d+$/.test(current.handle.slice(base.length)));
-  if (keepsHandle) {
-    const [row] = await db
-      .update(publicProfiles)
-      .set({ displayName: name, updatedAt: new Date() })
-      .where(eq(publicProfiles.userId, actorId))
-      .returning();
-    // Empty when the row was deleted concurrently (e.g. account deletion race)
-    // after getOrCreateMyProfile — surface a clean error, not a TypeError.
-    if (!row) throw Errors.internal(null, 'Profile disappeared mid-rename.');
-    return toPublicIdentity(row);
-  }
-
-  // First attempt uses the bare base (unless reserved); collisions and the
-  // blocklist get a 2–4 digit suffix, mirroring getOrCreateMyProfile's retry.
-  for (let attempt = 0; attempt < 6; attempt++) {
-    const handle =
-      attempt === 0 && isValidHandle(base) ? base : suffixedHandle(base);
-    try {
-      const [row] = await db
-        .update(publicProfiles)
-        .set({ displayName: name, handle, updatedAt: new Date() })
-        .where(eq(publicProfiles.userId, actorId))
-        .returning();
-      if (!row) throw Errors.internal(null, 'Profile disappeared mid-rename.');
-      return toPublicIdentity(row);
-    } catch (error) {
-      if (isUniqueViolation(error)) {
-        continue; // handle collision — retry with a fresh suffix
-      }
-      throw error;
-    }
-  }
-  throw Errors.conflict('Không thể đổi tên');
-}
-
-/** Base + 2–4 random digits, always within the 20-char handle bound. */
-function suffixedHandle(base: string): string {
-  const digits = String(Math.floor(Math.random() * 10000)).padStart(2, '0');
-  return `${base}${digits}`.slice(0, HANDLE_MAX_LENGTH);
+  await getOrCreateMyProfile(actorId, null, db);
+  const [row] = await db
+    .update(publicProfiles)
+    .set({ displayName: name, updatedAt: new Date() })
+    .where(eq(publicProfiles.userId, actorId))
+    .returning();
+  if (!row) throw Errors.internal(null, 'Profile disappeared mid-rename.');
+  return toPublicIdentity(row);
 }

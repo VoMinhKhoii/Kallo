@@ -25,10 +25,12 @@ import '../../dashboard/data/dashboard_providers.dart'
 import '../../logging/data/days/day_list_provider.dart';
 import '../../logging/data/logging_providers.dart' show loggingDayProvider;
 import '../../../models/http/api_error.dart';
+import 'chat_group_providers.dart' show chatGroupDetailProvider;
 import 'feed_providers.dart'
     show friendsReadMarkerProvider, sharedMealFeedProvider;
 import 'foreground_poll/foreground_poll.dart';
 import 'local_blocks.dart';
+import 'share_entry_provider.dart' show sharedMealEntryProvider;
 
 /// How often the ambient wall re-polls for new shared meals (web parity).
 const Duration kCirclePollInterval = Duration(seconds: 30);
@@ -84,6 +86,7 @@ final circleFeedProvider = StreamProvider.autoDispose<List<CircleFeedEntry>>((
 final circleFriendsProvider = FutureProvider.autoDispose<List<CircleMember>>((
   ref,
 ) async {
+  ref.watch(signedInUserIdProvider);
   final api = ref.watch(apiClientProvider);
   final since = ref.read(localBlocksProvider.notifier).generation;
   final friends = await runWithRetry(() async {
@@ -121,77 +124,30 @@ final myCircleProfileProvider = FutureProvider<CircleProfile>((ref) async {
   });
 });
 
-/// Read-only preview of an invite link, keyed by the inviter's slug. Resolves
-/// the inviter's identity + the viewer's relationship WITHOUT connecting — the
-/// recipient still taps Accept. Backed by `GET /api/v1/groups/invite/<slug>`.
-final invitePreviewProvider = FutureProvider.autoDispose.family<
-  InvitePreview,
-  String
->((ref, slug) async {
-  final api = ref.watch(apiClientProvider);
-  // A bad slug is a 404 (non-retryable ApiError) — surfaces as the invalid state.
-  final json = await api.get<Map<String, dynamic>>(
-    '/api/v1/groups/invite/${Uri.encodeComponent(slug)}',
-  );
-  return InvitePreview.fromJson(json);
-});
-
 // ---------------------------------------------------------------------------
 // Mutations
 // ---------------------------------------------------------------------------
 
-/// Sentinel default for [saveCircleProfile]'s `displayName` — "don't touch it".
-const Object _keepDisplayName = Object();
-
-/// Save the viewer's editable link end (slug) and/or display name
-/// (`POST /api/v1/groups/profile`). `displayName` is tri-state, matching the
-/// server contract: leave it at the default to KEEP the stored name (slug-only
-/// saves must not wipe it), pass `null` to CLEAR it, or a string to set it.
-/// Invalidates the profile, friends, and feed (labels change) so every surface
-/// reflects the new name. Returns the updated profile. Throws [ApiError]
-/// (CONFLICT when the handle is taken).
-Future<CircleProfile> saveCircleProfile(
-  WidgetRef ref, {
-  required String handle,
-  Object? displayName = _keepDisplayName,
-}) async {
-  final api = ref.read(apiClientProvider);
-  final body = <String, dynamic>{'handle': handle};
-  if (!identical(displayName, _keepDisplayName)) {
-    body['displayName'] = displayName as String?;
-  }
-  final json = await api.post<Map<String, dynamic>>(
-    '/api/v1/groups/profile',
-    body,
-  );
-  final profile = CircleProfile.fromJson(
-    json['profile'] as Map<String, dynamic>,
-  );
-  ref.invalidate(myCircleProfileProvider);
-  ref.invalidate(circleFriendsProvider);
-  ref.invalidate(circleFeedProvider);
-  return profile;
-}
-
-/// Rename the viewer ("what should we call you") via
-/// `POST /api/v1/groups/profile/name`. The invite handle is re-derived from
-/// the name server-side, so outstanding invite links change. Invalidates the
-/// same surfaces as [saveCircleProfile]. Returns the updated profile.
 Future<CircleProfile> renameCircleProfile(
-  WidgetRef ref,
-  String displayName,
+  ProviderContainer container,
+  String? displayName,
+) => _writeIdentity(container, '/api/v1/groups/profile/name', {
+  'displayName': displayName,
+});
+
+Future<CircleProfile> _writeIdentity(
+  ProviderContainer container,
+  String path,
+  Map<String, dynamic> body,
 ) async {
-  final api = ref.read(apiClientProvider);
-  final json = await api.post<Map<String, dynamic>>(
-    '/api/v1/groups/profile/name',
-    {'displayName': displayName},
-  );
+  final api = container.read(apiClientProvider);
+  final json = await api.post<Map<String, dynamic>>(path, body);
   final profile = CircleProfile.fromJson(
     json['profile'] as Map<String, dynamic>,
   );
-  ref.invalidate(myCircleProfileProvider);
-  ref.invalidate(circleFriendsProvider);
-  ref.invalidate(circleFeedProvider);
+  container.invalidate(myCircleProfileProvider);
+  container.invalidate(circleFriendsProvider);
+  container.invalidate(circleFeedProvider);
   return profile;
 }
 
@@ -232,28 +188,6 @@ Future<CircleProfile> removeCircleAvatar(WidgetRef ref) async {
   return profile;
 }
 
-/// Accept an invite link (`POST /api/v1/groups/invite/accept`). Creates the
-/// bilateral friendship, then invalidates friends + feed so every surface
-/// reflects the new connection. Deliberately does NOT invalidate this slug's
-/// [invitePreviewProvider]: the connect panel resolves the acceptance in place
-/// (disc slides in, title crossfades), and a refetch flipping the relation to
-/// `accepted` would swap the panel for the static "already connected" shell
-/// mid-animation. The preview is autoDispose, so the next fresh mount of the
-/// connect screen refetches the true state anyway. Returns the inviter.
-Future<CircleProfile> acceptCircleInvite(WidgetRef ref, String slug) async {
-  final api = ref.read(apiClientProvider);
-  final json = await api.post<Map<String, dynamic>>(
-    '/api/v1/groups/invite/accept',
-    {'slug': slug},
-  );
-  final inviter = CircleProfile.fromJson(
-    json['inviter'] as Map<String, dynamic>,
-  );
-  ref.invalidate(circleFriendsProvider);
-  ref.invalidate(circleFeedProvider);
-  return inviter;
-}
-
 /// Remove a connection (`DELETE /api/v1/groups/friends/remove`). The removed
 /// person can no longer connect through the viewer's link; the pair reconnects
 /// only when the viewer accepts theirs. Throws [ApiError] on failure.
@@ -272,6 +206,8 @@ Future<void> removeCircleFriend(WidgetRef ref, String targetUserId) async {
   // Its latestSharedAt may be the removed friend's share.
   ref.invalidate(friendsReadMarkerProvider);
   ref.invalidate(sharedMealFeedProvider);
+  ref.invalidate(sharedMealEntryProvider);
+  ref.invalidate(chatGroupDetailProvider);
 }
 
 // ---------------------------------------------------------------------------
@@ -372,12 +308,15 @@ Future<ShareResult> setMealShareVisibility(
   required String mealId,
   required String visibility, // 'circle' | 'private'
 }) async {
-  final api = ref.read(apiClientProvider);
+  final container = ProviderScope.containerOf(ref.context, listen: false);
+  final api = container.read(apiClientProvider);
   final json = await api.post<Map<String, dynamic>>('/api/v1/groups/shares', {
     'mealId': mealId,
     'visibility': visibility,
   });
-  ref.invalidate(circleFeedProvider);
+  container.invalidate(circleFeedProvider);
+  container.invalidate(sharedMealFeedProvider);
+  container.invalidate(sharedMealEntryProvider);
   return (
     visibility: json['visibility'] as String? ?? visibility,
     shareId: json['shareId'] as String?,

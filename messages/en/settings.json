@@ -166,7 +166,6 @@
     "nameSave": "Save name",
     "nameSaved": "Name updated",
     "nameError": "Couldn’t save your name. Try again.",
-    "linkWarning": "Changing your name updates your invite link — old links stop working.",
     "inviteLabel": "Invite link",
     "linkCopy": "Copy invite link",
     "linkCopied": "Link copied",

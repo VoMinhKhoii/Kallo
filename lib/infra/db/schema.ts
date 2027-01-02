@@ -1876,6 +1876,34 @@ export const chatGroupMembers = pgTable(
   ]
 );
 
+export const inviteLinks = pgTable(
+  'invite_links',
+  {
+    code: text('code').primaryKey(),
+    ownerId: uuid('owner_id')
+      .notNull()
+      .references(() => authUsers.id, { onDelete: 'cascade' }),
+    groupId: uuid('group_id').unique(),
+    expiresAt: timestamp('expires_at', { withTimezone: true })
+      .notNull()
+      .default(sql`clock_timestamp() + interval '7 days'`),
+  },
+  (table) => [
+    unique('invite_links_owner_group_uniq')
+      .on(table.ownerId, table.groupId)
+      .nullsNotDistinct(),
+    foreignKey({
+      columns: [table.groupId, table.ownerId],
+      foreignColumns: [chatGroupMembers.groupId, chatGroupMembers.userId],
+      name: 'invite_links_group_owner_fk',
+    }).onDelete('cascade'),
+    check(
+      'invite_links_code_check',
+      sql`${table.code} ~ '^[2-9bcdfghjkmnpqrstvwxyz]{10}$'`
+    ),
+  ]
+);
+
 // ---------------------------------------------------------------------------
 // Chat Groups — Messages
 // ---------------------------------------------------------------------------
@@ -2710,7 +2738,7 @@ export const notifications = pgTable(
     index('notifications_recipient_idx').on(table.recipientId),
     check(
       'notifications_type_check',
-      sql`${table.type} IN ('friend.joined', 'group.added', 'share.invite', 'share.invite_accepted', 'share.reaction', 'share.reply', 'share.logged', 'chat.message', 'coach.nudge', 'streak.milestone', 'recap.ready')`
+      sql`${table.type} IN ('friend.joined', 'group.added', 'group.joined', 'share.invite', 'share.invite_accepted', 'share.reaction', 'share.reply', 'share.logged', 'chat.message', 'coach.nudge', 'streak.milestone', 'recap.ready')`
     ),
   ]
 );

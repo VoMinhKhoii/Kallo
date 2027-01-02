@@ -2,7 +2,6 @@ import 'package:easy_localization/easy_localization.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
-import '../../../shared/data/surface_cast.dart';
 import '../../../shared/widgets/surface/kallo_screen.dart';
 import '../../../shared/widgets/surface/scroll_separator.dart';
 import '../../../shared/widgets/panes/list_pane.dart';
@@ -119,20 +118,15 @@ class CircleScreen extends ConsumerWidget {
             onRetry: () => retryFailedCircleReads(ref, selected),
             isRetrying: retrying,
             onAddFriend: () => showAddFriendSheet(context),
-            emptyTitleKey:
+            emptyGroupTitle:
                 selected == null
-                    ? 'groups.page.friendsEmptyTitle'
+                    ? null
                     : name == null
-                    ? 'groups.page.groupNoActivityUnnamed'
-                    : 'groups.page.groupNoActivity',
-            emptyDescriptionKey:
-                selected == null ? 'groups.page.friendsNoMealToday' : null,
-            emptyNamedArgs: {if (name != null) 'name': name},
-            // A group with no posts is a box nobody has climbed out of yet; the
-            // friends wall is the capybara still looking for someone.
-            emptyPose:
-                selected == null ? SurfaceKind.empty : SurfaceKind.emptyAlt,
-            showAddFriend: selected == null,
+                    ? tr('groups.page.groupNoActivityUnnamed')
+                    : tr(
+                      'groups.page.groupNoActivity',
+                      namedArgs: {'name': name},
+                    ),
           ),
         ),
       ),
@@ -145,6 +139,7 @@ class CircleScreen extends ConsumerWidget {
   }
 
   Future<void> _refresh(WidgetRef ref, String? selected) async {
+    if (selected == null) ref.invalidate(circleFriendsProvider);
     ref.invalidate(mealShareInvitesProvider);
     ref.invalidate(circleFeedProvider);
     if (selected != null) {

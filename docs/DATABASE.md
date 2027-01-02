@@ -129,14 +129,38 @@ EXECUTE grants; do not add permission-denied function paths (see
 `docs/RATE_LIMITING.md`, "Do not execute a denied function AS anon"). No tables,
 columns, indexes or stored rows are added.
 
+### Invite links
+
+`invite_links` holds both kinds of invitation: a person's friend link
+(`group_id` is null) and a group's link. Each owner has at most one of each
+per group, and a group has at most one. The ten-character `code` is the
+primary key and the secret, so neither client role can read the table and the
+account export leaves it out. `expires_at` defaults to seven days after the
+insert. Issuing a link returns the live one or replaces the expired one.
+
+The composite foreign key to `chat_group_members` deletes a group's link when
+its owner leaves, hands the group over or deletes it. Removing a member
+deletes the link in the same transaction, because anyone holding it can join
+without approval.
+
+`acceptInvitation` connects two friends or adds a group member. For a group it
+locks the pair, then the group, and resolves the code again before inserting,
+so a link disabled meanwhile cannot be used. `joined_at` is the time of the
+tap, which keeps meals shared earlier hidden. Joining creates no friendship.
+An expired code that has not been replaced still answers people who already
+joined or connected through it, and nobody else. See
+[ADR 0050](adr/0050-one-short-link-for-every-invitation.md).
+
 ### Invite consent: removals and released handles
 
-An invite link is the inviter's `public_profiles.handle`, and accepting it is the
-inviter's standing consent to connect. Two tables keep that consent honest:
+Accepting a friend link, or an older link that carries the inviter's
+`public_profiles.handle`, needs no further approval: sharing it is the inviter's consent. Two tables keep that consent honest:
 
 - `friend_removals` — `removeFriend` deletes the edge and inserts (remover →
   removed) in one transaction under the pair lock (`lockPairSql`). Under the
-  same lock, `acceptInvite` refuses the removed person with the invalid-link
+  same lock, `respondToFriendRequest` refuses to send or accept a request
+  while either direction has a removal. Only the viewer's own removal is
+  included in group details. `acceptInvite` refuses the removed person with the invalid-link
   404, and the invite preview answers it the same way (`getFriendshipStatus`
   returns `'blocked'`). The row is deleted only when the remover accepts the
   removed person's link. Exported under `social.friendRemovals` (the user's own
@@ -144,8 +168,9 @@ inviter's standing consent to connect. Two tables keep that consent honest:
 - `released_handles` — the `public_profiles_reserve_handle` trigger records
   every handle a profile gives up and refuses it to anyone else, raising a
   unique violation on `public_profiles_handle_uniq` so the app answers it like
-  a taken handle: `upsertPublicProfile` returns its 409, `renameMyProfile` and
-  `getOrCreateMyProfile` retry with another handle. Each claimed and released
+  a taken handle. `upsertPublicProfile` returns its 409 and
+  `getOrCreateMyProfile` retries with another handle. `renameMyProfile` changes
+  only the display name, keeping older invite links valid. Each claimed and released
   handle is locked (transaction-scoped advisory lock, sorted) before the check,
   so a claim racing a release waits and then sees the reservation. An upsert
   for an account that already has a profile skips the INSERT-time check and is

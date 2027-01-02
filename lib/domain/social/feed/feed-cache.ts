@@ -8,7 +8,7 @@
 // transform, and "find one entry across every feed" so a share's own page can
 // open on what the feed behind it already holds.
 
-import type { QueryClient } from '@tanstack/react-query';
+import type { Query, QueryClient } from '@tanstack/react-query';
 import type { SharedMealEntry } from '@/lib/domain/social/feed/meal-feed';
 import {
   chatGroupsKeys,
@@ -16,6 +16,13 @@ import {
   friendsThreadFeedKeys,
   shareThreadKeys,
 } from '@/lib/domain/social/query-keys';
+
+export function feedsWith(shareId: string) {
+  return {
+    predicate: (query: Query) =>
+      isFeedQuery(query.queryKey) && !!entryForShare(query.state.data, shareId),
+  };
+}
 
 /** Invalidate every mounted Circle feed. A saved meal is shared to the circle
  * by default, so logging must refresh the feeds or the new meal only appears
@@ -119,4 +126,21 @@ export function findEntryInFeeds(
     if (entry) return { entry, dataUpdatedAt: query.state.dataUpdatedAt };
   }
   return undefined;
+}
+
+export function removeFeedEntry(data: unknown, shareId: string): unknown {
+  if (Array.isArray(data))
+    return data.filter((entry) => !isEntryFor(entry, shareId));
+  if (!data || typeof data !== 'object') return data;
+  if ('entry' in data && isEntryFor(data.entry, shareId)) return null;
+  if ('pages' in data && Array.isArray(data.pages)) {
+    return {
+      ...data,
+      pages: data.pages.map((page) => removeFeedEntry(page, shareId)),
+    };
+  }
+  if ('entries' in data && Array.isArray(data.entries)) {
+    return { ...data, entries: removeFeedEntry(data.entries, shareId) };
+  }
+  return data;
 }

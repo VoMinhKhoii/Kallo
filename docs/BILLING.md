@@ -245,10 +245,13 @@ entitled" from "nothing is being enforced yet" without guessing from env.
 | `relog` | Duplicate / log-again, and relog from the slash picker | `duplicateMealAction`, `stageRelogAnalysisAction`, `relogMealItemsAction` (reading the relog candidates stays open; a scan-only submit through `stageRelogAnalysisAction` is NOT gated — barcode carries no key) |
 | `cheat_meal` | Cheat repeat and cheat confirm | `stageCheatRepeatAction`; `assertCheatConfirmAllowed` in `lib/actions/meals/cheat/confirm.ts`, called from `confirmPendingMealAction` for web and through `confirmAndSaveMealAction` for the API (reading cheat occasions stays open) |
 | `copy_split` | Sending a copy/split offer, and "log this too" from the wall | `shareMealWithFriendsAction`, `logSharedMealAction` |
-| `unlimited_circle` | Creating a group, posting group messages, adding members — plus the free-tier circle caps | `createChatGroup`, `sendChatGroupMessage`, `addChatGroupMembers`, `acceptInvite`; quota helpers in `lib/domain/social/quota/circle-quota.ts` |
+| `unlimited_circle` | Creating a group, sending group messages and exceeding the free-tier circle caps | `createChatGroup`, `sendChatGroupMessage`, `addChatGroupMembers`, `acceptInvite`; quota helpers in `lib/domain/social/quota/circle-quota.ts` |
 
 Notes the table cannot hold:
 
+- **Direct friend requests.** `respondToFriendRequest` applies
+  `assertFriendCapacity` to both people at acceptance, just like `acceptInvite`.
+  Pending requests do not count against either friend's allowance.
 - **Persisted meals are scoped only on return.** `loadMealsByDate`,
   `loadLoggingDay`, `saveManualMealAction`, `confirmPendingMealAction`,
   `updateMealAction`, `duplicateMealAction`, `relogMealItemsAction`,
@@ -268,6 +271,10 @@ Notes the table cannot hold:
   If the parallel entitlement lookup fails, the response degrades to locked:
   the read or the committed write still returns, with micronutrients hidden,
   and the failure is logged.
+- **Group links.** `manageGroupLink` checks `unlimited_circle` on the owner
+  when they create a link. A downgraded owner can still disable one, and a
+  live link keeps working until it expires. `acceptInvitation` checks the
+  joining person's own group or friend allowance.
 - **"Visual edit" has no key.** The pre-confirm portion ruler is only reachable
   from the AI-analysis and relog flows, both gated, so it is premium
   transitively; a dedicated gate would be a second lock on the same door.
@@ -278,6 +285,10 @@ Notes the table cannot hold:
   user's split with no one able to take the other half.
 - **Group messages only.** `sendChatGroupMessage` gates `kind = 'group'`; direct
   messages stay free.
+- **Adding friends to existing groups is free.** Any member can add their
+  accepted friends. The caller needs membership in the named group, and the
+  group must stay at or below 50 people. Each new member must have room under
+  their own group limit. Adding someone does not use another slot for the caller.
 - **Free-tier circle caps.** Free users get at most 2 groups (checked per added
   user, so the cap follows whoever is being added) and 10 friends (checked for
   *both* parties when an invite is accepted). Relationships that already exceed

@@ -535,6 +535,18 @@ so there is nothing to prefer over it.
 | `ClampingScrollPhysics` on a PAGE | `BouncingScrollPhysics` (the iOS rubber-band) | sheets clamp on purpose — a bounce fights the drag-to-dismiss |
 | a date/time picker | `CupertinoDatePicker` | none in the app yet; use it when one is needed |
 
+### Dialog, menu or sheet
+
+| The person is | Use | Examples |
+|---|---|---|
+| answering one question, with two answers | dialog (`showKalloConfirm`, `showKalloChoice`) | accept or decline a friend, remove a member, delete a group |
+| picking an action on one thing they can see | menu, from a hold or its `⋯` | log a friend's meal, stop sharing, report, block |
+| typing, searching, or choosing from a list | bottom sheet | add members, invite a friend, choose a new owner, report reasons |
+
+A two-answer question never opens a bottom action sheet (owner, 2027-01-02).
+In a row with a button and a role, the role holds the right edge and the button
+sits before it.
+
 ### Routes — the one place more Cupertino is less iOS
 
 `CupertinoPage` and `CupertinoPageRoute` build their own transition and never

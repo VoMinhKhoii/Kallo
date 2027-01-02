@@ -33,6 +33,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../models/social/circle.dart';
 import '../../../services/auth/session_provider.dart';
+import '../../../services/http/query.dart';
+import 'feed_access/feed_access_loss.dart';
 import 'circle_providers.dart'
     show circleFriendsProvider, mealShareInvitesProvider;
 
@@ -161,13 +163,38 @@ final visibleCircleFriendsProvider =
       final blocks = ref.watch(localBlocksProvider);
       return ref
           .watch(circleFriendsProvider)
-          .whenData(
-            (all) => [
-              for (final member in all)
-                if (!blocks.hides(member.profile.userId, member)) member,
-            ],
-          );
+          .whenData((all) => _withoutBlocked(all, blocks));
     });
+
+List<CircleMember> _withoutBlocked(
+  List<CircleMember> all,
+  LocalBlocks blocks,
+) => [
+  for (final member in all)
+    if (!blocks.hides(member.profile.userId, member)) member,
+];
+
+final readableCircleFriendsProvider = NotifierProvider.autoDispose<
+  _ReadableFriends,
+  AsyncValue<List<CircleMember>>
+>(_ReadableFriends.new);
+
+class _ReadableFriends
+    extends AutoDisposeNotifier<AsyncValue<List<CircleMember>>> {
+  @override
+  AsyncValue<List<CircleMember>> build() {
+    final fresh = ref.watch(visibleCircleFriendsProvider);
+    final previous = stateOrNull?.valueOrNull;
+    final error = fresh.error;
+    if (error == null ||
+        previous == null ||
+        isFeedAccessLost(error) ||
+        !shouldRetryQuery(0, error)) {
+      return fresh;
+    }
+    return AsyncData(_withoutBlocked(previous, ref.watch(localBlocksProvider)));
+  }
+}
 
 /// [mealShareInvitesProvider] minus offers from anyone just blocked. The inbox
 /// AND the Circle tab badge read this, so the badge never promises an offer

@@ -200,6 +200,10 @@ export const EXPORT_COVERAGE: Readonly<Record<string, ExportCoverage>> = {
       id: 'Surrogate row key of a membership; the membership is exported as the group entry with myRole and joinedAt.',
     },
   },
+  invite_links: {
+    excluded:
+      'Invitation codes that expire after seven days. Anyone who holds one can use it, so they stay out of exports.',
+  },
   chat_group_messages: {
     exported: 'chat.messagesSent',
     excludedColumns: { sender_id: OWN_ID },

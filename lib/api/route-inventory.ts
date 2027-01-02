@@ -89,8 +89,13 @@ export const routeInventory = {
   ],
   'api/v1/chat-groups/[groupId]/leave/route.ts': [
     'session',
-    false,
+    true,
     'none-cheap',
+  ],
+  'api/v1/chat-groups/[groupId]/link/route.ts': [
+    'session',
+    true,
+    'groupLinkManage',
   ],
   'api/v1/chat-groups/[groupId]/members/[userId]/route.ts': [
     'session',
@@ -128,6 +133,7 @@ export const routeInventory = {
     'none-cheap',
   ],
   'api/v1/groups/friends/remove/route.ts': ['session', true, 'none-cheap'],
+  'api/v1/groups/friends/requests/route.ts': ['session', true, 'friendRequest'],
   'api/v1/groups/friends/route.ts': ['session', false, 'none-cheap'],
   'api/v1/groups/friends/unblock/route.ts': ['session', true, 'friendBlock'],
   'api/v1/groups/invite/[slug]/route.ts': ['none', false, 'inviteLookupIp'],
@@ -160,6 +166,9 @@ export const routeInventory = {
   ],
   'api/v1/groups/shares/route.ts': ['session', true, 'none-cheap'],
   'api/v1/ingredients/search/route.ts': ['session', false, 'none-cheap'],
+  'api/v1/invites/[ref]/accept/route.ts': ['session', false, 'inviteAccept'],
+  'api/v1/invites/[ref]/route.ts': ['none', false, 'inviteLookupIp'],
+  'api/v1/invites/route.ts': ['session', false, 'none-cheap'],
   'api/v1/logging/day/complete/route.ts': ['session', true, 'none-cheap'],
   'api/v1/logging/day/route.ts': ['session', false, 'none-cheap'],
   'api/v1/logging/day/skip/route.ts': ['session', true, 'none-cheap'],

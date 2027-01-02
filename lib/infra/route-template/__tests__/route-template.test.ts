@@ -40,6 +40,11 @@ describe('routeTemplate', () => {
   // Every dynamic route under app/ whose segment is a capability or an id.
   it.each([
     ['/en/invite/Xk9pQ2rT', '/en/invite/:param'],
+    ['/i/7kq2mxp9wb', '/i/:param'],
+    ['/vi/i/7kq2mxp9wb', '/vi/i/:param'],
+    ['/api/v1/invites/7kq2mxp9wb', '/api/v1/invites/:param'],
+    ['/api/v1/invites/7kq2mxp9wb/accept', '/api/v1/invites/:param/accept'],
+    ['/api/v1/chat-groups/abc123/link', '/api/v1/chat-groups/:param/link'],
     ['/vi/circle/7c9e6679-7425-40de-944b-e07fc1f09c7a', '/vi/circle/:param'],
     ['/en/circle/g/42f1', '/en/circle/g/:param'],
     ['/api/v1/groups/invite/Xk9pQ2rT', '/api/v1/groups/invite/:param'],

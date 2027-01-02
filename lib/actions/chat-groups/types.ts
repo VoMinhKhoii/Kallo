@@ -19,7 +19,9 @@ export interface ChatGroupIdentity {
 }
 
 export interface ChatGroupMember extends PublicIdentity {
+  blockedByMe?: boolean;
   role: string;
+  removedByMe?: boolean;
 }
 
 export interface ChatGroupDetail {

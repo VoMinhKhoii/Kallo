@@ -125,6 +125,27 @@ void _returningUserSignsInAfterOnboarding() {
 }
 
 void main() {
+  test('an invitation survives a cold start and the sign-in detour', () {
+    const slug = '7kq2mxp9wb';
+    const route = '/circle/invite/$slug';
+    expect(_at(route), isNull);
+    expect(_at(route, sessionLoading: true, pendingInvite: slug), '/');
+    expect(_at('/', pendingInvite: slug), route);
+    expect(_at('/sign-in', pendingInvite: slug), isNull);
+    expect(_at('/', signedIn: true, pendingInvite: slug), route);
+    expect(_at('/sign-in', signedIn: true, pendingInvite: slug), route);
+    expect(_at(route, signedIn: true, pendingInvite: slug), isNull);
+    expect(
+      _at(
+        '/onboarding',
+        signedIn: true,
+        firstSession: true,
+        dismissed: true,
+        pendingInvite: slug,
+      ),
+      route,
+    );
+  });
   _returningUserSignsInAfterOnboarding();
 
   test('the splash holds while the session is restoring', () {

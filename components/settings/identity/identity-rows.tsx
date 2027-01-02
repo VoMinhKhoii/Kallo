@@ -1,7 +1,7 @@
 'use client';
 
 import { Check, Loader2 } from 'lucide-react';
-import { useLocale, useTranslations } from 'next-intl';
+import { useTranslations } from 'next-intl';
 import { useState } from 'react';
 import { toast } from 'sonner';
 import { FIELD_CLASS } from '@/components/settings/chrome/controls';
@@ -17,16 +17,9 @@ import { InviteLinkRow } from './invite-link-row';
 
 const DISPLAY_NAME_MAX = 50;
 
-/**
- * Identity rows: avatar photo, "what should we call you" and the invite link,
- * as hairline-divided rows inside the Profile group (no card wrappers of their
- * own). Renaming re-derives the invite handle server-side, so the link row
- * sits right under the name and warns that old links stop working.
- */
 export function IdentityRows({ userId }: { userId: string }) {
   const t = useTranslations('settings.identity');
   const common = useTranslations('common');
-  const locale = useLocale();
   const query = useMyProfile(userId);
   const kept = keptQueryData(query);
   const profile = kept.data?.userId === userId ? kept.data : undefined;
@@ -71,9 +64,6 @@ export function IdentityRows({ userId }: { userId: string }) {
   const value = draft?.name ?? saved;
   const dirty = value.trim() !== saved && value.trim().length > 0;
   const saveFailed = draft !== null && rejected === draft;
-
-  const origin = typeof window === 'undefined' ? '' : window.location.origin;
-  const inviteLink = `${origin}/${locale}/invite/${profile.handle}`;
 
   const handleSave = () => {
     if (!dirty || rename.isPending) return;
@@ -146,7 +136,7 @@ export function IdentityRows({ userId }: { userId: string }) {
         </div>
       </SettingsRow>
 
-      <InviteLinkRow link={inviteLink} />
+      <InviteLinkRow />
     </>
   );
 }

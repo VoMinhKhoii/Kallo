@@ -5,6 +5,7 @@ import type { CircleMember } from '@/lib/actions/groups/types';
 import { notificationKeys } from '@/lib/domain/notifications/query-keys';
 import {
   blockFriend,
+  changeFriendRequest,
   fetchFriends,
   removeFriend,
   reportFriend,
@@ -18,11 +19,34 @@ import {
   shareThreadKeys,
 } from '@/lib/domain/social/query-keys';
 
-export function useFriends(options?: { enabled?: boolean }) {
+export function useFriends(options?: {
+  enabled?: boolean;
+  staleTime?: number;
+}) {
   return useQuery<CircleMember[]>({
     queryKey: friendsKeys.all,
     queryFn: fetchFriends,
-    enabled: options?.enabled ?? true,
+    ...options,
+  });
+}
+
+export function useFriendRequest() {
+  const client = useQueryClient();
+  return useMutation({
+    mutationFn: changeFriendRequest,
+    onSettled: (result, _error, input) => {
+      client.invalidateQueries({ queryKey: friendsKeys.all });
+      if (result?.status === 'accepted' || input.action === 'accept') {
+        for (const queryKey of [
+          circleFeedKeys.all,
+          friendsThreadFeedKeys.all,
+          friendsFeedReadMarkerKeys.all,
+          chatGroupsKeys.all,
+        ]) {
+          client.invalidateQueries({ queryKey });
+        }
+      }
+    },
   });
 }
 
@@ -35,23 +59,20 @@ export function useRemoveFriend() {
   return useMutation({
     mutationFn: (targetUserId: string) => removeFriend(targetUserId),
     onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: friendsKeys.all });
-      queryClient.invalidateQueries({ queryKey: circleFeedKeys.all });
-      queryClient.invalidateQueries({
-        queryKey: friendsFeedReadMarkerKeys.all,
-      });
+      for (const queryKey of FRIENDSHIP_KEYS) {
+        queryClient.invalidateQueries({ queryKey });
+      }
     },
   });
 }
 
-const BLOCK_AFFECTED_KEYS = [
+const FRIENDSHIP_KEYS = [
   friendsKeys.all,
   circleFeedKeys.all,
   friendsFeedReadMarkerKeys.all,
   friendsThreadFeedKeys.all,
   shareThreadKeys.all,
   chatGroupsKeys.all,
-  notificationKeys.all,
 ] as const;
 
 export function useBlockFriend() {
@@ -59,7 +80,7 @@ export function useBlockFriend() {
   return useMutation({
     mutationFn: (targetUserId: string) => blockFriend(targetUserId),
     onSuccess: () => {
-      for (const queryKey of BLOCK_AFFECTED_KEYS) {
+      for (const queryKey of [...FRIENDSHIP_KEYS, notificationKeys.all]) {
         queryClient.invalidateQueries({ queryKey });
       }
     },

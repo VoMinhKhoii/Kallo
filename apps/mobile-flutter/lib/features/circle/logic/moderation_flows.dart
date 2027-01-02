@@ -18,6 +18,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import '../../../models/social/circle.dart';
 import '../../../models/social/moderation.dart';
+import '../../../services/auth/session_provider.dart';
 import '../../../shared/widgets/dialog/kallo_confirm.dart';
 import '../../../shared/widgets/toast/top_toast.dart';
 import '../data/chat_group_providers.dart';
@@ -177,23 +178,54 @@ Future<bool> removeFriendFlow(
 Future<bool> leaveGroupFlow(
   BuildContext context,
   WidgetRef ref,
-  String groupId,
-) {
+  String groupId, {
+  ({String id, String name})? successor,
+  bool closeSheet = false,
+}) {
+  final sheet = closeSheet ? ModalRoute.of(context) : null;
   final container = ProviderScope.containerOf(context, listen: false);
+  final viewer = container.read(signedInUserIdProvider);
+  final transfer = successor != null;
   return _run(
     context,
     confirm: (
-      title: tr('groups.feed.leaveTitle'),
-      body: tr('groups.feed.leaveDescription'),
-      label: tr('groups.feed.leaveConfirm'),
+      title:
+          transfer
+              ? tr(
+                'groups.feed.transferConfirm',
+                namedArgs: {'name': successor.name},
+              )
+              : tr('groups.feed.leaveTitle'),
+      body: tr(
+        transfer ? 'groups.feed.transferBody' : 'groups.feed.leaveDescription',
+      ),
+      label: tr(
+        transfer ? 'groups.feed.transferLeave' : 'groups.feed.leaveConfirm',
+      ),
       destructive: true,
     ),
     action: () async {
-      await leaveChatGroup(container, groupId);
-      final selected = container.read(circleSelectedViewProvider.notifier);
-      if (selected.state == groupId) selected.state = null;
+      if (container.read(signedInUserIdProvider) != viewer) {
+        throw StateError('Session changed');
+      }
+      await leaveChatGroup(
+        container,
+        groupId,
+        newOwnerUserId: successor?.id,
+        onLeft: () async {
+          if (container.read(signedInUserIdProvider) != viewer) return;
+          final selected = container.read(circleSelectedViewProvider.notifier);
+          if (selected.state == groupId) selected.state = null;
+          if (sheet != null && sheet.isCurrent) {
+            sheet.navigator?.pop();
+            await sheet.completed;
+          }
+        },
+      );
     },
-    failed: tr('groups.feed.leaveError'),
+    failed: tr(
+      transfer ? 'groups.feed.transferError' : 'groups.feed.leaveError',
+    ),
   );
 }
 

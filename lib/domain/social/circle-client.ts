@@ -15,6 +15,7 @@ import type {
 import type { MealShareInvite } from '@/lib/actions/meal-sharing/types';
 import type { ConfirmMealResponse } from '@/lib/actions/meals/types';
 import { postJson, request } from '@/lib/api/client-fetch';
+import type { FriendRequestBody } from '@/lib/api/contracts/social/friend-requests';
 import type { ReportReason } from '@/lib/api/contracts/social/moderation';
 import { ApiError } from '@/lib/core/errors/client';
 import { isAccessLoss } from '@/lib/core/errors/kept-query-data';
@@ -85,20 +86,9 @@ export function fetchMyProfile(): Promise<PublicProfile> {
   );
 }
 
-export function saveMyProfile(input: {
-  handle: string;
-  /** Omitted = keep the stored name; `null` = clear it back to the handle. */
-  displayName?: string | null;
-}): Promise<PublicProfile> {
-  return postJson<{ profile: PublicProfile }>(
-    '/api/v1/groups/profile',
-    input
-  ).then((r) => r.profile);
-}
-
-/** Rename the user ("what should we call you"). The invite handle is
- * re-derived from the name server-side, so the link changes too. */
-export function renameMyProfile(displayName: string): Promise<PublicProfile> {
+export function renameMyProfile(
+  displayName: string | null
+): Promise<PublicProfile> {
   return postJson<{ profile: PublicProfile }>('/api/v1/groups/profile/name', {
     displayName,
   }).then((r) => r.profile);
@@ -121,11 +111,10 @@ export function removeMyAvatar(): Promise<PublicProfile> {
   }).then((r) => r.profile);
 }
 
-/** Accept an invite link, identified by the inviter's link slug. */
-export function acceptInvite(slug: string) {
-  return postJson<{ status: 'accepted'; inviter: PublicProfile }>(
-    '/api/v1/groups/invite/accept',
-    { slug }
+export function changeFriendRequest(input: FriendRequestBody) {
+  return postJson<{ status: 'pending' | 'accepted' | 'dismissed' }>(
+    '/api/v1/groups/friends/requests',
+    input
   );
 }
 

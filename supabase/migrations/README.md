@@ -110,3 +110,4 @@ This table describes the migrations whose purpose the filename does not carry. I
 | `20261229081131_voice_review_retention.sql` | B | Removes the sample when the owner withdraws AI consent or loses age eligibility. An hourly job removes expired samples and abandoned reservations. |
 | `20261229090758_voice_review_epoch.sql` | A (Drizzle) | Adds `user_profiles.voice_review_epoch`, an opaque identifier that lets a deletion invalidate an upload in progress. |
 | `20261229090807_guard_voice_withdrawal.sql` | B | Runs the withdrawal trigger before the profile update to replace the identifier and delete the sample atomically. |
+| `20270102101506_invite_links.sql` | A + deny boundary | Creates `invite_links`, the seven-day codes behind friend and group invitations, and allows the `group.joined` notification. Enables RLS and revokes client access here so a later failure cannot expose the codes. |

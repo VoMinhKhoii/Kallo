@@ -11,6 +11,10 @@ import 'package:kallo_mobile/shared/widgets/dialog/kallo_alert_surface.dart';
 import 'package:kallo_mobile/shared/widgets/feedback/adjacent_retry.dart';
 import 'package:kallo_mobile/shared/widgets/sheet/kallo_sheet.dart';
 import 'package:kallo_mobile/services/http/api_client.dart';
+import 'package:kallo_mobile/services/billing/entitlement_state.dart';
+import 'package:kallo_mobile/services/billing/feature_lock.dart';
+import 'package:kallo_mobile/shared/widgets/badges/premium_chip.dart';
+import 'package:kallo_mobile/features/circle/data/links/invites.dart';
 import 'package:kallo_mobile/features/circle/data/chat_group_providers.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
@@ -205,8 +209,10 @@ void main() {
   });
 
   Future<void> openInvite(WidgetTester tester, FakeApiClient api) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await pump(
       tester,
       Builder(
@@ -222,6 +228,12 @@ void main() {
           (_) async => const CircleProfile(userId: 'me', handle: 'linh'),
         ),
         circleFriendsProvider.overrideWith((_) async => [_friend()]),
+        friendLinkProvider.overrideWith(
+          (_) async => InviteLink.fromJson(const {
+            'code': '7kq2mxp9wb',
+            'expiresAt': '2030-09-03T05:00:00Z',
+          }),
+        ),
       ],
     );
     await tester.tap(find.text('Open'));
@@ -245,7 +257,11 @@ void main() {
     final rect = tester.getRect(button);
     await tester.tap(button);
     await tester.pumpAndSettle();
-    expect(sent?.arguments, containsPair('text', endsWith('/en/invite/linh')));
+    expect(
+      sent?.arguments,
+      containsPair('text', startsWith('Add me on Kallo\n')),
+    );
+    expect(sent?.arguments, containsPair('text', endsWith('/i/7kq2mxp9wb')));
     expect(sent?.arguments, containsPair('originX', rect.left));
     expect(sent?.arguments, containsPair('originY', rect.top));
     expect(sent?.arguments, containsPair('originWidth', rect.width));
@@ -508,6 +524,8 @@ void main() {
     await tester.pumpAndSettle();
     expect(find.text('Mai'), findsNothing);
 
+    await tester.ensureVisible(find.text('Add members'));
+    await tester.pumpAndSettle();
     await tester.tap(find.text('Add members'));
     await tester.pumpAndSettle();
     await tester.tap(find.text('Mai'));
@@ -574,8 +592,6 @@ void main() {
     testWidgets('opened straight on ${level.name}, Back is a pure slide', (
       tester,
     ) async {
-      // The long-press menu opens the sheet on a second level, so the info
-      // page was never on screen to be measured on the way out.
       final semantics = tester.ensureSemantics();
       await pump(
         tester,
@@ -691,7 +707,7 @@ void main() {
     expect(find.text('Leave group'), findsNothing);
   });
 
-  testWidgets('add members is a second level whose capsule POSTs the picks', (
+  testWidgets('a free member can submit accepted friends on the add page', (
     tester,
   ) async {
     final api = FakeApiClient((request) => <String, dynamic>{});
@@ -700,9 +716,12 @@ void main() {
       const GroupInfoSheet(groupId: 'g1'),
       overrides: [
         apiClientProvider.overrideWithValue(api),
+        premiumLockProvider(
+          PremiumFeature.unlimitedCircle,
+        ).overrideWithValue(true),
         chatGroupDetailProvider(
           'g1',
-        ).overrideWith((_) async => _detail(role: 'owner')),
+        ).overrideWith((_) async => _detail(role: 'member')),
         circleFriendsProvider.overrideWith(
           (_) async => [
             const CircleMember(
@@ -722,6 +741,7 @@ void main() {
     await tester.tap(find.text('Add members'));
     await tester.pumpAndSettle();
     // Nothing picked: the capsule reads "Add" and is inert.
+    expect(find.byType(PremiumChip), findsNothing);
     await tester.tap(find.text('Add'));
     await tester.pumpAndSettle();
     expect(api.requests, isEmpty);
@@ -780,19 +800,22 @@ void main() {
   testWidgets('group feed empty state uses groupNoActivity', (tester) async {
     await pump(
       tester,
-      ThreadFeed(
-        scope: 'g1',
-        feed: const AsyncData(
-          SharedMealFeedState(entries: [], nextCursor: null),
-        ),
-        header: const SizedBox.shrink(),
-        onRefresh: () async {},
-        onRetry: () {},
-        onAddFriend: () {},
-        emptyTitleKey: 'groups.page.groupNoActivity',
-        emptyDescriptionKey: null,
-        emptyNamedArgs: const {'name': 'Weekend hikers'},
-        showAddFriend: false,
+      Builder(
+        builder:
+            (context) => ThreadFeed(
+              scope: 'g1',
+              feed: const AsyncData(
+                SharedMealFeedState(entries: [], nextCursor: null),
+              ),
+              header: const SizedBox.shrink(),
+              onRefresh: () async {},
+              onRetry: () {},
+              onAddFriend: () {},
+              emptyGroupTitle: tr(
+                'groups.page.groupNoActivity',
+                namedArgs: const {'name': 'Weekend hikers'},
+              ),
+            ),
       ),
       overrides: const [],
     );

@@ -25,15 +25,6 @@ export async function generateMetadata(): Promise<Metadata> {
  * pane anymore, navigation happens through the pill row. The chrome is static,
  * so this stays a Server Component; the dialog, invites, and switcher are the
  * client islands.
- *
- * Group pages portal their info rail into `#circle-info-slot`, an in-flow
- * sibling pushed to the right edge. At `wide:` (see --breakpoint-wide) the
- * column is FIXED to the exact viewport center — both panes fit beside it at
- * full width there, so expanding/collapsing either pane cannot move the feed.
- * Below `wide:` that geometry is impossible (an expanded sidebar would overlap
- * a viewport-centered column), so the column falls back to flow-centering and
- * the rail hands off to the sheet. The slot's empty:hidden removes it entirely
- * on views without a rail (All, direct).
  */
 export default async function GroupsLayout({
   children,
@@ -43,7 +34,7 @@ export default async function GroupsLayout({
   const t = await getTranslations('groups.page');
 
   return (
-    <main className="flex h-full w-full flex-1 justify-end overflow-hidden">
+    <main className="flex h-full w-full flex-1 overflow-hidden">
       <div className="wide:fixed wide:inset-y-0 wide:left-1/2 mx-auto wide:mx-0 flex h-full min-h-0 w-full max-w-2xl wide:-translate-x-1/2 flex-col px-4 pt-4 pb-4 has-[[data-circle-outage]]:overflow-y-auto sm:px-5">
         <CircleOutageProvider>
           <header className="mb-3 flex shrink-0 items-center justify-between gap-3">
@@ -76,14 +67,6 @@ export default async function GroupsLayout({
           <div className="flex min-h-0 flex-1 flex-col">{children}</div>
         </CircleOutageProvider>
       </div>
-
-      {/* No padding of its own — the app shell's p-3 gutter already frames
-       * this edge, exactly like the left sidebar's. Doubling it here is what
-       * made the rail sit deeper than the nav. */}
-      <aside
-        id="circle-info-slot"
-        className="wide:block hidden h-full min-h-0 shrink-0 empty:hidden"
-      />
     </main>
   );
 }

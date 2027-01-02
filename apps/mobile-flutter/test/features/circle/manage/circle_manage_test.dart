@@ -7,10 +7,12 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:kallo_mobile/features/circle/data/chat_group_providers.dart';
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_manage_screen.dart';
 import 'package:kallo_mobile/features/circle/widgets/manage/more_button.dart';
 import 'package:kallo_mobile/features/circle/widgets/states/friend_list_skeleton.dart';
+import 'package:kallo_mobile/models/http/api_error.dart';
 import 'package:kallo_mobile/shared/widgets/surface/kallo_small_button.dart';
 import 'package:kallo_mobile/services/billing/entitlement_state.dart';
 import 'package:kallo_mobile/services/billing/feature_lock.dart';
@@ -528,21 +530,27 @@ void main() {
       expect(find.text('Thanks for letting us know'), findsNothing);
     });
 
-    testWidgets('the owner of a group with members is told why, not offered '
-        'what the server refuses', (tester) async {
-      // The server refuses both: a report resolves to the creator, and an
-      // owner cannot leave while others remain.
-      await _pump(
-        tester,
-        _api(groups: [_group('g1', 'Team lunch')], myRole: 'owner'),
-        tab: CircleManageTab.circle,
-      );
-
+    testWidgets('the owner can pick a successor from the group menu', (
+      tester,
+    ) async {
+      final api = _api(groups: [_group('g1', 'Team lunch')], myRole: 'owner');
+      await _pump(tester, api, tab: CircleManageTab.circle);
       await tester.tap(_more('Team lunch'));
       await tester.pumpAndSettle();
       expect(find.text('Report group'), findsNothing);
       expect(find.text('Leave group'), findsNothing);
-      expect(find.text('Owners can only leave last'), findsOneWidget);
+      await tester.tap(find.text('Transfer and leave'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('u9'));
+      await tester.pumpAndSettle();
+      expect(_writes(api), isEmpty);
+      await tester.tap(find.text('Transfer and leave').last);
+      await tester.pumpAndSettle();
+      final request = _writes(api).single;
+      expect(request.method, 'POST');
+      expect(request.path, '/api/v1/chat-groups/g1/leave');
+      expect(request.body, {'newOwnerUserId': 'u9'});
+      expect(find.byType(CircleManageScreen), findsOneWidget);
     });
 
     testWidgets('tapping ⋯ again while the role loads opens one sheet', (
@@ -606,24 +614,95 @@ void main() {
       expect(find.text("Couldn't load this group"), findsOneWidget);
     });
 
-    testWidgets('an owner alone in the group can leave, not report', (
+    testWidgets('an owner alone in the group deletes it, never leaves it', (
       tester,
     ) async {
-      await _pump(
-        tester,
-        _api(
-          groups: [_group('g1', 'Team lunch')],
-          myRole: 'owner',
-          aloneInGroup: true,
-        ),
-        tab: CircleManageTab.circle,
+      final api = _api(
+        groups: [_group('g1', 'Team lunch')],
+        myRole: 'owner',
+        aloneInGroup: true,
       );
+      await _pump(tester, api, tab: CircleManageTab.circle);
 
       await tester.tap(_more('Team lunch'));
       await tester.pumpAndSettle();
-      expect(find.text('Leave group'), findsOneWidget);
+      expect(find.text('Leave group'), findsNothing);
       expect(find.text('Report group'), findsNothing);
+      await tester.tap(find.text('Delete group'));
+      await tester.pumpAndSettle();
+      expect(_writes(api), isEmpty);
+      await tester.tap(find.text('Delete for everyone'));
+      await tester.pumpAndSettle();
+      final request = _writes(api).single;
+      expect(request.method, 'DELETE');
+      expect(request.path, '/api/v1/chat-groups/g1');
+      expect(_moreOn(tester, 'Team lunch'), isFalse);
+
+      int details() =>
+          api.requests
+              .where(
+                (r) => r.method == 'GET' && r.path == '/api/v1/chat-groups/g1',
+              )
+              .length;
+      final before = details();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(CircleManageScreen)),
+      );
+      await container.read(chatGroupDetailProvider('g1').future);
+      expect(details(), before + 1);
     });
+
+    testWidgets('a deletion that fails offline keeps the list', (tester) async {
+      final api = _api(
+        groups: [_group('g1', 'Team lunch')],
+        myRole: 'owner',
+        aloneInGroup: true,
+      );
+      await _pump(tester, api, tab: CircleManageTab.circle);
+      await tester.tap(_more('Team lunch'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete group'));
+      await tester.pumpAndSettle();
+      api.handler = (_) async => throw Exception('offline');
+      await tester.tap(find.text('Delete for everyone'));
+      await tester.pumpAndSettle();
+      expect(find.text('Team lunch'), findsOneWidget);
+    });
+
+    for (final (status, code) in [
+      (400, 'VALIDATION_FAILED'),
+      (404, 'NOT_FOUND'),
+    ]) {
+      testWidgets('an exit refused with $status reads the group again', (
+        tester,
+      ) async {
+        final api = _api(groups: [_group('g1', 'Team lunch')]);
+        await _pump(tester, api, tab: CircleManageTab.circle);
+        final answer = api.handler;
+        api.handler = (request) {
+          if (request.method == 'GET') return answer(request);
+          throw ApiError(code, status, false, 'refused');
+        };
+        int reads(String path) =>
+            api.requests
+                .where((r) => r.method == 'GET' && r.path.startsWith(path))
+                .length;
+        await tester.tap(_more('Team lunch'));
+        await tester.pumpAndSettle();
+        final lists = reads('/api/v1/chat-groups?');
+        final details = reads('/api/v1/chat-groups/g1');
+        await tester.tap(find.text('Leave group'));
+        await tester.pumpAndSettle();
+        await tester.tap(find.text('Leave group').last);
+        await tester.pumpAndSettle();
+        expect(reads('/api/v1/chat-groups?'), lists + 1);
+        final container = ProviderScope.containerOf(
+          tester.element(find.byType(CircleManageScreen)),
+        );
+        await container.read(chatGroupDetailProvider('g1').future);
+        expect(reads('/api/v1/chat-groups/g1'), details + 1);
+      });
+    }
 
     testWidgets('a group just left is off until the list drops it', (
       tester,

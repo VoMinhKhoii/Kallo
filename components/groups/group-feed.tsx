@@ -3,7 +3,6 @@
 import { useTranslations } from 'next-intl';
 import { FeedEntry } from '@/components/groups/feed/feed-entry';
 import { GroupGone } from '@/components/groups/group-gone';
-import { GroupInfo } from '@/components/groups/info/group-info';
 import { ThreadFeed } from '@/components/groups/thread-feed';
 import { useOlderPages } from '@/hooks/pagination/use-older-pages';
 import {
@@ -44,7 +43,6 @@ export function GroupFeed({ groupId }: { groupId: string }) {
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <GroupInfo group={group} />
       <ThreadFeed
         entries={items}
         emptyPose="emptyAlt"

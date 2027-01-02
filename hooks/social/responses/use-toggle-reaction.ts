@@ -1,23 +1,16 @@
 'use client';
 
-import { type Query, useMutation, useQueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useTranslations } from 'next-intl';
 import { toast } from 'sonner';
 import { toggleShareReaction } from '@/lib/domain/social/circle-client';
 import {
   entryForShare,
+  feedsWith,
   isEntryFor,
-  isFeedQuery,
   mapFeedEntries,
 } from '@/lib/domain/social/feed/feed-cache';
 import type { ShareReactions } from '@/lib/domain/social/shares/reactions';
-
-function feedsWith(shareId: string) {
-  return {
-    predicate: (query: Query) =>
-      isFeedQuery(query.queryKey) && !!entryForShare(query.state.data, shareId),
-  };
-}
 
 function setReaction(
   data: unknown,

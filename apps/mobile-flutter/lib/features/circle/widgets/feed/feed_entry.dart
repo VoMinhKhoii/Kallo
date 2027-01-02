@@ -6,10 +6,9 @@ import '../../../../shared/widgets/avatar/profile_avatar.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../../../shared/widgets/surface/kallo_pressable.dart';
 import '../../logic/circle_spacing.dart';
-import '../../../../models/social/moderation.dart';
-import '../moderation/moderation_long_press.dart';
 import 'feed_entry_actions.dart';
 import 'feed_entry_identity.dart';
+import 'menu/feed_entry_menu.dart';
 import 'feed_nutrition.dart';
 import 'feed_rhythm.dart';
 
@@ -84,19 +83,13 @@ class FeedEntry extends StatelessWidget {
       ],
     );
 
-    // Long-press → report / block, on other people's posts only. It wraps
-    // the tap target from outside: the long press wins the arena at 500ms,
-    // the thread-opening tap wins anything shorter.
-    Widget reportable(Widget child) => ModerationLongPress(
-      kind: ReportTargetKind.share,
-      targetId: meal.shareId,
-      author: entry.friend,
-      isSelf: entry.isSelf,
-      child: child,
-    );
+    // It wraps the tap target from outside: the long press wins the arena at
+    // 500ms, the thread-opening tap wins anything shorter.
+    Widget held(Widget child) =>
+        FeedEntryMenu(entry: entry, scope: scope, child: child);
 
     final open = onOpen;
-    if (open == null) return reportable(row);
+    if (open == null) return held(row);
 
     // The WHOLE post opens its thread (Threads), not a "View thread" link:
     // the three glyphs are the post's only other targets and each wins the
@@ -125,7 +118,7 @@ class FeedEntry extends StatelessWidget {
     // No press wash (2026-09-28): a post is content, not a control, and a
     // full-bleed grey slab clipped inside the rounded day card read as broken.
     // Threads and Instagram draw nothing when a post is pressed.
-    return reportable(
+    return held(
       Semantics(
         button: true,
         label: tr('groups.feed.openThread'),

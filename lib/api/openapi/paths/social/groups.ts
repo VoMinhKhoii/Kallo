@@ -2,10 +2,16 @@ import {
   addChatGroupMembersBodySchema,
   createChatGroupBodySchema,
   renameChatGroupBodySchema,
+  transferGroupBodySchema,
 } from '@/lib/api/contracts/social/chat-groups';
+import {
+  groupLinkSchema,
+  manageGroupLinkSchema,
+} from '@/lib/api/contracts/social/invites';
 import {
   authed,
   fromZod,
+  GROUP_LIMIT_ERROR,
   type JsonSchema,
   OBJECTIONABLE_CONTENT_ERROR,
   type Parameter,
@@ -68,6 +74,28 @@ const chatGroupMessage: JsonSchema = wrap({
 
 /** Chat groups — the small shared spaces, and who is in them. */
 export const GROUP_PATHS: Record<string, PathItem> = {
+  '/api/v1/chat-groups/{groupId}/link': {
+    get: authed({
+      operationId: 'readGroupLink',
+      summary: 'Read a group’s invitation link',
+      description:
+        'Only the owner of a named group can read its active link. Reading never creates one.',
+      tags: TAGS,
+      parameters: [groupId],
+      ok: fromZod(groupLinkSchema),
+    }),
+    post: authed({
+      operationId: 'manageGroupLink',
+      summary: 'Create or disable a group’s invitation link',
+      description:
+        'Owner only. A link lasts seven days and lets anyone who opens it join. Creating returns the active link when there is one, and requires Premium when enforced. Disabling works on any plan.',
+      tags: TAGS,
+      parameters: [groupId],
+      body: fromZod(manageGroupLinkSchema),
+      ok: fromZod(groupLinkSchema),
+      extraErrors: PAYLOAD_TOO_LARGE_ERROR,
+    }),
+  },
   '/api/v1/chat-groups': {
     get: authed({
       operationId: 'listChatGroups',
@@ -94,6 +122,15 @@ export const GROUP_PATHS: Record<string, PathItem> = {
   },
 
   '/api/v1/chat-groups/{groupId}': {
+    delete: authed({
+      operationId: 'disbandChatGroup',
+      summary: 'Delete a named group for everyone',
+      description:
+        'Only the current owner can permanently delete a group, including its messages and member list. Personal logs, Circle shares, friendships and direct chats are unchanged.',
+      tags: TAGS,
+      parameters: [groupId],
+      ok: wrap({ deleted: { type: 'boolean', enum: [true] } }),
+    }),
     get: authed({
       operationId: 'getChatGroup',
       summary: 'One group',
@@ -125,12 +162,12 @@ export const GROUP_PATHS: Record<string, PathItem> = {
       operationId: 'addChatGroupMember',
       summary: 'Add someone to a group',
       description:
-        'Adds one or more of the caller’s accepted friends to the group. Repeated ids are collapsed; people already in the group are skipped, and `added` counts only the new members.',
+        'Any member can add accepted friends to an existing named group on any plan. Repeated ids and existing members count once toward the group maximum of 50. `added` counts only new members.',
       tags: TAGS,
       parameters: [groupId],
       body: fromZod(addChatGroupMembersBodySchema),
       ok: wrap({ added: { type: 'integer', minimum: 0 } }),
-      extraErrors: PAYLOAD_TOO_LARGE_ERROR,
+      extraErrors: { ...PAYLOAD_TOO_LARGE_ERROR, ...GROUP_LIMIT_ERROR },
     }),
   },
 
@@ -196,6 +233,17 @@ export const GROUP_PATHS: Record<string, PathItem> = {
   },
 
   '/api/v1/chat-groups/{groupId}/leave': {
+    post: authed({
+      operationId: 'transferAndLeaveChatGroup',
+      summary: 'Transfer ownership and leave',
+      description:
+        'The owner of a named group selects another current member. Ownership and the old owner’s departure take effect together. A missing or blocked member cannot take over.',
+      tags: TAGS,
+      parameters: [groupId],
+      body: fromZod(transferGroupBodySchema),
+      ok: wrap({ left: { type: 'boolean', enum: [true] } }),
+      extraErrors: PAYLOAD_TOO_LARGE_ERROR,
+    }),
     delete: authed({
       operationId: 'leaveChatGroup',
       summary: 'Leave a group',

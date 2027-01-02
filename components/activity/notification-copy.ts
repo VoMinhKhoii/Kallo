@@ -9,6 +9,7 @@ import {
  *  are always one distinct human action toward you (docs/NOTIFICATIONS.md —
  *  calibration), so they never get an aggregate template. */
 const AGGREGATED: ReadonlySet<NotificationType> = new Set<NotificationType>([
+  'group.joined',
   'share.reaction',
   'share.reply',
   'share.logged',
@@ -57,7 +58,10 @@ export function messageValues(
  *  policy above is a separate question and stays a separate set. Mobile routes
  *  the same way (`push_tap_routing.dart`). */
 export function notificationHref(item: NotificationItem): string {
-  if (item.type === 'group.added' && item.targetId) {
+  if (
+    (item.type === 'group.added' || item.type === 'group.joined') &&
+    item.targetId
+  ) {
     return circleGroupHref(item.targetId);
   }
   if (item.objectType === 'share' && item.objectId) {

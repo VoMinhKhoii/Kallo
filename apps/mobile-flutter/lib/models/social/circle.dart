@@ -340,37 +340,3 @@ class MealShareInvite {
     );
   }
 }
-
-/// The relationship between the viewer and an invite's inviter, resolved by the
-/// preview endpoint (`GET /api/v1/groups/invite/<slug>`) without mutating.
-enum InviteRelation { none, accepted, blocked, self }
-
-InviteRelation _relationFrom(String? raw) => switch (raw) {
-  'self' => InviteRelation.self,
-  'accepted' => InviteRelation.accepted,
-  'blocked' => InviteRelation.blocked,
-  _ => InviteRelation.none,
-};
-
-/// Preview of an invite link — the inviter's identity plus how the viewer
-/// already relates to them (drives the connect screen's state).
-class InvitePreview {
-  const InvitePreview({
-    required this.inviter,
-    required this.relation,
-    required this.signedOut,
-  });
-
-  final CircleProfile inviter;
-  final InviteRelation relation;
-
-  /// True when no viewer is authenticated — the connect screen shows the
-  /// "sign in to connect" CTA instead of Accept.
-  final bool signedOut;
-
-  factory InvitePreview.fromJson(Map<String, dynamic> json) => InvitePreview(
-    inviter: CircleProfile.fromJson(json['inviter'] as Map<String, dynamic>),
-    relation: _relationFrom(json['status'] as String?),
-    signedOut: json['signedOut'] as bool? ?? false,
-  );
-}

@@ -99,7 +99,6 @@ const HAND_WRITTEN_BODIES = new Set([
   'POST /api/v1/groups/invites/dismiss',
   'POST /api/v1/groups/meal-share',
   'POST /api/v1/groups/profile',
-  'POST /api/v1/groups/profile/name',
   'POST /api/v1/groups/shares',
   'POST /api/v1/groups/shares/log',
   'POST /api/v1/groups/shares/reaction',

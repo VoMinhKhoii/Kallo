@@ -8,6 +8,8 @@ import { ThreadFeed } from '@/components/groups/thread-feed';
 import { Button } from '@/components/ui/button';
 import { useOlderPages } from '@/hooks/pagination/use-older-pages';
 import { useFriendsThreadFeed } from '@/hooks/social/circle/use-friend-thread-feed';
+import { useFriends } from '@/hooks/social/circle/use-friends';
+import { Link } from '@/i18n/navigation';
 
 /** Right-pane detail for the combined Friends feed: every accepted friend's
  * shared meal plus the actor's own, merged into one feed, infinite-scrolled —
@@ -23,6 +25,10 @@ export function FriendsFeed() {
   // in that order already yields one continuous newest→oldest sequence, which
   // is exactly the newest-first order ThreadFeed renders (newest at the top).
   const entries = (data?.pages ?? []).flatMap((page) => page.entries);
+  const roster = useFriends({
+    enabled: !isPending && !older.isFeedError && entries.length === 0,
+  });
+  const connected = roster.data?.some((member) => member.status === 'accepted');
   const items = entries.map((entry) => ({
     id: entry.meal.shareId,
     timestamp: entry.meal.loggedAt,
@@ -33,16 +39,22 @@ export function FriendsFeed() {
     <ThreadFeed
       entries={items}
       emptyTitle={t('friendsEmptyTitle')}
-      emptyMessage={t('friendsNoMealToday')}
+      emptyMessage={t(connected ? 'firstShare' : 'friendsNoMealToday')}
       emptyAction={
-        <AddFriendDialog
-          trigger={
-            <Button size="sm" variant="ink">
-              <UserPlus className="size-icon-small" />
-              {t('addFriend')}
-            </Button>
-          }
-        />
+        connected ? (
+          <Button asChild size="sm" variant="ink">
+            <Link href="/logging">{t('openLogging')}</Link>
+          </Button>
+        ) : roster.isPending ? null : (
+          <AddFriendDialog
+            trigger={
+              <Button size="sm" variant="ink">
+                <UserPlus className="size-icon-small" />
+                {t('addFriend')}
+              </Button>
+            }
+          />
+        )
       }
       isPending={isPending}
       isFetching={isFetching}

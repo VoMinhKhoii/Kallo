@@ -6,6 +6,7 @@ import {
   APP_DESTINATION_PATHS,
   appleAppSiteAssociation,
   INVITE_PATH_PREFIXES,
+  SHORT_INVITE_PREFIX,
 } from '@/lib/app-links/associations';
 
 describe('appleAppSiteAssociation', () => {
@@ -26,6 +27,13 @@ describe('appleAppSiteAssociation', () => {
         ],
       },
     ]);
+  });
+});
+
+describe('short invite links', () => {
+  it('stay with the browser on iPhone until old App Store builds are gone', () => {
+    const claimed = JSON.stringify(appleAppSiteAssociation);
+    expect(claimed).not.toContain(`"${SHORT_INVITE_PREFIX}`);
   });
 });
 
@@ -62,7 +70,9 @@ describe('Android App Links', () => {
     expect(filter).toContain('android:scheme="https" android:host="kallo.fit"');
     expect(filter?.match(/android:path\w*="[^"]+"/g)?.sort()).toEqual(
       [
-        ...INVITE_PATH_PREFIXES.map((path) => `android:pathPrefix="${path}"`),
+        ...[...INVITE_PATH_PREFIXES, SHORT_INVITE_PREFIX].map(
+          (path) => `android:pathPrefix="${path}"`
+        ),
         ...APP_DESTINATION_PATHS.map((path) => `android:path="${path}"`),
       ].sort()
     );

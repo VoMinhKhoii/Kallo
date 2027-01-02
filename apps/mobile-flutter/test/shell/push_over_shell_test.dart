@@ -128,6 +128,19 @@ void main() {
     expect(find.text('branch:2'), findsOneWidget);
   });
 
+  testWidgets(
+    'a cold Circle path without a branch still seeds Today for Logging',
+    (tester) async {
+      final router = await pump(tester, '/circle/thread/1');
+      openLogging(router);
+      await tester.pumpAndSettle();
+      expect(stackOf(router), ['/dashboard', '/logging']);
+      router.pop();
+      await tester.pumpAndSettle();
+      expect(find.text('/dashboard'), findsOneWidget);
+    },
+  );
+
   testWidgets('a shell branch destination is a branch switch, not a push', (
     tester,
   ) async {

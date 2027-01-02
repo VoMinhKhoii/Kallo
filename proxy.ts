@@ -1,6 +1,7 @@
 import createMiddleware from 'next-intl/middleware';
 import { type NextRequest, NextResponse } from 'next/server';
 import { routing } from '@/i18n/routing';
+import { isShortInvitePath } from '@/lib/app-links/open-app';
 import { appendVaryAccept } from '@/lib/infra/http/accept';
 import {
   markdownAlternatePath,
@@ -14,6 +15,26 @@ import {
 import { updateSession } from '@/lib/infra/supabase/middleware';
 
 const intlMiddleware = createMiddleware(routing);
+
+const HEAD_METADATA_AGENT = 'facebookexternalhit';
+
+function serveShortInvite(request: NextRequest) {
+  const url = request.nextUrl.clone();
+  const localized = intlMiddleware(request).headers.get('location');
+  url.pathname = localized
+    ? new URL(localized, request.url).pathname
+    : `/${routing.defaultLocale}${url.pathname}`;
+  const headers = new Headers(request.headers);
+  if (!headers.has('sec-fetch-mode'))
+    headers.set(
+      'user-agent',
+      `${headers.get('user-agent') ?? ''} ${HEAD_METADATA_AGENT}`
+    );
+  return updateSession(
+    request,
+    NextResponse.rewrite(url, { request: { headers } })
+  );
+}
 
 // Paths that must reach Next without next-intl locale rewriting or the Supabase
 // session refresh — the API surface and the locale-agnostic auth routes. They
@@ -112,6 +133,10 @@ export async function proxy(request: NextRequest) {
   // rewrite or session refresh (their behaviour when they were matcher-excluded).
   if (shouldSkipIntl(request.nextUrl.pathname)) {
     return NextResponse.next();
+  }
+
+  if (isShortInvitePath(request.nextUrl.pathname)) {
+    return serveShortInvite(request);
   }
 
   // Markdown content negotiation (acceptmarkdown.com / RFC 9110 §12.5.1). Runs

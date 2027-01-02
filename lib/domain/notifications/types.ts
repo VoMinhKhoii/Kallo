@@ -11,6 +11,7 @@
 export const NOTIFICATION_TYPES = [
   'friend.joined',
   'group.added',
+  'group.joined',
   'share.invite',
   'share.invite_accepted',
   'share.reaction',
