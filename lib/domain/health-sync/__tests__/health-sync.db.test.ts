@@ -13,7 +13,10 @@ import {
   loadDashboardWeight,
   loadProfileWeight,
 } from '@/lib/domain/weight/current-weight';
-import { copyNewestTypedLogToProfile } from '@/lib/domain/weight/typed-weight';
+import {
+  copyNewestTypedLogToProfile,
+  typedWeight,
+} from '@/lib/domain/weight/typed-weight';
 import { db, encodeDbUrl } from '@/lib/infra/db/client';
 import { userProfiles } from '@/lib/infra/db/schema';
 
@@ -160,6 +163,39 @@ describe.skipIf(!local)('importing weights', () => {
     expect(await shownWeights(userId)).toEqual(both(71));
   });
 
+  it('follows a reading whose time was corrected within the day', async () => {
+    const userId = await person(70);
+    await importWeights(userId, [reading('2026-06-15', 80, 'a', '05:00')]);
+    expect(await shownWeights(userId)).toEqual(both(80));
+
+    expect(
+      await importWeights(userId, [reading('2026-06-15', 80, 'a', '02:00')])
+    ).toBe(1);
+    expect(await shownWeights(userId)).toEqual(both(70));
+  });
+
+  it('compares a typed day with readings by local day, east and west of UTC', async () => {
+    const hanoi = await person();
+    await importWeights(hanoi, [
+      {
+        ...reading('2026-07-03', 72, 'dawn'),
+        measuredAt: '2026-07-02T17:30:00.000Z',
+      },
+    ]);
+    await logWeight(hanoi, '2026-07-02', 75);
+    expect(await shownWeights(hanoi)).toEqual(both(72));
+
+    const seattle = await person();
+    await importWeights(seattle, [
+      {
+        ...reading('2026-07-01', 72, 'night'),
+        measuredAt: '2026-07-02T06:30:00.000Z',
+      },
+    ]);
+    await logWeight(seattle, '2026-07-02', 71);
+    expect(await shownWeights(seattle)).toEqual(both(71));
+  });
+
   it('shows the newest reading to someone who never typed a weight', async () => {
     const userId = await person(null);
     await importWeights(userId, [
@@ -167,6 +203,18 @@ describe.skipIf(!local)('importing weights', () => {
       reading('2025-10-01', 78),
     ]);
     expect(await shownWeights(userId)).toEqual(both(78));
+  });
+
+  it('gives way when the old number is typed again in Settings', async () => {
+    const userId = await person(70);
+    await importWeights(userId, [reading('2026-06-20', 55, 'wrong')]);
+    expect(await shownWeights(userId)).toEqual(both(55));
+
+    await db
+      .update(userProfiles)
+      .set(typedWeight(70))
+      .where(eq(userProfiles.userId, userId));
+    expect(await shownWeights(userId)).toEqual(both(70));
   });
 
   it('offers only typed weights for writing back', async () => {

@@ -80,7 +80,7 @@ export async function saveProfileSettings(data: Record<string, unknown>) {
   const floored = floorSubmittedTarget(data);
 
   const updateObj = {
-    ...typedWeight(data.weightKg as number),
+    ...(data.weightKg !== undefined && typedWeight(data.weightKg as number)),
     heightCm: data.heightCm as number,
     age: data.age as number,
     biologicalSex: data.biologicalSex as string,

@@ -87,7 +87,8 @@ class StepSession extends ChangeNotifier {
     this.device, {
     required ProfileRow? stored,
   }) : _bodyStored = storedBody(stored),
-       _planStored = storedPlan(stored) {
+       _planStored = storedPlan(stored),
+       _savedWeight = stored?.weightKg {
     _saved = _canon(
       stored == null ? null : {for (final k in _keys) k: stored.field(k)},
     );
@@ -124,6 +125,7 @@ class StepSession extends ChangeNotifier {
   final bool _planStored;
 
   String? _saved;
+  num? _savedWeight;
 
   /// What this page would post now — null when it has nothing postable yet
   /// (step 2 with a metric missing or out of range, or the goal page before
@@ -204,6 +206,11 @@ class StepSession extends ChangeNotifier {
     return {for (final key in _keys) key: all[key]};
   }
 
+  Map<String, dynamic> withoutKeptWeight(Map<String, dynamic> page) => {
+    for (final MapEntry(:key, :value) in page.entries)
+      if (key != 'weightKg' || value != _savedWeight) key: value,
+  };
+
   /// The goal page waiting on the body is not "changed" — it cannot be
   /// saved yet, and says so instead of raising a dead save dock.
   bool get dirty => !needsBodyFirst && _canon(payload) != _saved;
@@ -225,6 +232,7 @@ class StepSession extends ChangeNotifier {
   /// must stay dirty (and the save dock up) until that edit is saved too.
   void markSaved(Map<String, dynamic> posted) {
     _saved = _canon(posted);
+    _savedWeight = posted['weightKg'] as num?;
     if (step == SettingsStep.region && !dirty) {
       answers.weekStartsOn = posted['weekStartsOn'] as int?;
     }
