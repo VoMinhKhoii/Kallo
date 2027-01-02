@@ -62,12 +62,12 @@ export function TargetHero({
             className={`font-semibold text-[40px] tabular-nums leading-none tracking-tight ${newTargetClass}`}
           >
             {newTarget.toLocaleString(locale)}{' '}
-            <span className="font-normal text-[15px] text-kallo-text-muted tracking-normal">
+            <span className="font-normal text-body text-kallo-text-muted tracking-normal">
               {t('kcal')}
             </span>
           </p>
           {diverged && savedCalorieTarget !== null ? (
-            <p className="mt-2 text-[13px] text-kallo-text-muted tabular-nums">
+            <p className="mt-2 text-detail text-kallo-text-muted tabular-nums">
               {tSettings('targetRitual.replaces', {
                 kcal: Math.round(savedCalorieTarget).toLocaleString(locale),
               })}
@@ -76,24 +76,24 @@ export function TargetHero({
           <dl className="mt-4 grid grid-cols-3 gap-3">
             {macroRows.map((row) => (
               <div key={row.label}>
-                <dt className="text-[13px] text-kallo-text-muted">
+                <dt className="text-detail text-kallo-text-muted">
                   {row.label}
                 </dt>
-                <dd className="mt-0.5 font-medium text-[15px] text-kallo-text tabular-nums">
+                <dd className="mt-0.5 font-medium text-body text-kallo-text tabular-nums">
                   {row.grams} {t('grams')}
                 </dd>
               </div>
             ))}
           </dl>
           {aggressivePace ? (
-            <p className="mt-4 text-[13px] text-kallo-danger">
+            <p className="mt-4 text-detail text-kallo-danger">
               {tSettings('targetRitual.aggressivePace', {
                 pace: (aggression ?? 0).toFixed(2),
               })}
             </p>
           ) : null}
           {/* The deficit or surplus itself reads on the pace row. */}
-          <p className="mt-4 text-[13px] text-kallo-text-muted">
+          <p className="mt-4 text-detail text-kallo-text-muted">
             {t('basedOnTdee')} ~{Math.round(tdee).toLocaleString(locale)}{' '}
             {t('kcal')}
             {goal === 'maintaining' && (

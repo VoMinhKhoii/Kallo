@@ -376,9 +376,8 @@ containers are unaffected, and a scale-out mostly is too: requests keep going
 to the running container (80 at a time) until the new one is ready, so only
 a container already at its limit makes them wait for the new one. Holding containers in startup a few
 seconds longer bills that startup CPU. If a deploy's candidate hits the 15 s
-hold without loading, it continues loading with CPU allocated while the smoke check
-polls, and the smoke check can fail the deploy: that is the intended hold on a
-build that does not load, not a flake to retry around.
+hold without loading, CPU is throttled between smoke check requests. The smoke
+check fails the deploy if the index is not ready within 60 seconds.
 
 - **Rollback.** Moving traffic back to an older revision keeps that
   revision's build. Redeploying an older commit rebuilds from today's database
@@ -839,7 +838,7 @@ That means:
 
 ### Production service: `kallo-prod`
 
-- CPU: `2` (`--cpu=2`), instance-based billing (`--no-cpu-throttling`)
+- CPU: `1` (`--cpu=1`), request-based billing (`--cpu-throttling`)
 - Memory: `2Gi`
 - Concurrency: `80`
 - Timeout: `60`
@@ -861,33 +860,17 @@ That means:
 - Plain runtime env includes the production billing boundary, RevenueCat app
   allowlist/project/public web key, and the explicit dark-launch controls.
 
-**CPU and cost.** Concurrent image resizes on one vCPU delayed static and RSC
-requests by up to 1.38 s in December 2026. A second vCPU lets native encodes
-and index workers run alongside Node. Keep concurrency at 80 until a load test
-shows whether earlier scale-out justifies additional cold starts. Lowering
-concurrency alone would still leave GC and signing-key refreshes throttled
-between requests.
+**CPU and cost.** Set `--cpu-throttling` explicitly on every deploy to restore
+[request-based billing](https://cloud.google.com/run/docs/configuring/billing-settings)
+even when the preceding revision used instance-based billing. A minimum of
+zero allows scale-to-zero, but frequent health checks and reminder requests
+can keep an instance alive all day. In December 2026, instance-based billing
+increased billable time from about 13 minutes a day to nearly 24 hours.
+On one vCPU, simultaneous image resizes can delay other requests. Measure
+burst latency and estimate the monthly cost before changing CPU allocation.
 
-[Instance-based billing](https://cloud.google.com/run/docs/configuring/billing-settings)
-keeps CPU allocated between requests. With `--min-instances=0` the service
-can still scale to zero, but [billing](https://cloud.google.com/run/pricing)
-covers both vCPUs and memory from startup to termination, with a one-minute
-minimum per instance. Idle time can last up to 15 minutes after the last
-request. Cloud Run can also shut down an idle instance sooner.
-
-Even with no user traffic, the `kallo-proxy` Worker calls
-`POST /api/v1/reminders/tick` every 15 minutes when the Worker has
-`REMINDER_TICK_SECRET` set (see [Meal reminders](#meal-reminders-optional-until-configured)).
-Those 96 scheduled requests per day can make billing nearly continuous if
-instances stay idle for the full window. Check billable time during quiet
-hours before counting on savings from scale-to-zero.
-
-After rollout compare billable instance time and spend, burst latency,
-`gc-pause` durations and signing-key timeouts against the previous revision.
-To restore request-based billing, explicitly deploy with `--cpu-throttling`.
-
-**Post-response work (`after()`) is best-effort here.** Even with CPU available,
-scale-down can interrupt work after the response. Today that covers the push fan-out (`lib/domain/notifications/`
+**Post-response work (`after()`) is best-effort here.** Cloud Run throttles CPU
+between requests and can interrupt background work at scale-down. Today that covers the push fan-out (`lib/domain/notifications/`
 `with-notifications.ts` and `push.ts`), the late row write of a kept
 nutrition-label scan, and the scan's link to its meal from
 `/api/v1/nutrition-label/log` (`lib/domain/nutrition/label-images/`). All of
@@ -1055,8 +1038,9 @@ The sender (`lib/ai/pipeline/telemetry/cloud-trace/ingest-sink.ts`) never
 blocks or fails an analysis: it queues, keeps one POST per request in flight
 with later lines batched behind it, bounds each POST at 3 s, and on any failure
 logs `[trace-ingest] dropped trace <id>` once and drops the rest of that trace.
-No retries. Scale-down can still drop queued lines (usually only the `final`
-event). The dashboard then falls back to the stdout copy, and the final
+No retries. In prod, CPU is throttled once a response ends, so lines still
+queued then (usually only the `final` event) can stall until the next request
+or be lost. The dashboard then falls back to the stdout copy, and the final
 status lives in `pipeline_requests` anyway.
 
 Nutrition reads no longer start a full-table warm automatically. A cold

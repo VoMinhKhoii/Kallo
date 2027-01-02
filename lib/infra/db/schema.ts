@@ -75,6 +75,7 @@ export const userProfiles = pgTable(
     aiProcessingConsentedAt: timestamp('ai_processing_consented_at', {
       withTimezone: true,
     }),
+    voiceReviewEpoch: uuid('voice_review_epoch'),
     // Meal reminders (docs/NOTIFICATIONS.md → "Reminders"): on by default, one
     // switch in Settings. `time_zone` is the IANA zone the mobile app reports with
     // its push registration — the reminder tick reads the user's local clock
@@ -170,6 +171,37 @@ export const userProfiles = pgTable(
     check(
       'user_profiles_week_starts_on_check',
       sql`${table.weekStartsOn} IN (0, 1, 6)`
+    ),
+  ]
+);
+
+export const voiceReviewSamples = pgTable(
+  'voice_review_samples',
+  {
+    userId: uuid('user_id')
+      .primaryKey()
+      .references(() => userProfiles.userId, { onDelete: 'cascade' }),
+    sampleId: uuid('sample_id').notNull(),
+    consentVersion: text('consent_version').notNull(),
+    consentedAt: timestamp('consented_at', { withTimezone: true })
+      .defaultNow()
+      .notNull(),
+    expiresAt: timestamp('expires_at', { withTimezone: true })
+      .default(sql`now() + interval '167 hours'`)
+      .notNull(),
+    wavBase64: text('wav_base64'),
+    transcript: text('transcript'),
+  },
+  (table) => [
+    index('voice_review_samples_expiry_idx').on(table.expiresAt),
+    check(
+      'voice_review_samples_bounded',
+      sql`
+      (${table.wavBase64} IS NULL) = (${table.transcript} IS NULL)
+      AND length(${table.wavBase64}) BETWEEN 1 AND 853392
+      AND length(${table.transcript}) BETWEEN 1 AND 2000
+      AND ${table.expiresAt} <= ${table.consentedAt} + interval '167 hours'
+    `
     ),
   ]
 );

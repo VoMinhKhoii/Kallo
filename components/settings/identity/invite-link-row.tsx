@@ -39,7 +39,7 @@ export function InviteLinkRow() {
       })}
     >
       <div className="flex w-full min-w-0 items-center gap-2 sm:w-auto sm:max-w-[60%]">
-        <span className="min-w-0 flex-1 truncate text-[14px] text-kallo-text-muted">
+        <span className="min-w-0 flex-1 truncate text-sm text-kallo-text-muted">
           {url.replace(/^https?:\/\//, '')}
         </span>
         <button

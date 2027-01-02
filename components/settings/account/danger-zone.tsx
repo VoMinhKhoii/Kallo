@@ -75,7 +75,7 @@ export function DangerZone({
         >
           <div className="flex flex-col gap-3">
             {managementUrl ? (
-              <div className="rounded-lg bg-kallo-danger/5 p-3 text-[13px] text-kallo-text">
+              <div className="rounded-lg bg-kallo-danger/5 p-3 text-detail text-kallo-text">
                 <p>{t('deleteSubscriptionWarning')}</p>
                 <a
                   href={managementUrl}
@@ -91,12 +91,12 @@ export function DangerZone({
                 </a>
               </div>
             ) : (
-              <p className="text-[13px] text-kallo-text-muted">
+              <p className="text-detail text-kallo-text-muted">
                 {t('deleteSubscriptionReminder')}
               </p>
             )}
             <label className="flex flex-col gap-1.5">
-              <span className="text-[13px] text-kallo-text-muted">
+              <span className="text-detail text-kallo-text-muted">
                 {t('deleteConfirmLabel', { word: confirmWord })}
               </span>
               <input

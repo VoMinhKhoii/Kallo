@@ -1,10 +1,24 @@
 # AI cost: where spend is recorded and how to read it
 
-Every model attempt (Gemini or Claude) writes one row to `analysis_model_budget_events`.
-The table is always on in prod (`ANALYSIS_BUDGET_EVENTS_ENABLED=false` silences
-it) and is the source of truth for spend. Full per-stage and per-LLM traces emit
-to Cloudflare D1 via `kallo-trace-ingest`; the legacy `pipeline_llm_calls` and
-`pipeline_llm_call_metadata` Postgres tables are no longer written.
+Meal analysis and Nutrition photo scans write one row per model attempt to
+`analysis_model_budget_events`. Production enables these rows by default.
+`ANALYSIS_BUDGET_EVENTS_ENABLED=false` disables them. Full per-stage and per-LLM
+traces go to Cloudflare D1 via `kallo-trace-ingest`. The legacy
+`pipeline_llm_calls` and `pipeline_llm_call_metadata` Postgres tables are retired.
+
+## Voice transcription
+
+`POST /api/v1/logging/voice` meters `gemini-transcribe-1` against the
+[daily AI spend limit](RATE_LIMITING.md#the-ai-spend-brake). The route settles
+its reservation in `ai_spend_days` using Vertex token usage. An unpriced attempt
+keeps the reservation. That table totals all metered AI work by UTC day.
+
+Transcription writes no `analysis_model_budget_events` row, so the dashboard
+and `scripts/bench/ai-cost.sql` omit it even though the SQL includes its rates.
+To estimate transcription cost separately, filter the Vertex token metric below
+to `gemini-transcribe-1` and apply the input and output rates. The
+[voice logs](VOICE.md#measuring-performance) measure latency and outcomes.
+Submitting the edited draft incurs the usual, separate meal analysis cost.
 
 ## What a row holds
 
@@ -23,8 +37,8 @@ to Cloudflare D1 via `kallo-trace-ingest`; the legacy `pipeline_llm_calls` and
 | `fallback_from` | on a Gemini attempt that re-ran a failed Claude call, the Claude model it stood in for. A Claude call with a JPEG, PNG, GIF or WebP image goes to Claude first and falls back like any other. A Claude model run on Gemini because there is no `ANTHROPIC_API_KEY`, or because its image is in another format, is not a fallback and leaves it `NULL` |
 | `error_category` | set on failed attempts (retries are separate rows). A failure no provider category fits (a schema slip, a refusal) is `unknown` |
 
-Count model calls with `request_count = 0`: the reservation row is not a call.
-Every finished attempt is a row, including one whose provider sent no usage.
+Use `request_count = 0` to count model calls for meals and scans. This excludes
+reservations and includes finished attempts where the provider sent no usage.
 
 Embeddings are not recorded: under 1% of spend (Vertex monitoring, 2026-09).
 

@@ -9,6 +9,7 @@ import '../../../../shared/widgets/form/kallo_switch.dart';
 import '../../../../shared/widgets/list/list_row.dart';
 import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
+import '../../../../theme/kallo_theme.dart';
 import '../../../privacy/data/ai_consent_providers.dart';
 import '../../../privacy/widgets/ai_consent_dialog.dart';
 
@@ -94,7 +95,15 @@ class _AiConsentToggleState extends ConsumerState<AiConsentToggle> {
                   padding: ListRow.statusPadding,
                   onRetry: _verify,
                 )
-                : null,
+                : turningOff || stillOn
+                ? null
+                : Padding(
+                  padding: const EdgeInsets.only(
+                    top: KalloSpacing.sp1,
+                    bottom: KalloSpacing.sp2,
+                  ),
+                  child: Text(subline, style: dashMeta()),
+                ),
         trailing: trailing,
       ),
     );

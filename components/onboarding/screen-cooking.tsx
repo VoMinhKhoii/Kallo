@@ -62,9 +62,9 @@ function OptionStrip({
               : 'text-[#8B8682] hover:text-kallo-text'
           )}
         >
-          <span className="font-medium text-[13px]">{opt.label}</span>
+          <span className="font-medium text-detail">{opt.label}</span>
           {opt.hint && (
-            <span className="mt-1 line-clamp-2 text-[10px] leading-tight opacity-70 sm:line-clamp-none">
+            <span className="mt-1 line-clamp-2 text-eyebrow desk:text-xs leading-tight opacity-70 sm:line-clamp-none">
               {opt.hint}
             </span>
           )}
@@ -112,7 +112,7 @@ export function ScreenCooking({ defaultValues, onChange }: ScreenCookingProps) {
           <h2 className="mb-2 font-normal font-serif text-2xl text-kallo-text tracking-tight">
             {t('cooking.title')}
           </h2>
-          <p className="font-sans-display text-[#8B8682] text-[15px] leading-relaxed">
+          <p className="font-sans-display text-[#8B8682] text-body desk:text-sm leading-relaxed">
             {t('cooking.subtitle')}
           </p>
         </div>
@@ -124,7 +124,7 @@ export function ScreenCooking({ defaultValues, onChange }: ScreenCookingProps) {
             name="oilUsage"
             render={({ field }) => (
               <FormItem className="rounded-[24px] border border-kallo-border bg-card p-5 sm:p-6">
-                <FormLabel className="mb-3 block font-bold text-[13px] text-kallo-text">
+                <FormLabel className="mb-3 block font-bold text-detail text-kallo-text">
                   {t('cooking.oilUsage')}
                 </FormLabel>
                 <FormControl>
@@ -163,7 +163,7 @@ export function ScreenCooking({ defaultValues, onChange }: ScreenCookingProps) {
             name="defaultRicePortion"
             render={({ field }) => (
               <FormItem className="rounded-[24px] border border-kallo-border bg-card p-5 sm:p-6">
-                <FormLabel className="mb-3 block font-bold text-[13px] text-kallo-text">
+                <FormLabel className="mb-3 block font-bold text-detail text-kallo-text">
                   {t('cooking.ricePortion')}
                 </FormLabel>
                 <FormControl>
@@ -202,7 +202,7 @@ export function ScreenCooking({ defaultValues, onChange }: ScreenCookingProps) {
             name="defaultProteinPortion"
             render={({ field }) => (
               <FormItem className="rounded-[24px] border border-kallo-border bg-card p-5 sm:p-6">
-                <FormLabel className="mb-3 block font-bold text-[13px] text-kallo-text">
+                <FormLabel className="mb-3 block font-bold text-detail text-kallo-text">
                   {t('cooking.proteinPortion')}
                 </FormLabel>
                 <FormControl>
@@ -241,7 +241,7 @@ export function ScreenCooking({ defaultValues, onChange }: ScreenCookingProps) {
             name="brothConsumption"
             render={({ field }) => (
               <FormItem className="rounded-[24px] border border-kallo-border bg-card p-5 sm:p-6">
-                <FormLabel className="mb-3 block font-bold text-[13px] text-kallo-text">
+                <FormLabel className="mb-3 block font-bold text-detail text-kallo-text">
                   {t('cooking.broth')}
                 </FormLabel>
                 <FormControl>

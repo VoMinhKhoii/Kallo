@@ -98,11 +98,11 @@ export function PlanControls() {
                       aria-valuetext={`${pace}, ${delta}`}
                     />
                   </FormControl>
-                  <span className="w-36 shrink-0 text-right tabular-nums">
-                    <span className="block text-[14px] text-kallo-text">
+                  <span className="w-36 desk:w-44 shrink-0 text-right tabular-nums">
+                    <span className="block text-sm text-kallo-text">
                       {pace}
                     </span>
-                    <span className="block text-[13px] text-kallo-text-muted">
+                    <span className="block text-detail text-kallo-text-muted">
                       {delta}
                     </span>
                   </span>

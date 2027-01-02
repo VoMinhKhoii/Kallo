@@ -104,10 +104,10 @@ export function ShareInviteRow({
     >
       <NotificationAvatars item={item} fallbackLabel={t('someone')} />
       <div className="min-w-0 flex-1">
-        <p className="font-sans-display text-[15px] text-kallo-text leading-[1.45]">
+        <p className="font-sans-display text-body text-kallo-text leading-[1.45]">
           <NotificationMessage item={item} fallbackLabel={t('someone')} />
         </p>
-        <div className="flex flex-wrap items-center gap-x-2 font-sans-display text-[13px] text-kallo-text-muted">
+        <div className="flex flex-wrap items-center gap-x-2 font-sans-display text-detail text-kallo-text-muted">
           <span>{formatElapsed(item.createdAt, locale)}</span>
           {mode && (
             <span>
@@ -131,7 +131,7 @@ export function ShareInviteRow({
               onClick={() => setConfirming('accept')}
               disabled={busy}
               aria-busy={action === 'accept'}
-              className="inline-flex items-center gap-1.5 rounded-full bg-kallo-text px-4 py-1.5 font-sans-display text-[12px] text-kallo-surface transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55"
+              className="inline-flex items-center gap-1.5 rounded-full bg-kallo-text px-4 py-1.5 font-sans-display text-xs desk:text-sm leading-normal text-kallo-surface transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-55"
             >
               {action === 'accept' && (
                 <Loader2 className="size-icon-small animate-spin" />
@@ -143,7 +143,7 @@ export function ShareInviteRow({
               onClick={() => setConfirming('dismiss')}
               disabled={busy}
               aria-busy={action === 'dismiss'}
-              className="inline-flex items-center gap-1.5 px-2 py-1.5 font-sans-display text-[12px] text-kallo-text-muted transition-colors hover:text-kallo-text disabled:cursor-not-allowed disabled:opacity-55"
+              className="inline-flex items-center gap-1.5 px-2 py-1.5 font-sans-display text-xs desk:text-sm leading-normal text-kallo-text-muted transition-colors hover:text-kallo-text disabled:cursor-not-allowed disabled:opacity-55"
             >
               {action === 'dismiss' && (
                 <Loader2 className="size-icon-small animate-spin" />
@@ -152,7 +152,7 @@ export function ShareInviteRow({
             </button>
           </div>
         ) : (
-          <span className="mt-2 inline-flex rounded-full bg-kallo-hover px-2.5 py-0.5 font-medium font-sans-display text-[11px] text-kallo-text-muted">
+          <span className="mt-2 inline-flex rounded-full bg-kallo-hover px-2.5 py-0.5 font-medium font-sans-display text-label text-kallo-text-muted">
             {t(statusKey(status))}
           </span>
         )}

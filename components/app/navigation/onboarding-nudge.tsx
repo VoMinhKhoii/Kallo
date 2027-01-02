@@ -93,10 +93,10 @@ export function OnboardingNudge({
           <Sparkles className="size-icon-micro" />
         </span>
         <span className="min-w-0 flex-1">
-          <span className="block truncate font-medium font-sans-display text-[11px] text-kallo-text leading-tight">
+          <span className="block truncate font-medium font-sans-display text-label text-kallo-text leading-tight">
             {t('minimizedTitle')}
           </span>
-          <span className="block font-sans-display text-[10px] text-kallo-text-muted leading-tight">
+          <span className="block font-sans-display text-eyebrow desk:text-xs text-kallo-text-muted leading-tight">
             {t('stepCounter', { current: currentStepLabel, total })}
           </span>
         </span>
@@ -130,15 +130,15 @@ export function OnboardingNudge({
         >
           <Sparkles className="size-icon-micro" />
         </span>
-        <span className="font-medium font-sans-display text-[10px] text-kallo-text-muted uppercase tracking-[0.06em]">
+        <span className="font-medium font-sans-display text-eyebrow desk:text-xs text-kallo-text-muted uppercase tracking-[0.06em]">
           {t('stepCounter', { current: currentStepLabel, total })}
         </span>
       </div>
 
-      <p className="mb-1 font-medium font-sans-display text-[12px] text-kallo-text leading-snug">
+      <p className="mb-1 font-medium font-sans-display text-xs text-kallo-text leading-snug">
         {t('title')}
       </p>
-      <p className="mb-3 font-sans-display text-[11px] text-kallo-text-muted leading-relaxed">
+      <p className="mb-3 font-sans-display text-label text-kallo-text-muted leading-relaxed">
         {t('description')}
       </p>
 
@@ -159,7 +159,7 @@ export function OnboardingNudge({
       <button
         type="button"
         onClick={onResume}
-        className="w-full rounded-lg bg-kallo-btn px-3 py-2 font-medium font-sans-display text-[11px] text-kallo-btn-ink shadow-kallo-btn/20 shadow-sm transition-colors hover:bg-kallo-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
+        className="w-full rounded-lg bg-kallo-btn px-3 py-2 font-medium font-sans-display text-label text-kallo-btn-ink shadow-kallo-btn/20 shadow-sm transition-colors hover:bg-kallo-btn-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent focus-visible:ring-offset-2 focus-visible:ring-offset-card"
       >
         {t('cta')}
       </button>

@@ -78,7 +78,7 @@ export function FeedEntry({ entry }: { entry: CircleFeedEntry }) {
         <ProfileAvatar avatarUrl={friend.avatarUrl} label={label} />
         <div className="min-w-0 flex-1">
           <FeedEntryIdentity label={label} meal={meal} />
-          <p className="font-medium font-sans-display text-[15px] text-kallo-text leading-[1.45]">
+          <p className="font-medium font-sans-display text-body text-kallo-text leading-[1.45]">
             {capitalizeFirst(meal.rawInput)}
           </p>
           {hasNutrition && (
@@ -102,14 +102,14 @@ export function FeedEntry({ entry }: { entry: CircleFeedEntry }) {
                 // three one-decimal figures broke "716 kcal" onto two lines.
                 grams={wholeGrams(grams)}
                 leading={
-                  <span className="whitespace-nowrap font-medium font-sans-display text-[15px] text-kallo-text tabular-nums">
+                  <span className="whitespace-nowrap font-medium font-sans-display text-body text-kallo-text tabular-nums">
                     {kcalLabel}
                   </span>
                 }
               />
             </div>
           )}
-          <div className="mt-2.5 flex flex-wrap items-center gap-x-6 gap-y-1 font-sans-display text-[14px] text-kallo-text-muted tabular-nums">
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-6 gap-y-1 font-sans-display text-kallo-text-muted text-sm tabular-nums leading-normal">
             <button
               type="button"
               aria-label={heartLabel}

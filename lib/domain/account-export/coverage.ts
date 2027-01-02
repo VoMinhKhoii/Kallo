@@ -53,7 +53,13 @@ const PIPELINE_TRACE =
 
 export const EXPORT_COVERAGE: Readonly<Record<string, ExportCoverage>> = {
   // --- Account & profile ---------------------------------------------------
-  user_profiles: { exported: 'profile' },
+  user_profiles: {
+    exported: 'profile',
+    excludedColumns: {
+      voice_review_epoch:
+        'Internal concurrency token invalidating earlier voice uploads on withdrawal.',
+    },
+  },
   public_profiles: {
     exported: 'circleProfile',
     excludedColumns: { user_id: OWN_ID },
@@ -232,6 +238,14 @@ export const EXPORT_COVERAGE: Readonly<Record<string, ExportCoverage>> = {
   },
 
   // --- Support -------------------------------------------------------------
+  voice_review_samples: {
+    exported: 'support.voiceSamples',
+    excludedColumns: {
+      user_id: OWN_ID,
+      sample_id:
+        'Internal handle for a pending transcription, replaced on each opt-in.',
+    },
+  },
   user_feedback: {
     exported: 'support.feedback',
     excludedColumns: { user_id: OWN_ID },

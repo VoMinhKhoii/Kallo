@@ -100,6 +100,7 @@ export const APP_ROUTE_PATTERNS = [
   '/api/v1/logging/day',
   '/api/v1/logging/day/complete',
   '/api/v1/logging/day/skip',
+  '/api/v1/logging/voice',
   '/api/v1/meals',
   '/api/v1/meals/[mealId]',
   '/api/v1/meals/[mealId]/duplicate',

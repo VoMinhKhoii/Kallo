@@ -255,26 +255,28 @@ void main() {
   });
 
   for (final platform in [TargetPlatform.iOS, TargetPlatform.android]) {
-    testWidgets('the scan glyph is offered on ${platform.name}', (
+    testWidgets('Scan product is only in the mode picker on ${platform.name}', (
       tester,
     ) async {
-      // Barcode logging runs on both phone platforms, and the row hides the
-      // glyph wherever it is not offered. Reset before the test body ends —
-      // the binding asserts on a foundation debug variable left set.
       debugDefaultTargetPlatformOverride = platform;
-      _sizeTo(tester);
-      await tester.pumpWidget(_wrap(_container(), const QuickLogSheet()));
-      await tester.pumpAndSettle();
-
-      final scan = find.bySemanticsLabel('logging.barcode.title'.tr());
-      final found = scan.evaluate().length;
-      debugDefaultTargetPlatformOverride = null;
-      expect(
-        found,
-        1,
-        reason:
-            'the sheet must pass onBarcodePressed, or the row hides the glyph',
-      );
+      try {
+        _sizeTo(tester);
+        await tester.pumpWidget(_wrap(_container(), const QuickLogSheet()));
+        await tester.pumpAndSettle();
+        final scan = find.text('logging.modeSelector.barcode'.tr());
+        expect(scan, findsNothing);
+        expect(
+          find.bySemanticsLabel('logging.barcode.title'.tr()),
+          findsNothing,
+        );
+        await tester.tap(
+          find.bySemanticsLabel('logging.modeSelector.title'.tr()).first,
+        );
+        await tester.pumpAndSettle();
+        expect(scan, findsOneWidget);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
     });
   }
 }

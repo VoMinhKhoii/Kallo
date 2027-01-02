@@ -38,6 +38,11 @@ const sonnet = {
 };
 
 export const MODEL_RATES: Record<string, ModelRate> = {
+  'gemini-transcribe-1': {
+    inputPerMTokUsd: 1.25,
+    cachedInputPerMTokUsd: 0,
+    outputPerMTokUsd: 7.5,
+  },
   'gemini-3.1-flash-lite': {
     inputPerMTokUsd: 0.25,
     cachedInputPerMTokUsd: 0.025,

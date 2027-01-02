@@ -65,8 +65,8 @@ List<CompareRow> compareRows() => [
   _row(tr('paywall.compareLogging'), free: const Included()),
   _row(tr('paywall.compareMacros'), free: const Included()),
   _row(tr('paywall.compareAi')),
+  _row(tr('paywall.compareVoice')),
   _row(tr('paywall.compareLabel')),
-  _row(tr('paywall.compareVisual')),
   _row(tr('paywall.compareMicros')),
   _row(tr('paywall.compareModes')),
   _row(

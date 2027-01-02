@@ -51,14 +51,14 @@ export function CircleAddMenu() {
               if (!requirePremium('unlimited_circle')) return;
               setAction('group');
             }}
-            className="gap-2 font-sans-display text-[13px] text-kallo-text"
+            className="gap-2 font-sans-display text-detail text-kallo-text"
           >
             <Users2 className="size-icon-inline" />
             {t('createGroup')}
           </DropdownMenuItem>
           <DropdownMenuItem
             onSelect={() => setAction('friend')}
-            className="gap-2 font-sans-display text-[13px] text-kallo-text"
+            className="gap-2 font-sans-display text-detail text-kallo-text"
           >
             <UserPlus className="size-icon-inline" />
             {t('addFriend')}

@@ -1,12 +1,17 @@
 'use client';
 
+import type { CSSProperties } from 'react';
 import { GaugeDial } from '@/components/shared/gauge/gauge-dial';
-import { gaugeMacroLines } from '@/components/shared/gauge/gauge-lines';
+import {
+  gaugeMacroLines,
+  readoutSize,
+} from '@/components/shared/gauge/gauge-lines';
 import {
   COMPOSITION_COLORS,
   COMPOSITION_ICONS,
   type CompositionKey,
 } from '@/components/shared/nutrition/composition';
+import { cn } from '@/lib/core/ui/cn';
 import { gaugeMetaSize } from '@/lib/core/ui/gauge-figure-size';
 import { LABEL_GAP, labelLineHeight } from '@/lib/core/ui/gauge-strip-metrics';
 
@@ -59,11 +64,16 @@ export function MacroDial({
           style={{ color }}
         />
         <span
-          className="whitespace-nowrap font-medium font-sans-display text-kallo-text-muted uppercase tracking-[0.3px]"
-          style={{
-            fontSize: `${gaugeMetaSize(radius)}px`,
-            lineHeight: `${labelLineHeight(radius)}px`,
-          }}
+          className={cn(
+            readoutSize(false, label),
+            'whitespace-nowrap font-medium font-sans-display text-kallo-text-muted uppercase tracking-[0.3px]'
+          )}
+          style={
+            {
+              '--line-size': `${gaugeMetaSize(radius)}px`,
+              lineHeight: `${labelLineHeight(radius)}px`,
+            } as CSSProperties
+          }
         >
           {label}
         </span>

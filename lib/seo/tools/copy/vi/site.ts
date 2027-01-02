@@ -83,6 +83,15 @@ export const ui: ToolUi = {
   bmi: 'BMI',
   standardWho: 'Thang WHO',
   standardAsia: 'Thang châu Á',
+  korea: 'Hàn Quốc',
+  malaysia: 'Malaysia',
+  singapore: 'Singapore',
+  singaporeRisk: {
+    under: 'Gầy',
+    low: 'Nguy cơ thấp',
+    moderate: 'Nguy cơ trung bình',
+    high: 'Nguy cơ cao',
+  },
   bands: {
     under: 'Gầy',
     normal: 'Bình thường',

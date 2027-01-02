@@ -39,7 +39,7 @@ export function OlderPagesFooter({
   return (
     <>
       {status === 'loading' && (
-        <p className="py-2 text-center font-sans-display text-[11px] text-kallo-text-muted">
+        <p className="py-2 text-center font-sans-display text-label text-kallo-text-muted">
           {loadingLabel}
         </p>
       )}

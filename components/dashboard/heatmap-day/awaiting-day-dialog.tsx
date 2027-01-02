@@ -102,7 +102,7 @@ export function AwaitingDayDialog({
       dialogClassName="sm:max-w-md"
       bodyClassName="px-4 md:px-[22px]"
     >
-      <p className="pt-2 text-[13px] text-kallo-text-muted leading-relaxed">
+      <p className="pt-2 text-detail text-kallo-text-muted leading-relaxed">
         {isToday ? (
           t('todayNote')
         ) : (

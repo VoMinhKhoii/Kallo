@@ -144,7 +144,7 @@ export function ScreenBodyMetrics({
           <h2 className="mb-1.5 font-normal font-serif text-2xl text-kallo-text tracking-tight">
             {t('bodyMetrics.title')}
           </h2>
-          <p className="text-[#8B8682] text-[14px] leading-relaxed">
+          <p className="text-[#8B8682] text-sm leading-relaxed">
             {t('bodyMetrics.subtitle')}
           </p>
         </div>
@@ -168,10 +168,10 @@ export function ScreenBodyMetrics({
             />
           ) : (
             <div className="rounded-[28px] border border-kallo-border border-dashed bg-card p-5">
-              <p className="font-medium text-[14px] text-kallo-text">
+              <p className="font-medium text-sm text-kallo-text">
                 Fill the basics to unlock targets.
               </p>
-              <p className="mt-1 text-[#8B8682] text-[13px] leading-relaxed">
+              <p className="mt-1 text-[#8B8682] text-detail leading-relaxed">
                 Once sex, weight, height, age, and activity are filled, this
                 side turns into your live calorie target and macro planner.
               </p>

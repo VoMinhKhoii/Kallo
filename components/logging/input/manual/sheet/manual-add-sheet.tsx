@@ -5,6 +5,7 @@ import { useTranslations } from 'next-intl';
 import { useRef, useState } from 'react';
 import { Drawer as VaulDrawer } from 'vaul';
 import { DrawerContent, DrawerTitle } from '@/components/ui/drawer';
+import { preventComposingEscape } from '@/lib/core/ui/input-composition';
 import {
   initialManualGrams,
   manualPeek,
@@ -71,6 +72,7 @@ export function ManualAddSheet({
     <VaulDrawer.NestedRoot open={open} onOpenChange={onOpenChange}>
       <DrawerContent
         aria-describedby={undefined}
+        onEscapeKeyDown={preventComposingEscape}
         // The search's own autoFocus lands before the meal sheet's focus trap
         // pauses for this one, and the trap pulls focus straight back; from
         // here it runs once the trap has paused. Opened onto a food (an
@@ -80,7 +82,7 @@ export function ManualAddSheet({
           event.preventDefault();
           search.current?.focus();
         }}
-        className="mt-0 h-[calc(100dvh-env(safe-area-inset-top)-8px)] max-h-none rounded-none border-0 bg-transparent font-sans-display text-kallo-text data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-none data-[vaul-drawer-direction=bottom]:border-0 [&>div:first-child]:hidden"
+        className="mt-0 h-[calc(100dvh-env(safe-area-inset-top)-8px)] max-h-none rounded-none border-0 bg-transparent mx-auto w-full sm:max-w-lg font-sans-display text-kallo-text data-[vaul-drawer-direction=bottom]:mt-0 data-[vaul-drawer-direction=bottom]:max-h-none data-[vaul-drawer-direction=bottom]:border-0 [&>div:first-child]:hidden"
       >
         <DrawerTitle className="sr-only">{t('sheetTitle')}</DrawerTitle>
         <ManualPeekStrip

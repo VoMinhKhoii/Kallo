@@ -17,11 +17,6 @@ import '../../../models/logging/cheat.dart';
 /// have to import a widget to name it.
 enum MealLogMode { normal, cheat, manual, barcode }
 
-/// Single source of truth for whether barcode logging is offered: the two
-/// phone platforms, where `camera` and `mobile_scanner` both run. It was
-/// iOS-only until 2026-11-27, which left Android users with three modes and
-/// no way to scan. Every entry point (the + menu's row, the composer's camera)
-/// gates on this so they can't drift apart.
 bool get isBarcodeLoggingSupported =>
     defaultTargetPlatform == TargetPlatform.iOS ||
     defaultTargetPlatform == TargetPlatform.android;

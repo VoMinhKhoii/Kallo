@@ -18,7 +18,7 @@ export function MetricInput({ unit, integer, ...props }: MetricInputProps) {
       {unit && (
         <span
           aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-[13px] text-kallo-text-muted"
+          className="pointer-events-none absolute inset-y-0 right-3 flex items-center text-detail text-kallo-text-muted"
         >
           {unit}
         </span>

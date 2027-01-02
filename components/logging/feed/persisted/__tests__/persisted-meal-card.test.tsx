@@ -106,6 +106,20 @@ const mealWithUnknownMacros: PersistedMeal = {
 };
 
 describe('PersistedMealCard', () => {
+  it('uses the composer outline on regular cards and only the tan inset on cheat meals', () => {
+    const regular = renderCard(mealWithUnknownMacros);
+    const surface = regular.container.querySelector('article .bg-card');
+    expect(surface).toHaveClass('shadow-xs', 'ring-1', 'ring-kallo-border/60');
+    expect(surface).not.toHaveClass('inset-ring');
+    regular.unmount();
+
+    const cheat = renderCard({ ...mealWithUnknownMacros, entryMode: 'cheat' });
+    const estimate = cheat.container.querySelector('article .bg-card');
+    expect(estimate).toHaveClass('inset-ring', 'inset-ring-kallo-accent/58');
+    expect(estimate).not.toHaveClass('ring-1');
+    expect(estimate).not.toHaveClass('shadow-xs');
+  });
+
   it('keeps the precise meal until removal is confirmed in the shared menu', async () => {
     const user = userEvent.setup();
     const onDelete = vi.fn();

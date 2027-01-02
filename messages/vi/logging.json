@@ -1,7 +1,50 @@
 {
+  "voice": {
+    "open": "Mô tả bữa ăn bằng giọng nói",
+    "checking": "Đang kiểm tra quyền…",
+    "plans": "Xem các gói",
+    "waiting": "Đang chờ micrô…",
+    "recording": "Đang ghi âm",
+    "left": "Còn {seconds} giây",
+    "ready": "Đã ghi âm 20 giây",
+    "info": "Ghi âm và quyền riêng tư",
+    "disclosure": "Nhấn dấu tích để gửi bản ghi âm đến Google Gemini tại Mỹ. Google có thể lưu để phát hiện lạm dụng. Kallo chỉ lưu khi bạn chọn chia sẻ.",
+    "share": "Chia sẻ bản ghi âm này để kiểm tra",
+    "shareHint": "Tôi đã đủ 18 tuổi và đồng ý để Kallo kiểm tra độ chính xác của bản ghi âm và văn bản trong tối đa 7 ngày. Mẫu này thay thế mẫu trước. Tôi có thể xóa trong Cài đặt → Quyền riêng tư.",
+    "sharing": "Đang chia sẻ bản ghi âm này để kiểm tra",
+    "send": "Chuyển thành chữ",
+    "preparing": "Đang xử lý âm thanh…",
+    "sending": "Đang chuyển thành chữ…",
+    "sendingShared": "Đang chuyển thành chữ… Nếu đóng bây giờ, bạn vẫn có thể xóa mẫu trong Cài đặt → Quyền riêng tư.",
+    "close": "Đóng",
+    "copy": "Bạn có thể sao chép nội dung trước khi đóng.",
+    "hint": "Sửa nội dung ghi âm",
+    "use": "Thêm vào bản nháp",
+    "cancel": "Hủy",
+    "over": "Rút gọn nội dung để bữa ăn không quá 500 ký tự.",
+    "shared": "Đã lưu mẫu ghi âm để kiểm tra.",
+    "notShared": "Không lưu được mẫu ghi âm.",
+    "error": {
+      "permission": "Hãy cho phép dùng micrô trong phần cài đặt rồi thử lại.",
+      "unsupported": "Thiết bị này chưa hỗ trợ ghi âm. Bạn có thể gõ mô tả bữa ăn.",
+      "recording": "Quá trình ghi âm bị gián đoạn. Vui lòng thử lại.",
+      "changed": "Nhật ký đã thay đổi. Chưa thêm nội dung.",
+      "noSpeech": "Chưa nghe rõ lời nói. Hãy thử nói gần micrô hơn.",
+      "limit": "Bạn đã đạt giới hạn ghi âm. Hãy thử lại sau hoặc gõ mô tả bữa ăn.",
+      "network": "Tạm thời chưa thể dùng giọng nói. Hãy thử lại hoặc gõ mô tả bữa ăn.",
+      "paid": "Cần gói Premium để dùng giọng nói.",
+      "consent": "Hãy cho phép AI xử lý dữ liệu trong phần Quyền riêng tư để dùng giọng nói."
+    },
+    "sampleTitle": "Mẫu ghi âm",
+    "sampleHint": "Xóa bản ghi âm và văn bản bạn đã chia sẻ để kiểm tra độ chính xác. Các bữa ăn vẫn còn trong nhật ký.",
+    "remove": "Xóa mẫu",
+    "confirm": "Xóa mẫu ghi âm của bạn?",
+    "removed": "Đã xóa mẫu ghi âm nếu có.",
+    "removeFailed": "Chưa xóa được mẫu ghi âm."
+  },
   "title": "Bạn đã ăn gì?",
+  "composerPlaceholder": "Thêm món ăn…",
   "placeholder": "Mô tả bữa ăn...",
-  "barcodeScan": "Quét mã vạch",
   "barcodeProtein": "Đạm",
   "barcodeCarbs": "Carb",
   "barcodeFat": "Béo",
@@ -109,6 +152,7 @@
     "lateNight3Named": "Thức khuya, {name} có đói không?"
   },
   "feedArea": {
+    "estimateUnavailable": "Bữa này có thể đã được lưu. Hãy xem lại nhật ký.",
     "savedMeal": "Đã lưu bữa ăn",
     "saveError": "Không thể lưu bữa ăn",
     "mealUpdatedToast": "Đã cập nhật bữa ăn",
@@ -276,11 +320,13 @@
   },
   "mode": {
     "normal": "Tính ngay",
-    "normalDescription": "Tách bữa ăn thành nguyên liệu để ước tính chính xác",
+    "normalDescription": "Mô tả bữa ăn bằng lời của bạn",
     "manual": "Thủ công",
     "manualDescription": "Chọn nguyên liệu và khối lượng",
     "cheat": "Bữa xả",
-    "cheatDescription": "Ước tính nhanh cho một bữa ăn lớn"
+    "cheatDescription": "Ước tính nhanh cho một bữa ăn lớn",
+    "barcode": "Quét sản phẩm",
+    "barcodeDescription": "Quét mã vạch hoặc bảng dinh dưỡng"
   },
   "modePicker": {
     "ariaLabel": "Chế độ ghi"

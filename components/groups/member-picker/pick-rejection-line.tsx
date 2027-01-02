@@ -31,7 +31,7 @@ export function PickRejectionLine({
   return (
     <p
       role="alert"
-      className="text-left font-sans-display text-[13px] text-kallo-error leading-snug"
+      className="text-left font-sans-display text-detail text-kallo-error leading-snug"
     >
       {text}
     </p>

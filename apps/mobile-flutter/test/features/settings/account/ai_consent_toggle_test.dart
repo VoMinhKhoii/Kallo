@@ -7,6 +7,7 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 import 'package:kallo_mobile/features/onboarding/data/profile_row.dart';
 import 'package:kallo_mobile/features/onboarding/providers/onboarding_providers.dart';
+import 'package:kallo_mobile/features/privacy/data/ai_consent_providers.dart';
 import 'package:kallo_mobile/features/privacy/widgets/ai_consent_dialog.dart';
 import 'package:kallo_mobile/features/settings/widgets/account/ai_consent_toggle.dart';
 import 'package:kallo_mobile/services/auth/session_provider.dart';
@@ -84,7 +85,14 @@ void main() {
       await _pumpToggle(tester, api: FakeApiClient(), locale: Locale(code));
 
       final line = find.textContaining('Claude');
-      expect(tester.widget<Text>(line).data, endsWith('Google Gemini'));
+      final copy = tester.widget<Text>(line).data;
+      expect(copy, contains('Google Gemini'));
+      expect(
+        copy,
+        contains(
+          code == 'en' ? 'deletes any shared voice sample' : 'xóa mẫu ghi âm',
+        ),
+      );
       expect(
         tester
             .renderObject<RenderParagraph>(
@@ -120,7 +128,10 @@ void main() {
   testWidgets('only Allow turns it on', (tester) async {
     final api =
         FakeApiClient()
-          ..reply = (_) => {'aiProcessingConsentedAt': '2026-12-17T00:00:00Z'};
+          ..reply =
+              (_) => {
+                'aiProcessingConsentedAt': kAiConsentTextDate.toIso8601String(),
+              };
     await _pumpToggle(tester, api: api, consented: false);
     KalloSwitch toggle() => tester.widget(find.byType(KalloSwitch));
 

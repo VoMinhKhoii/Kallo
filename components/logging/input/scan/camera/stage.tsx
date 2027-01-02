@@ -67,7 +67,7 @@ export function ScanCameraStage({
           />
         )}
         {!held && problem && (
-          <p className="absolute inset-x-8 top-1/2 -translate-y-1/2 text-center text-[14px] text-white leading-5">
+          <p className="absolute inset-x-8 top-1/2 -translate-y-1/2 text-center text-sm text-white leading-5">
             {problem}
           </p>
         )}
@@ -89,7 +89,7 @@ export function ScanCameraStage({
             <p
               role="status"
               aria-live="polite"
-              className="absolute inset-x-0 bottom-5 flex items-center justify-center gap-2 text-[14px] text-white"
+              className="absolute inset-x-0 bottom-5 flex items-center justify-center gap-2 text-sm text-white"
             >
               <Loader2 className="size-icon-inline animate-spin" />
               {busy}

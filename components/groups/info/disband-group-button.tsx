@@ -19,7 +19,7 @@ export function DisbandGroupButton({ group }: { group: ChatGroupDetail }) {
       trigger={
         <button
           type="button"
-          className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left font-medium font-sans-display text-[13px] text-kallo-error hover:bg-kallo-hover"
+          className="flex min-h-11 w-full items-center gap-3 rounded-lg px-3 py-2 text-left font-medium font-sans-display text-detail text-kallo-error hover:bg-kallo-hover"
         >
           <Trash2 className="size-icon-inline" aria-hidden="true" />
           {t('disband')}

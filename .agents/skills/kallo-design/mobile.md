@@ -264,12 +264,19 @@ opens or closes on text (`LoggingSpacing.card`): the first and last lines each
 carry ~4px of line-height slack above and below their glyphs, so a flat 16 reads
 top-heavy. Equal *optically*, not geometrically — that is the one that matters.
 
+Meal cards are an exception to the borderless default. In review and after
+saving, a regular meal has a 1pt `borderSoft` outline. A saved cheat meal
+keeps its single tan outline at 58% and the approximate calorie total.
+
 The composer card has no inset of its own. It is the 52pt field shape
 (`KalloRadii.input`) at rest and grows a second row on focus or while it holds
-text (96pt with one line). The +, camera and send are 36pt discs in 44pt
-targets, 4 in from the card's edge. At rest the first disc shows the mode's own
-icon, a lightning or a pizza, with no name and no +. As the field grows that
-same icon slides 38pt out to sit beside its name and a + fades into the disc
+text (96pt with one line). The controls have 44pt targets, 4 in from the card's
+edge. The + and send keep their 36pt discs. The mic uses a 20pt `textSoft`
+icon with a warm disc only while pressed. The camera belongs only in the
+**Scan product** menu row. At rest the first disc shows the mode's own icon,
+a lightning or a pizza, with no name and no +.
+As the field grows, the icon slides 38pt beside its name and a + fades into
+the disc
 (owner, 2026-12-26). In a narrow row the cheat level goes first, then the name
 shrinks. The text sits `sp3_5` from the top and
 `sp5` from the sides, which puts a 20pt cursor about 16 below the edge. There

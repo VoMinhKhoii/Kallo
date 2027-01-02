@@ -60,7 +60,7 @@ export function IngredientSearchPanel({
         {results.length > 0 && (
           <div
             aria-hidden
-            className="flex items-baseline justify-between gap-3 px-4 pt-2 pb-1 font-sans-display text-[14px] text-kallo-text-muted"
+            className="flex items-baseline justify-between gap-3 px-4 pt-2 pb-1 font-sans-display text-sm text-kallo-text-muted"
           >
             <span className="truncate">
               {shownQuery
@@ -87,16 +87,16 @@ export function IngredientSearchPanel({
             )}
           >
             <div className="min-w-0 flex-1">
-              <div className="line-clamp-2 text-[15px] text-kallo-text leading-[1.3]">
+              <div className="line-clamp-2 text-body text-kallo-text leading-[1.3]">
                 {ingredientName(result)}
               </div>
               <ManualSubtitleLine
                 subtitle={searchSubtitle(result, stateWord)}
               />
             </div>
-            <span className="shrink-0 whitespace-nowrap text-[15px] text-kallo-text tabular-nums">
+            <span className="shrink-0 whitespace-nowrap text-body text-kallo-text tabular-nums">
               {formatKcal(result.per100g.caloriesKcal)}{' '}
-              <span className="text-[13px] text-kallo-text-muted">kcal</span>
+              <span className="text-detail text-kallo-text-muted">kcal</span>
             </span>
           </div>
         ))}

@@ -55,10 +55,8 @@ export function ManualAmountCard({
     <section className="overflow-hidden rounded-[22px] bg-card">
       {state && (
         <div className="flex min-h-[52px] items-center justify-between gap-3 px-4">
-          <span className="text-[16px] text-kallo-text">{t('weighed')}</span>
-          <span className="text-[16px] text-kallo-text">
-            {stateWord(state)}
-          </span>
+          <span className="text-base text-kallo-text">{t('weighed')}</span>
+          <span className="text-base text-kallo-text">{stateWord(state)}</span>
         </div>
       )}
       <div
@@ -68,8 +66,8 @@ export function ManualAmountCard({
         )}
       >
         <div className="min-w-0">
-          <p className="text-[16px] text-kallo-text">{t('amount')}</p>
-          <p className="mt-0.5 text-[14px] text-kallo-text-muted">
+          <p className="text-base text-kallo-text">{t('amount')}</p>
+          <p className="mt-0.5 text-sm text-kallo-text-muted">
             {t('kcalPer100Line', {
               kcal: formatKcal(food.per100g.caloriesKcal),
             })}
@@ -101,7 +99,7 @@ export function ManualAmountCard({
               }
             />
             {anchors && (
-              <p className="truncate text-[12px] text-kallo-text-muted">
+              <p className="truncate text-xs leading-normal text-kallo-text-muted">
                 {claimed?.label ?? t('customAmount')}
               </p>
             )}
@@ -118,7 +116,10 @@ export function ManualAmountCard({
         </div>
       </div>
       {vessel && anchors && (
-        <div className="border-kallo-border border-t px-4 pt-2 pb-3">
+        <div
+          data-vaul-no-drag
+          className="border-kallo-border border-t px-4 pt-2 pb-3"
+        >
           <VesselTape
             vessel={vessel}
             anchors={anchors}

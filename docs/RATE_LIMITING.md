@@ -92,6 +92,7 @@ code.
 | `accountExport` (**one at a time**, shared by web and mobile) | user | — / — / 5 | **closed** |
 | `analyzeMeal` (typed meals + cheat mode; **one at a time**) | user | — / — / 30 | **closed** |
 | `analyzeMealClarify` (a cheat-mode clarify answer, not one of the 30) | user | — / — / 30 | **closed** |
+| `voice` (dictation, **one at a time**) | user | 5 / — / 30 | **closed** |
 | `labelOcr` (**one at a time**) | user | 5 / 30 / 100 | **closed** |
 | `relogCandidates` (**two at a time**) | user | 60 / 900 / 5000 | degraded |
 | `relogWrite` (stage + instant save share it; **one at a time**) | user | 12 / 120 / 500 | degraded |
@@ -383,6 +384,7 @@ the server reading or parsing a byte. `handleRouteError` also maps any stray
 | `POST /api/v1/waitlist` | 8 KB, read before the limiters (an in-memory refusal is cheaper than a limiter round trip) | app envelope, via `handleRouteError` |
 | `POST /api/csp-report` | 32 KB | app envelope, via `handleRouteError` |
 | Protected `/api/v1` JSON routes and `/api/analyze-meal`, via `readJsonBody` | 64 KB | app envelope, via `handleRouteError` / `serializeError` |
+| `POST /api/v1/logging/voice` | `VOICE_BODY_BYTES` (640,000 PCM bytes, Base64 framing plus 512 bytes), 256 bytes for `DELETE` | app envelope via `handleRouteError` |
 | `POST /api/v1/nutrition-label/scan` | `ceil(OCR_MAX_IMAGE_BYTES × 4/3) + 4 KB` (base64 inflation + JSON framing), derived from the image cap so the two cannot drift | app envelope, via `mapNutritionLabelError`'s pass-through → `handleRouteError` |
 | RevenueCat + Supabase auth-hook webhooks | unchanged | `readBoundedWebhookBody`, now a thin adapter over the same reader, still throwing `WebhookPayloadTooLargeError` so each handler answers in its provider's shape |
 
@@ -428,6 +430,7 @@ except invite lookup (IP) and the two global budgets.
 | Route / action | Policies | Key | Refusal, and what the client sees |
 |---|---|---|---|
 | `GET /api/v1/account` + `exportMyDataAction` | `accountExport` (5 per UTC day, one in flight) | `user` | Route → **429** `RATE_LIMITED` + `Retry-After` (5 s for an in-flight export, otherwise time until UTC midnight). The direct web action returns the same error envelope and `retryAfterSeconds`; both clients show localized export retry copy. Limiter unavailable → **503**, no export starts. `DELETE` on this route remains a separate erasure action. |
+| `POST /api/v1/logging/voice` | `voice` and spend brake before reading audio, 90 s lease, 15 s provider deadline | `user` | **429** on limit, **503** on limiter failure. No paid call for malformed or silent audio. Access checks and sample deletion never consume the allowance. |
 | `POST /api/v1/nutrition-label/scan` + `scanNutritionLabelAction` (via `withOcrGuard`) | `labelOcr` (5/min, 30/hr, 100/day, one at a time) **then**, immediately before the Gemini call, `ocrGlobalDaily` and the AI spend brake | `user`, then `global:'ocr'` | Per-user/concurrency block → **429** + `Retry-After`, and it spends nothing app-wide. Global budget exhausted → **429**; its limiter down (fail-closed) → **503** `RATE_LIMITER_UNAVAILABLE` + `Retry-After: 10`. An oversized body → **413** `PAYLOAD_TOO_LARGE`. All pass through `mapNutritionLabelError` untouched; the web action folds them to the `rate_limited` / `server_error` codes. |
 | `sendChatGroupMessage` (`POST /api/v1/chat-groups/{groupId}/messages`) | `chatMessageSend`, charged before any database read | `user` (actor) | Route → **429** + `Retry-After` via `handleRouteError`. Placed after `requireGroupAccess` it bounded neither the membership lookup nor the circle-quota read, so bogus group ids drove unlimited reads on a two-connection pool. |
 | `createShareReplyAction` (`POST /api/v1/groups/shares/reply`) | `shareReply` | `user` (actor) | same |
@@ -545,6 +548,7 @@ work ends, `rate_limit_release` swaps the estimate for the metered cost.
 | Kind | Path | Reserved | Settled by |
 |---|---|---|---|
 | `meal` | `POST /api/analyze-meal` (typed meals, cheat mode; dish rescue and chunked Call 2 run inside it) | $0.03 | the stream's guard release (close or client abort) |
+| `voice` | `POST /api/v1/logging/voice` after Premium and AI consent checks | $0.005 | route `finally`, using Vertex usage or the estimate for an unpriced attempt |
 | `labelOcr` | `withOcrGuard` (REST scan + web action), reserved inside `chargeGlobal` right before the provider call | $0.02 | `withOcrGuard`'s `finally` |
 
 Rules that keep the count honest:

@@ -66,7 +66,7 @@ export function GroupAddPeople({ group }: { group: ChatGroupDetail }) {
 
   if (candidates.length === 0) {
     return (
-      <p className="px-1.5 font-sans-display text-[12px] text-kallo-text-muted">
+      <p className="px-1.5 font-sans-display text-xs leading-normal text-kallo-text-muted">
         {t('everyoneIn')}
       </p>
     );
@@ -86,7 +86,7 @@ export function GroupAddPeople({ group }: { group: ChatGroupDetail }) {
       </div>
 
       {filtered.length === 0 ? (
-        <p className="px-1.5 py-1 font-sans-display text-[12px] text-kallo-text-muted">
+        <p className="px-1.5 py-1 font-sans-display text-xs leading-normal text-kallo-text-muted">
           {t('noMatches')}
         </p>
       ) : (
@@ -126,7 +126,7 @@ export function GroupAddPeople({ group }: { group: ChatGroupDetail }) {
               disabled={
                 addMembers.isPending || picker.blocked || !roster.settled
               }
-              className="inline-flex w-full items-center justify-center rounded-xl bg-kallo-btn px-4 py-2 font-medium font-sans-display text-[13px] text-kallo-btn-ink transition-colors hover:bg-kallo-btn/90 disabled:cursor-not-allowed disabled:opacity-50"
+              className="inline-flex w-full items-center justify-center rounded-xl bg-kallo-btn px-4 py-2 font-medium font-sans-display text-detail text-kallo-btn-ink transition-colors hover:bg-kallo-btn/90 disabled:cursor-not-allowed disabled:opacity-50"
             >
               {t('addCta')} · {picker.picks.length}
             </button>

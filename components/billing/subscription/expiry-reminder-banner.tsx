@@ -29,7 +29,7 @@ export function ExpiryReminderBanner({
         <p className="text-[14px] text-kallo-text">
           {t(complimentary ? 'promoExpiryTitle' : 'expiryTitle')}
         </p>
-        <p className="mt-0.5 text-[13px] text-kallo-text-soft">
+        <p className="mt-0.5 text-detail text-kallo-text-soft">
           {t(complimentary ? 'promoExpiryBody' : 'expiryBody', {
             days: daysRemaining,
           })}

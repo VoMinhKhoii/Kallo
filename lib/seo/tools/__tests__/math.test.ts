@@ -3,6 +3,7 @@ import { calcBMR, calcTDEE } from '@/lib/domain/onboarding/tdee';
 import {
   bmi,
   bmiBand,
+  bmiDisplay,
   ftInToCm,
   goalPlan,
   kgToLb,
@@ -10,6 +11,7 @@ import {
   normalWeightRange,
   proteinPerMeal,
   proteinRange,
+  singaporeBmiRisk,
   valid,
 } from '@/lib/seo/tools/math';
 
@@ -227,5 +229,39 @@ describe('unit conversion', () => {
   it('round-trips pounds and converts feet and inches', () => {
     expect(lbToKg(kgToLb(70))).toBeCloseTo(70, 10);
     expect(ftInToCm(5, 10)).toBeCloseTo(177.8, 5);
+  });
+});
+
+describe('adult BMI comparisons', () => {
+  it('compares the same worked example across three charts', () => {
+    const value = bmi(75, 170);
+    expect(value.toFixed(1)).toBe('26.0');
+    expect(bmiBand(value, 'asia')).toBe('obese');
+    expect(bmiBand(value, 'malaysia')).toBe('over');
+    expect(singaporeBmiRisk(value)).toBe('moderate');
+  });
+
+  it('keeps Singapore risk labels separate from Malaysian weight categories', () => {
+    for (const [value, category, risk] of [
+      [18.49, 'under', 'under'],
+      [18.5, 'normal', 'low'],
+      [22.99, 'normal', 'low'],
+      [23, 'over', 'moderate'],
+      [27.49, 'over', 'moderate'],
+      [27.5, 'obese', 'high'],
+    ] as const) {
+      expect(bmiBand(value, 'malaysia')).toBe(category);
+      expect(singaporeBmiRisk(value)).toBe(risk);
+    }
+  });
+
+  it('marks results just below a cut-off even when they round up', () => {
+    const format = (n: number, digits: number) => n.toFixed(digits);
+    for (const limit of [18.5, 23, 25, 27.5, 30]) {
+      expect(bmiDisplay(limit - 0.01, format)).toBe(`< ${limit.toFixed(1)}`);
+      expect(bmiDisplay(limit, format)).toBe(limit.toFixed(1));
+    }
+    expect(bmi(73.96, 172)).toBe(25);
+    expect(bmi(70.4, 160)).toBe(27.5);
   });
 });

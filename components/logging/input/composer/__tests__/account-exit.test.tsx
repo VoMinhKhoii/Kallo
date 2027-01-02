@@ -37,6 +37,9 @@ vi.mock('@/lib/actions/identity/account', () => ({
 vi.mock('@/hooks/meals/queries/use-ingredient-search', () => ({
   useIngredientSearch: () => ({ data: [], isFetching: false }),
 }));
+vi.mock('@/components/billing/premium-guard-provider', () => ({
+  usePremiumGuard: () => ({ locked: () => false }),
+}));
 vi.mock('@/hooks/ui/use-mobile', () => ({ useIsMobile: () => false }));
 
 beforeEach(() => {

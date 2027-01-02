@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { type ReactNode, useState } from 'react';
 import type {
   ActivityLevel,
   BiologicalSex,
@@ -81,6 +81,7 @@ export function BodyFields({
   ui,
   state,
   allowImperial,
+  weightField,
   withSex = true,
   withAge = true,
   withActivity = true,
@@ -88,6 +89,7 @@ export function BodyFields({
   ui: ToolUi;
   state: ReturnType<typeof useBody>;
   allowImperial: boolean;
+  weightField?: ReactNode;
   withSex?: boolean;
   withAge?: boolean;
   withActivity?: boolean;
@@ -129,12 +131,14 @@ export function BodyFields({
           value={body.age}
         />
       ) : null}
-      <WeightField
-        imperial={imperial}
-        kg={body.weightKg}
-        label={ui.weight}
-        onKg={(weightKg) => set({ weightKg })}
-      />
+      {weightField ?? (
+        <WeightField
+          imperial={imperial}
+          kg={body.weightKg}
+          label={ui.weight}
+          onKg={(weightKg) => set({ weightKg })}
+        />
+      )}
       {imperial ? (
         <div className="grid grid-cols-2 gap-2">
           <NumberField

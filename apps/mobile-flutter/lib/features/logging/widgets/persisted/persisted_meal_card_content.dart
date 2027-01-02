@@ -54,15 +54,15 @@ class PersistedMealCardContent extends StatelessWidget {
         color: KalloColors.elev,
         borderRadius: borderRadius,
       ),
-      foregroundDecoration:
-          meal.isCheat
-              ? BoxDecoration(
-                borderRadius: borderRadius,
-                border: Border.all(
-                  color: KalloColors.accent.withValues(alpha: 0.58),
-                ),
-              )
-              : null,
+      foregroundDecoration: BoxDecoration(
+        borderRadius: borderRadius,
+        border: Border.all(
+          color:
+              meal.isCheat
+                  ? KalloColors.accent.withValues(alpha: 0.58)
+                  : KalloColors.borderSoft,
+        ),
+      ),
       child: Semantics(
         button: details != null ? true : null,
         expanded: details != null ? expanded : null,

@@ -1,0 +1,1 @@
+ALTER TABLE "user_profiles" ADD COLUMN "voice_review_epoch" uuid;

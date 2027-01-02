@@ -40,7 +40,7 @@ export function SettingsRail({
           onClick={() => onShow(page)}
           aria-current={selected ? 'page' : undefined}
           className={cn(
-            'flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-left text-[15px] transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent',
+            'flex h-9 w-full items-center gap-2.5 rounded-lg px-3 text-left text-body desk:text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-kallo-accent',
             selected
               ? 'bg-kallo-hover font-medium text-kallo-text'
               : 'text-kallo-text-muted hover:bg-card hover:text-kallo-text'

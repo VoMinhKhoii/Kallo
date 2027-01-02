@@ -189,7 +189,7 @@
   },
   "aiConsent": {
     "label": "Phân tích bữa ăn bằng AI",
-    "hint": "Kallo dùng Claude và Google Gemini để ước tính bữa ăn của bạn. Khi tắt, việc ghi bữa ăn bằng AI và quét nhãn sẽ tạm dừng.",
+    "hint": "Kallo dùng Claude và Google Gemini. Khi tắt, Kallo tạm dừng ghi bữa ăn bằng AI, nhập bằng giọng nói và quét nhãn, đồng thời xóa mẫu ghi âm bạn đã chia sẻ.",
     "turningOff": "Đang tắt…",
     "offFailed": "Không tắt được. Phân tích bữa ăn bằng AI vẫn đang bật.",
     "unknown": "Không kiểm tra được cài đặt này. Phân tích bữa ăn bằng AI tạm dừng cho đến khi tải xong.",

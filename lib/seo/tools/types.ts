@@ -100,6 +100,10 @@ export interface ToolUi {
   bmi: string;
   standardWho: string;
   standardAsia: string;
+  korea: string;
+  malaysia: string;
+  singapore: string;
+  singaporeRisk: Record<'under' | 'low' | 'moderate' | 'high', string>;
   bands: Record<'under' | 'normal' | 'over' | 'obese', string>;
   normalRange: string;
   fillIn: string;

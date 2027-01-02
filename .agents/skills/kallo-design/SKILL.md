@@ -46,7 +46,7 @@ and layout**. Read only the doc for the surface you're building — not both.
 
 If they want a **visual artifact** (slide, mock, throwaway prototype, marketing surface): copy the assets you need out of this skill folder into the working project, link `colors_and_type.css` for the fonts and type, override its older `--kallo-*` colors with the values in `app/globals.css`, follow the type and color rules from README.md, and produce a single self-contained HTML file the user can view. Prefer Lora for any text above 18px; prefer Be Vietnam Pro for everything else.
 
-If they're working on **production Next.js code** for the Kallo app: read the real components in this repo; this skill is a reference, not a replacement. `app/globals.css` defines the `--kallo-*` tokens, the named type ramp (`text-display`, `text-h1`–`text-h4`, `text-caption`, `text-2xs`, `text-eyebrow`), the semantic spacing (`p-card`, `gap-section`, `py-band`) and the warm shadow scale, and re-points the shadcn tokens (`primary`, `destructive`, `ring`, `border`) at the palette. `components/ui/button.tsx` holds the `buttonVariants` table. The live specimen page is `/design-system` in the running app (unlisted, noindexed).
+If they're working on **production Next.js code** for the Kallo app: read the real components in this repo; this skill is a reference, not a replacement. `app/globals.css` defines the `--kallo-*` tokens, the named type ramp (`text-display`, `text-h1`–`text-h4`), the signed-in text sizes (README → "Signed-in app type"), the semantic spacing (`p-card`, `gap-section`, `py-band`) and the warm shadow scale, and re-points the shadcn tokens (`primary`, `destructive`, `ring`, `border`) at the palette. `components/ui/button.tsx` holds the `buttonVariants` table. The live specimen page is `/design-system` in the running app (unlisted, noindexed).
 
 If the user invokes this skill **with no other guidance**: ask them what they want to build (deck? marketing page? prototype? new app screen?), get a couple specifics (audience, surface, length), then act as an expert designer who outputs HTML artifacts *or* production code, depending on the need.
 
@@ -77,7 +77,8 @@ The README has a full **Drift watchlist** section calling out 8 anti-patterns th
 
 ## Hard rules
 
-- **Sentence case** for every button, link and heading. UPPERCASE only for 10px eyebrow labels.
+- **Three text sizes in the signed-in app, on a computer:** 16 for what the person reads first, 14 for supporting text and navigation, 12 for small labels. Ask for a class (`text-base`, `text-sm`, `text-xs`, or `text-body`, `text-detail`, `text-label` where the phone is 1px smaller), never a pixel value. Big figures and titles keep their own sizes. The table is in README → "Signed-in app type".
+- **Sentence case** for every button, link and heading. UPPERCASE only for small section labels (12px in the app, the 10px eyebrow on public pages).
 - **No emoji.** Anywhere. Use Lucide icons instead.
 - **Icon allowance is small**: `ArrowRight`, `ArrowUp`, `Sparkles`, `Flame` (once, the calorie ring), `Check`, `ChevronDown`, and the four nav-rail icons. Anything else needs to justify itself.
 - **No pure red, no pure green, no purple gradients.** Status colors are sage `#7ca368` and terracotta `#d37b69`. One exception (owner, 2026-10-14): the delete action inside a confirm uses conventional error red (`--kallo-error-fill` behind white text, `--kallo-error` for red text), and every web confirm goes through `components/shared/confirm-dialog` (medium-500 Lora title, one filled action, Cancel bare until hover).

@@ -1,6 +1,6 @@
 {
-  "id": "321d3559-8a6f-455e-95ad-98c1cab0684f",
-  "prevId": "6b6ea07f-223c-4cfa-b637-595e823a33f6",
+  "id": "9413a16e-9f58-463e-a3d7-0946945c45a4",
+  "prevId": "c48b40c3-e508-486e-b82c-6ef83cc3efc5",
   "version": "7",
   "dialect": "postgresql",
   "tables": {
@@ -7794,6 +7794,12 @@
           "primaryKey": false,
           "notNull": false
         },
+        "voice_review_epoch": {
+          "name": "voice_review_epoch",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": false
+        },
         "meal_reminders_enabled": {
           "name": "meal_reminders_enabled",
           "type": "boolean",
@@ -8256,6 +8262,98 @@
         "vietnamese_food_composition_amount_unit_check": {
           "name": "vietnamese_food_composition_amount_unit_check",
           "value": "\"vietnamese_food_composition\".\"amount_unit\" IN ('g', 'ml')"
+        }
+      },
+      "isRLSEnabled": false
+    },
+    "public.voice_review_samples": {
+      "name": "voice_review_samples",
+      "schema": "",
+      "columns": {
+        "user_id": {
+          "name": "user_id",
+          "type": "uuid",
+          "primaryKey": true,
+          "notNull": true
+        },
+        "sample_id": {
+          "name": "sample_id",
+          "type": "uuid",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "consent_version": {
+          "name": "consent_version",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": true
+        },
+        "consented_at": {
+          "name": "consented_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now()"
+        },
+        "expires_at": {
+          "name": "expires_at",
+          "type": "timestamp with time zone",
+          "primaryKey": false,
+          "notNull": true,
+          "default": "now() + interval '167 hours'"
+        },
+        "wav_base64": {
+          "name": "wav_base64",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        },
+        "transcript": {
+          "name": "transcript",
+          "type": "text",
+          "primaryKey": false,
+          "notNull": false
+        }
+      },
+      "indexes": {
+        "voice_review_samples_expiry_idx": {
+          "name": "voice_review_samples_expiry_idx",
+          "columns": [
+            {
+              "expression": "expires_at",
+              "isExpression": false,
+              "asc": true,
+              "nulls": "last"
+            }
+          ],
+          "isUnique": false,
+          "concurrently": false,
+          "method": "btree",
+          "with": {}
+        }
+      },
+      "foreignKeys": {
+        "voice_review_samples_user_id_user_profiles_user_id_fk": {
+          "name": "voice_review_samples_user_id_user_profiles_user_id_fk",
+          "tableFrom": "voice_review_samples",
+          "tableTo": "user_profiles",
+          "columnsFrom": [
+            "user_id"
+          ],
+          "columnsTo": [
+            "user_id"
+          ],
+          "onDelete": "cascade",
+          "onUpdate": "no action"
+        }
+      },
+      "compositePrimaryKeys": {},
+      "uniqueConstraints": {},
+      "policies": {},
+      "checkConstraints": {
+        "voice_review_samples_bounded": {
+          "name": "voice_review_samples_bounded",
+          "value": "\n      (\"voice_review_samples\".\"wav_base64\" IS NULL) = (\"voice_review_samples\".\"transcript\" IS NULL)\n      AND length(\"voice_review_samples\".\"wav_base64\") BETWEEN 1 AND 853392\n      AND length(\"voice_review_samples\".\"transcript\") BETWEEN 1 AND 2000\n      AND \"voice_review_samples\".\"expires_at\" <= \"voice_review_samples\".\"consented_at\" + interval '167 hours'\n    "
         }
       },
       "isRLSEnabled": false

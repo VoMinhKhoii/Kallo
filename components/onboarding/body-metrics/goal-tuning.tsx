@@ -57,7 +57,7 @@ export function GoalTuning({
     <section className="space-y-4 rounded-[28px] border border-kallo-border bg-card p-5">
       <div className="flex flex-col gap-4 border-kallo-border/80 border-b pb-4 xl:flex-row xl:items-end xl:justify-between">
         <div>
-          <span className="mb-1 block font-bold text-[11px] text-kallo-stone uppercase tracking-widest">
+          <span className="mb-1 block font-bold text-label text-kallo-stone uppercase tracking-widest">
             {t('bodyMetrics.tdee')}
           </span>
           <div className="font-normal font-serif text-4xl text-kallo-text tracking-tighter">
@@ -69,7 +69,7 @@ export function GoalTuning({
         </div>
 
         <div className="w-full xl:w-auto">
-          <label className="mb-2 block font-bold text-[11px] text-kallo-stone uppercase tracking-widest">
+          <label className="mb-2 block font-bold text-label text-kallo-stone uppercase tracking-widest">
             {t('bodyMetrics.goal')}
           </label>
           <FormField
@@ -87,7 +87,7 @@ export function GoalTuning({
                           field.onChange(g);
                           reportChange();
                         }}
-                        className={`rounded-lg px-3 py-1.5 font-medium text-[14px] transition-all ${
+                        className={`rounded-lg px-3 py-1.5 font-medium text-sm transition-all ${
                           field.value === g
                             ? 'bg-kallo-thumb text-kallo-text shadow-sm'
                             : 'text-[#8B8682] hover:text-kallo-text'
