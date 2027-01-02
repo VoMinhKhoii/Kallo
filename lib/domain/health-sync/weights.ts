@@ -10,6 +10,7 @@ import {
   lt,
   lte,
   ne,
+  notInArray,
   or,
   sql,
 } from 'drizzle-orm';
@@ -61,7 +62,27 @@ export async function importWeights(
   readings: WeightReading[]
 ): Promise<number> {
   return db.transaction(async (tx) => {
-    const changed = await tx
+    const moved = await tx
+      .delete(bodyWeightLog)
+      .where(
+        and(
+          eq(bodyWeightLog.userId, person.userId),
+          inArray(
+            bodyWeightLog.healthReadingId,
+            readings.map((reading) => reading.healthReadingId)
+          ),
+          notInArray(
+            sql`(${bodyWeightLog.healthReadingId}, ${bodyWeightLog.loggedDate})`,
+            readings.map(
+              (reading) =>
+                sql`(${reading.healthReadingId}, ${reading.loggedDate}::date)`
+            )
+          )
+        )
+      )
+      .returning({ loggedDate: bodyWeightLog.loggedDate });
+
+    const saved = await tx
       .insert(bodyWeightLog)
       .values(
         readings.map((reading) => ({
@@ -98,8 +119,9 @@ export async function importWeights(
       })
       .returning({ loggedDate: bodyWeightLog.loggedDate });
 
-    if (changed.length > 0) await followCurrentWeight(tx, person);
-    return changed.length;
+    const changed = moved.length + saved.length;
+    if (changed > 0) await followCurrentWeight(tx, person);
+    return changed;
   });
 }
 

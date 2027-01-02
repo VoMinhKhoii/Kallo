@@ -119,6 +119,24 @@ describe.skipIf(!local)('importing weights', () => {
     expect(await weightLog(owner.userId)).toEqual([[day, '71.50', 'b']]);
   });
 
+  it('moves a reading whose date was changed on the phone', async () => {
+    const owner = await person();
+    await importWeights(owner, [
+      reading('2026-07-01', 72, 'moves'),
+      reading('2026-07-03', 71, 'stays'),
+    ]);
+    expect(
+      await importWeights(owner, [
+        reading('2026-07-02', 72, 'moves'),
+        reading('2026-07-03', 71, 'stays'),
+      ])
+    ).toBe(2);
+    expect(await weightLog(owner.userId)).toEqual([
+      ['2026-07-02', '72.00', 'moves'],
+      ['2026-07-03', '71.00', 'stays'],
+    ]);
+  });
+
   it('never makes a reading from before the account the current weight', async () => {
     const owner = await person('70');
     await importWeights(owner, [reading('2025-09-01', 80)]);
