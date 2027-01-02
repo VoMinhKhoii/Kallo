@@ -109,9 +109,15 @@ class _DisplayNameRowState extends ConsumerState<DisplayNameRow> {
                         textCapitalization: TextCapitalization.words,
                         onSubmitted: (_) => _save(),
                         style: dashBody(),
-                        decoration: InputDecoration.collapsed(
+                        decoration: InputDecoration(
                           hintText: tr('groups.invite.appearPlaceholder'),
-                        ).copyWith(counterText: ''),
+                          isCollapsed: true,
+                          filled: false,
+                          counterText: '',
+                          border: InputBorder.none,
+                          enabledBorder: InputBorder.none,
+                          focusedBorder: InputBorder.none,
+                        ),
                       ),
                     ),
                   ],
