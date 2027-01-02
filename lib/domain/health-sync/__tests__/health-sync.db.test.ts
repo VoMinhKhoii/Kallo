@@ -24,7 +24,7 @@ const sql = local
   ? postgres(encodeDbUrl(url), { max: 1, prepare: false })
   : null;
 const owners: string[] = [];
-const JOINED = new Date('2026-06-15T03:00:00Z');
+const TYPED = new Date('2026-06-15T03:00:00Z');
 
 function pg() {
   if (!sql) throw new Error('Local database required');
@@ -39,7 +39,7 @@ async function person(weightKg = '70') {
     INSERT INTO public.user_profiles (user_id, weight_kg) VALUES (${userId}, ${weightKg})
     ON CONFLICT (user_id) DO UPDATE SET weight_kg = excluded.weight_kg
   `;
-  return { userId, joinedAt: JOINED };
+  return { userId, typedAt: TYPED };
 }
 
 async function typeWeight(userId: string, loggedDate: string, kg: string) {
@@ -119,7 +119,25 @@ describe.skipIf(!local)('importing weights', () => {
     expect(await weightLog(owner.userId)).toEqual([[day, '71.50', 'b']]);
   });
 
-  it('never makes a reading from before the account the current weight', async () => {
+  it('moves a reading whose date was changed on the phone', async () => {
+    const owner = await person();
+    await importWeights(owner, [
+      reading('2026-07-01', 72, 'moves'),
+      reading('2026-07-03', 71, 'stays'),
+    ]);
+    expect(
+      await importWeights(owner, [
+        reading('2026-07-02', 72, 'moves'),
+        reading('2026-07-03', 71, 'stays'),
+      ])
+    ).toBe(2);
+    expect(await weightLog(owner.userId)).toEqual([
+      ['2026-07-02', '72.00', 'moves'],
+      ['2026-07-03', '71.00', 'stays'],
+    ]);
+  });
+
+  it('never makes a reading from before the last typed weight the current one', async () => {
     const owner = await person('70');
     await importWeights(owner, [reading('2025-09-01', 80)]);
 
@@ -133,8 +151,15 @@ describe.skipIf(!local)('importing weights', () => {
     expect(await profileWeight(owner.userId)).toBe(71);
   });
 
-  it('leaves the profile on a newer typed weight', async () => {
-    const owner = await person();
+  it('leaves a weight typed in Settings alone when only history arrives', async () => {
+    const owner = await person('68');
+    await typeWeight(owner.userId, '2026-04-10', '72');
+    await importWeights(owner, [reading('2026-03-01', 75)]);
+    expect(await profileWeight(owner.userId)).toBe(68);
+  });
+
+  it('leaves the profile alone under a newer typed weight', async () => {
+    const owner = await person('69.5');
     await typeWeight(owner.userId, '2026-07-10', '69.5');
     await importWeights(owner, [reading('2026-07-05', 75)]);
     expect(await profileWeight(owner.userId)).toBe(69.5);
@@ -176,6 +201,17 @@ describe.skipIf(!local)('removing weights deleted on the phone', () => {
     expect(await removeImportedWeights(owner, ['only'])).toBe(1);
     expect(await weightLog(owner.userId)).toEqual([]);
     expect(await profileWeight(owner.userId)).toBe(71);
+  });
+
+  it('keeps a correction typed in Settings when the wrong reading goes', async () => {
+    const owner = await person('70');
+    await typeWeight(owner.userId, '2026-04-10', '72');
+    await importWeights(owner, [reading('2026-06-20', 55, 'wrong')]);
+    await pg()`UPDATE public.user_profiles SET weight_kg = 70 WHERE user_id = ${owner.userId}`;
+
+    const corrected = { ...owner, typedAt: new Date('2026-06-21T00:00:00Z') };
+    expect(await removeImportedWeights(corrected, ['wrong'])).toBe(1);
+    expect(await profileWeight(owner.userId)).toBe(70);
   });
 });
 

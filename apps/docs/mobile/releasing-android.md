@@ -95,6 +95,17 @@ APK is signed with the debug key and nothing is uploaded.
    the policy URL. Exercise microphone denial, cancellation and removal in
    Settings → Preferences on a physical device. See [Meal dictation](../../../docs/VOICE.md).
 
+6. Before a build with Health Connect reaches closed testing, complete the
+   [health apps declaration](https://support.google.com/googleplay/android-developer/answer/14738291)
+   with **Activity and Fitness** and **Nutrition and Weight Management**, and give a reason for
+   each permission: `WRITE_NUTRITION` sends logged meals, `WRITE_WEIGHT` sends typed weights,
+   `READ_WEIGHT` brings in weights from scales and other apps, `READ_STEPS` saves the daily total
+   and shows today's on the Health Connect page. Google asks that each one has
+   [a clear benefit for the user](https://support.google.com/googleplay/android-developer/answer/12991134),
+   so keep that count on the page while steps are not used elsewhere. In Data safety, add
+   **Health info** (weight) and **Fitness info** (steps): collected, optional, linked to the
+   account, for app functionality, not shared. The privacy policy that names them must be live.
+
 ## Google sign-in
 
 Android Google sign-in checks the app's signing certificate. Add an **Android** OAuth

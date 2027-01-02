@@ -58,6 +58,7 @@ export function buildScreenUpdate(
       'carbsTargetG',
       'fatTargetG'
     );
+    if (has('weightKg')) updateObj.weightTypedAt = new Date();
     if (has('aggression')) {
       updateObj.aggression =
         data.aggression != null ? String(data.aggression) : null;

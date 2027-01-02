@@ -10,6 +10,7 @@ import {
   lt,
   lte,
   ne,
+  notInArray,
   or,
   sql,
 } from 'drizzle-orm';
@@ -20,16 +21,8 @@ import {
   saveProfileWeight,
   type WeighedPerson,
 } from '@/lib/domain/weight/current-weight';
-import { type AppTransaction, db } from '@/lib/infra/db/client';
+import { db } from '@/lib/infra/db/client';
 import { bodyWeightLog } from '@/lib/infra/db/schema';
-
-async function followCurrentWeight(
-  tx: AppTransaction,
-  person: WeighedPerson
-): Promise<void> {
-  const current = await findCurrentWeight(tx, person);
-  if (current !== null) await saveProfileWeight(tx, person.userId, current);
-}
 
 export async function loadTypedWeights(
   userId: string,
@@ -61,7 +54,27 @@ export async function importWeights(
   readings: WeightReading[]
 ): Promise<number> {
   return db.transaction(async (tx) => {
-    const changed = await tx
+    const moved = await tx
+      .delete(bodyWeightLog)
+      .where(
+        and(
+          eq(bodyWeightLog.userId, person.userId),
+          inArray(
+            bodyWeightLog.healthReadingId,
+            readings.map((reading) => reading.healthReadingId)
+          ),
+          notInArray(
+            sql`(${bodyWeightLog.healthReadingId}, ${bodyWeightLog.loggedDate})`,
+            readings.map(
+              (reading) =>
+                sql`(${reading.healthReadingId}, ${reading.loggedDate}::date)`
+            )
+          )
+        )
+      )
+      .returning({ loggedDate: bodyWeightLog.loggedDate });
+
+    const saved = await tx
       .insert(bodyWeightLog)
       .values(
         readings.map((reading) => ({
@@ -98,8 +111,12 @@ export async function importWeights(
       })
       .returning({ loggedDate: bodyWeightLog.loggedDate });
 
-    if (changed.length > 0) await followCurrentWeight(tx, person);
-    return changed.length;
+    const changed = moved.length + saved.length;
+    const current = await findCurrentWeight(tx, person);
+    if (changed > 0 && current?.imported) {
+      await saveProfileWeight(tx, person.userId, current.weightKg);
+    }
+    return changed;
   });
 }
 
@@ -108,6 +125,7 @@ export async function removeImportedWeights(
   healthReadingIds: string[]
 ): Promise<number> {
   return db.transaction(async (tx) => {
+    const before = await findCurrentWeight(tx, person);
     const removed = await tx
       .delete(bodyWeightLog)
       .where(
@@ -118,7 +136,10 @@ export async function removeImportedWeights(
       )
       .returning({ loggedDate: bodyWeightLog.loggedDate });
 
-    if (removed.length > 0) await followCurrentWeight(tx, person);
+    const current = await findCurrentWeight(tx, person);
+    if (removed.length > 0 && before?.imported && current) {
+      await saveProfileWeight(tx, person.userId, current.weightKg);
+    }
     return removed.length;
   });
 }
