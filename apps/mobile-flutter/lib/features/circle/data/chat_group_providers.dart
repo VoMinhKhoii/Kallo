@@ -163,6 +163,7 @@ Future<void> removeGroupMember(
       .timeout(_groupRequestTimeout);
   container.invalidate(chatGroupDetailProvider(groupId));
   container.invalidate(sharedMealFeedProvider(groupId));
+  container.invalidate(sharedMealEntryProvider);
   container.invalidate(chatGroupsProvider);
 }
 

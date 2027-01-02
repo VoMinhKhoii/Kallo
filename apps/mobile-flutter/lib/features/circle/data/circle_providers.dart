@@ -30,6 +30,7 @@ import 'feed_providers.dart'
     show friendsReadMarkerProvider, sharedMealFeedProvider;
 import 'foreground_poll/foreground_poll.dart';
 import 'local_blocks.dart';
+import 'share_entry_provider.dart' show sharedMealEntryProvider;
 
 /// How often the ambient wall re-polls for new shared meals (web parity).
 const Duration kCirclePollInterval = Duration(seconds: 30);
@@ -205,6 +206,7 @@ Future<void> removeCircleFriend(WidgetRef ref, String targetUserId) async {
   // Its latestSharedAt may be the removed friend's share.
   ref.invalidate(friendsReadMarkerProvider);
   ref.invalidate(sharedMealFeedProvider);
+  ref.invalidate(sharedMealEntryProvider);
   ref.invalidate(chatGroupDetailProvider);
 }
 
@@ -314,6 +316,7 @@ Future<ShareResult> setMealShareVisibility(
   });
   container.invalidate(circleFeedProvider);
   container.invalidate(sharedMealFeedProvider);
+  container.invalidate(sharedMealEntryProvider);
   return (
     visibility: json['visibility'] as String? ?? visibility,
     shareId: json['shareId'] as String?,
