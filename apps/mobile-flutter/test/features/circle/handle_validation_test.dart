@@ -40,21 +40,6 @@ void main() {
     });
   });
 
-  group('normalizeDisplayName', () {
-    test('trims', () {
-      expect(normalizeDisplayName('  Khoi  '), 'Khoi');
-    });
-
-    test('an empty draft is null — that clears the saved name', () {
-      expect(normalizeDisplayName(''), isNull);
-      expect(normalizeDisplayName('   '), isNull);
-    });
-
-    test('keeps case and interior spacing', () {
-      expect(normalizeDisplayName('Võ Minh Khôi'), 'Võ Minh Khôi');
-    });
-  });
-
   group('limits mirror the server schema', () {
     test('handle length bounds match the shape regex', () {
       expect(kHandleMinLength, 3);

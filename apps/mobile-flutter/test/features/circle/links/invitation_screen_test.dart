@@ -257,7 +257,11 @@ void main() {
     messenger.setMockMethodCallHandler(messages, (_) async => null);
     messenger.setMockStreamHandler(
       events,
-      MockStreamHandler.inline(onListen: (_, sink) => stream = sink),
+      MockStreamHandler.inline(
+        onListen: (_, sink) {
+          stream = sink;
+        },
+      ),
     );
     var status = 'open';
     final api = FakeApiClient((_) => group(status));

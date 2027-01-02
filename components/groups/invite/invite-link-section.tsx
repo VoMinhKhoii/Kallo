@@ -7,7 +7,7 @@ import { InlineRetry } from '@/components/shared/inline-retry/inline-retry';
 import { useMyProfile } from '@/hooks/profile/use-profile';
 import { useFriendLink } from '@/hooks/social/circle/use-invites';
 import { cn } from '@/lib/core/ui/cn';
-import { InviteDisplayName } from './invite-field-editor';
+import { InviteDisplayName } from './invite-display-name';
 
 export function InviteLinkSection() {
   const t = useTranslations('groups.invite');
@@ -43,8 +43,8 @@ export function InviteLinkSection() {
   return (
     <div className="space-y-4 font-sans-display">
       <InviteDisplayName name={profile.data.displayName} />
-      <div className="space-y-2">
-        <p className="font-medium text-kallo-text text-sm">{t('yourLink')}</p>
+      <div>
+        <p className="text-kallo-text-muted text-sm">{t('yourLink')}</p>
         <ShareLink
           link={link.data}
           label={t('yourLink')}

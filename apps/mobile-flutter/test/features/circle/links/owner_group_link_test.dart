@@ -126,11 +126,9 @@ void main() {
       findsOneWidget,
     );
     await tap(tester, find.text('Create group link'));
-    expect(api.requests.where((r) => r.method == 'POST').single, (
-      method: 'POST',
-      path: path,
-      body: {'action': 'create'},
-    ));
+    final created = api.requests.singleWhere((r) => r.method == 'POST');
+    expect(created.path, path);
+    expect(created.body, {'action': 'create'});
 
     final address = tester.getRect(find.textContaining('/i/$code'));
     final expiry = tester.getRect(find.textContaining('Expires Tue'));

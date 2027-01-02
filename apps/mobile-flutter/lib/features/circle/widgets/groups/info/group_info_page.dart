@@ -63,6 +63,8 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
     final group = widget.group;
     final isOwner = group.myRole == 'owner';
     final transfer = groupActionsFor(group).transfer;
+    final canDelete = isOwner && group.kind == 'group';
+    final alone = canDelete && group.members.length == 1;
     final canSwipe = isOwner && group.members.length > 1;
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -117,7 +119,7 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
                     ),
                     child: Text(tr('groups.info.swipeHint'), style: dashMeta()),
                   ),
-                if (widget.onLeave != null || transfer) ...[
+                if (!alone && (widget.onLeave != null || transfer)) ...[
                   const SizedBox(height: KalloSpacing.sp6),
                   GroupedListCard(
                     children: [
@@ -135,8 +137,8 @@ class _GroupInfoPageState extends ConsumerState<GroupInfoPage> {
                     ],
                   ),
                 ],
-                if (isOwner && group.kind == 'group') ...[
-                  const SizedBox(height: KalloSpacing.sp4),
+                if (canDelete) ...[
+                  SizedBox(height: alone ? KalloSpacing.sp6 : KalloSpacing.sp4),
                   DisbandGroupRow(key: ValueKey(group.id), group: group),
                 ],
               ],

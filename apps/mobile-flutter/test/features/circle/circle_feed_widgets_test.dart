@@ -23,6 +23,7 @@ import 'package:kallo_mobile/theme/kallo_colors.dart';
 import 'package:kallo_mobile/theme/kallo_theme.dart';
 import 'package:kallo_mobile/features/circle/widgets/feed/feed_rhythm.dart';
 
+import '../logging/actions/hold_to_open_menu.dart';
 import 'circle_feed_test_support.dart';
 import '../../l10n_test_loader.dart';
 import 'package:kallo_mobile/models/http/api_error.dart';
@@ -172,13 +173,25 @@ void main() {
     expect(find.textContaining(shown), findsNothing);
   });
 
-  testWidgets('Log this too is hidden for self and shown for others', (
+  testWidgets('holding a post offers what its viewer can do with it', (
     tester,
   ) async {
-    await pump(tester, post(entry(self: true)));
-    expect(find.text('Log this too'), findsNothing);
     await pump(tester, post(entry()));
-    expect(find.text('Log this too'), findsOneWidget);
+    expect(find.text('Log this too'), findsNothing);
+    await holdToOpenMenu(tester, find.byType(FeedEntry));
+    for (final label in ['Log this too', 'Report post']) {
+      expect(find.text(label), findsOneWidget);
+    }
+    expect(find.text('Stop sharing'), findsNothing);
+    await tester.tapAt(Offset.zero);
+    await tester.pumpAndSettle();
+
+    await pump(tester, post(entry(self: true)));
+    await holdToOpenMenu(tester, find.byType(FeedEntry));
+    expect(find.text('Stop sharing'), findsOneWidget);
+    for (final label in ['Log this too', 'Report post']) {
+      expect(find.text(label), findsNothing);
+    }
   });
 
   testWidgets('heart updates optimistically then reconciles', (tester) async {
@@ -275,20 +288,9 @@ void main() {
   testWidgets('every action announces as a button, and says its name once', (
     tester,
   ) async {
-    // "Log this too" was the one action with a VISIBLE name, and the only one
-    // that never announced as a control: [FeedActionButton] wrapped itself in
-    // `Semantics(button: true)` only when it had been handed a semanticLabel,
-    // so the labelled action fell through as plain tappable text.
     final handle = tester.ensureSemantics();
     await pump(tester, post(entry(reactions: const ShareReactions(count: 2))));
 
-    // An EXACT label match, so a node reading "Log this too\nLog this too"
-    // fails: the visible text merges into this button's own node, and naming
-    // it again in the Semantics would read the action twice.
-    expect(
-      find.semantics.byLabel('Log this too'),
-      isSemantics(label: 'Log this too', isButton: true),
-    );
     // The heart stays ONE node carrying its name, its count and its state —
     // splitting it into "Heart" with a nested "2" is what happens if the row's
     // own Semantics claims `button: true` as well.
@@ -333,6 +335,7 @@ void main() {
         ),
       ],
     );
+    await holdToOpenMenu(tester, find.byType(FeedEntry));
     await tester.tap(find.text('Log this too'));
     await tester.pumpAndSettle();
     expect(find.text('Keep meals private'), findsOneWidget);
@@ -346,11 +349,13 @@ void main() {
     // amounts. Heart and reply stay — reacting to a cheat meal is fine.
     await pump(tester, post(entry(entryMode: 'cheat')));
 
-    expect(find.text('Log this too'), findsNothing);
     expect(find.byType(FeedActionButton), findsNWidgets(2));
+    await holdToOpenMenu(tester, find.byType(FeedEntry));
+    expect(find.text('Log this too'), findsNothing);
+    expect(find.text('Report post'), findsOneWidget);
   });
 
-  testWidgets('the three actions share one row and clear a 44pt target', (
+  testWidgets('the two actions share one row and clear a 44pt target', (
     tester,
   ) async {
     await pump(tester, post(entry()));
@@ -364,23 +369,17 @@ void main() {
       ),
       findsOneWidget,
     );
-    expect(find.text('Log this too'), findsOneWidget);
     // Measured on the button itself, not on whatever it uses for its press
     // feedback: the target is the contract, the ink is an implementation
     // detail that has already changed once.
     final buttons = find.byType(FeedActionButton);
-    expect(buttons, findsNWidgets(3));
-    for (var i = 0; i < 3; i++) {
+    expect(buttons, findsNWidgets(2));
+    for (var i = 0; i < 2; i++) {
       expect(tester.getSize(buttons.at(i)).height, greaterThanOrEqualTo(44));
     }
-    // ONE row: same top edge, left to right. The Wrap stacked all three one
-    // per line while KalloPressable still grew to the width it was offered
-    // (fixed 2026-09-08), which a height-only assertion could not see.
-    final tops = [for (var i = 0; i < 3; i++) tester.getTopLeft(buttons.at(i))];
+    final tops = [for (var i = 0; i < 2; i++) tester.getTopLeft(buttons.at(i))];
     expect(tops[1].dy, tops[0].dy);
-    expect(tops[2].dy, tops[0].dy);
     expect(tops[1].dx, greaterThan(tops[0].dx));
-    expect(tops[2].dx, greaterThan(tops[1].dx));
   });
 
   /// What the eye reads as the gap: the space between one action's LAST ink
@@ -418,9 +417,7 @@ void main() {
     await pump(tester, post(entry()));
     expect(find.text('2'), findsNothing, reason: 'no counts in this fixture');
     final bare = inkGaps(tester);
-    expect(bare, hasLength(2));
-    expect(bare[0], closeTo(gap, 0.01));
-    expect(bare[1], closeTo(bare[0], 0.01));
+    expect(bare.single, closeTo(gap, 0.01));
 
     // Both counts printing now, which is what used to flip the heart's own
     // side pad from 0 to 10 and re-space the whole row.
@@ -429,9 +426,7 @@ void main() {
       post(entry(reactions: const ShareReactions(count: 2), repliesTotal: 3)),
     );
     final counted = inkGaps(tester);
-    expect(counted, hasLength(2));
-    expect(counted[0], closeTo(gap, 0.01));
-    expect(counted[1], closeTo(counted[0], 0.01));
+    expect(counted.single, closeTo(gap, 0.01));
   });
 
   testWidgets('the heart does not dim while its reaction is in flight', (

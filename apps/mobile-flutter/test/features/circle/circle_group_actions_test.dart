@@ -14,6 +14,7 @@ import 'package:kallo_mobile/services/http/api_client.dart';
 import 'package:kallo_mobile/services/billing/entitlement_state.dart';
 import 'package:kallo_mobile/services/billing/feature_lock.dart';
 import 'package:kallo_mobile/shared/widgets/badges/premium_chip.dart';
+import 'package:kallo_mobile/features/circle/data/links/invites.dart';
 import 'package:kallo_mobile/features/circle/data/chat_group_providers.dart';
 import 'package:kallo_mobile/features/circle/data/circle_providers.dart';
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
@@ -208,8 +209,10 @@ void main() {
   });
 
   Future<void> openInvite(WidgetTester tester, FakeApiClient api) async {
-    await tester.binding.setSurfaceSize(const Size(390, 844));
-    addTearDown(() => tester.binding.setSurfaceSize(null));
+    tester.view
+      ..physicalSize = const Size(390, 844)
+      ..devicePixelRatio = 1;
+    addTearDown(tester.view.reset);
     await pump(
       tester,
       Builder(
@@ -225,6 +228,12 @@ void main() {
           (_) async => const CircleProfile(userId: 'me', handle: 'linh'),
         ),
         circleFriendsProvider.overrideWith((_) async => [_friend()]),
+        friendLinkProvider.overrideWith(
+          (_) async => InviteLink.fromJson(const {
+            'code': '7kq2mxp9wb',
+            'expiresAt': '2030-09-03T05:00:00Z',
+          }),
+        ),
       ],
     );
     await tester.tap(find.text('Open'));
@@ -250,9 +259,9 @@ void main() {
     await tester.pumpAndSettle();
     expect(
       sent?.arguments,
-      containsPair('text', startsWith("Let's be friends on Kallo!\n")),
+      containsPair('text', startsWith('Add me on Kallo\n')),
     );
-    expect(sent?.arguments, containsPair('text', endsWith('/en/invite/linh')));
+    expect(sent?.arguments, containsPair('text', endsWith('/i/7kq2mxp9wb')));
     expect(sent?.arguments, containsPair('originX', rect.left));
     expect(sent?.arguments, containsPair('originY', rect.top));
     expect(sent?.arguments, containsPair('originWidth', rect.width));

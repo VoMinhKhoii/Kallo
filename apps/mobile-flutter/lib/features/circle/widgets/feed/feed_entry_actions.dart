@@ -6,15 +6,9 @@ import 'package:kallo_icons/kallo_icons.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../models/social/circle.dart';
-import '../../../../services/billing/entitlement_state.dart';
-import '../../../../services/billing/feature_lock.dart';
 import '../../../../shared/widgets/toast/top_toast.dart';
-import '../../../privacy/logic/auto_share_gate.dart';
 import '../../data/feed_mutations.dart';
-import '../../data/feed_time.dart';
 import 'feed_action_button.dart';
-import '../moderation/stop_sharing_button.dart';
-import '../../../../shared/regional/regional.dart';
 
 class FeedEntryActions extends ConsumerStatefulWidget {
   const FeedEntryActions({
@@ -32,7 +26,7 @@ class FeedEntryActions extends ConsumerStatefulWidget {
   final String? scope;
 
   /// Opens the reply composer. Reply lives in this row rather than under the
-  /// replies list so that all three affordances read as one interaction
+  /// replies list so that both affordances read as one interaction
   /// system; the thread page's `ThreadComposer` owns the composer itself.
   final VoidCallback onReply;
 
@@ -47,7 +41,6 @@ class _FeedEntryActionsState extends ConsumerState<FeedEntryActions> {
   /// for a rebuild to change; two `setState`s per tap rebuilt the whole action
   /// row for no visual difference.
   bool _toggling = false;
-  bool _logging = false;
 
   ProviderContainer get _container =>
       ProviderScope.containerOf(context, listen: false);
@@ -75,60 +68,13 @@ class _FeedEntryActionsState extends ConsumerState<FeedEntryActions> {
     }
   }
 
-  Future<void> _log() async {
-    if (_logging) return;
-    setState(() => _logging = true);
-    try {
-      if (!await ensureAutoShareChoice(context, ref) || !mounted) return;
-      final loggedAt = await logSharedMeal(
-        _container,
-        widget.entry.meal.shareId,
-      );
-      if (!mounted) return;
-      final day = loggedDayLabel(loggedAt, regional: context.regional);
-      final message =
-          day == null
-              ? tr('groups.feed.logSuccess')
-              : tr('groups.feed.logSuccessOn', namedArgs: {'date': day});
-      showTopToast(context, message);
-    } catch (error) {
-      // Pulling a copy off a friend's meal is the initiator side of copy/split
-      // and is gated: send a 402 to the paywall rather than reporting it as a
-      // failed log.
-      if (mounted && !handledFeatureLock(context, error)) {
-        showTopToast(
-          context,
-          tr('groups.feed.logError'),
-          variant: TopToastVariant.error,
-        );
-      }
-    } finally {
-      if (mounted) setState(() => _logging = false);
-    }
-  }
-
   @override
   Widget build(BuildContext context) {
     final reactions = widget.entry.reactions;
-    final copy = premiumGate(ref, PremiumFeature.copySplit);
     // No leading inset on the first action: its 44pt box starts at the content
     // column and the glyph sits flush with the meal text above, which is what
     // the canvas' -12 left margin buys. The box still extends its full width
     // to the right, so nothing is taken off the target to get there.
-    //
-    // A [Wrap], not a [Row]: the three targets are fixed-width boxes around
-    // text ("Log this too", the counts), so at a large text scale on a narrow
-    // screen they add up past the content column and a Row CLIPS the third
-    // one — content that cannot be seen. Wrapping drops it to a second line
-    // instead.
-    //
-    // Safe here only because [KalloPressable] shrink-wraps (see its *Sizing*
-    // doc, 2026-09-08). It did not before: a Wrap offers its children the
-    // COLUMN's width as a finite max, the pressable's Container-alignment
-    // grew to it, and all three actions stacked one per line. A Row hid that
-    // by offering unbounded width — so "a Wrap lays out identically to a Row"
-    // was never true; it is true now because the child no longer takes the
-    // width it is offered.
     return Wrap(
       crossAxisAlignment: WrapCrossAlignment.center,
       children: [
@@ -170,14 +116,6 @@ class _FeedEntryActionsState extends ConsumerState<FeedEntryActions> {
                   ? '${widget.entry.repliesTotal}'
                   : null,
         ),
-        if (widget.entry.isSelf)
-          StopSharingButton(meal: widget.entry.meal, scope: widget.scope)
-        else if (!widget.entry.meal.isCheat)
-          FeedActionButton(
-            onTap: copy.tap(context, _logging ? null : _log),
-            icon: LucideIcons.copy300,
-            label: tr('groups.feed.logCopy'),
-          ),
       ],
     );
   }

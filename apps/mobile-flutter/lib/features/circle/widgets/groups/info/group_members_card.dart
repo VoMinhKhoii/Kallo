@@ -71,14 +71,11 @@ class GroupMembersCard extends ConsumerWidget {
                   (edge.direction == 'incoming' ||
                       edge.direction == 'outgoing'));
       if (!showAction) return null;
-      return Padding(
-        padding: const EdgeInsets.only(right: KalloSpacing.sp3),
-        child: FriendRequestAction(
-          key: ValueKey(edge?.friendshipId ?? group.id),
-          profile: member,
-          groupId: edge == null ? group.id : null,
-          edge: edge,
-        ),
+      return FriendRequestAction(
+        key: ValueKey(edge?.friendshipId ?? group.id),
+        profile: member,
+        groupId: edge == null ? group.id : null,
+        edge: edge,
       );
     }
 
@@ -110,19 +107,13 @@ class GroupMembersCard extends ConsumerWidget {
             groupName: group.name ?? '',
           ),
         for (final member in group.members)
-          Row(
+          GroupMemberRow(
             key: ValueKey(member.userId),
-            children: [
-              Expanded(
-                child: GroupMemberRow(
-                  profile: member,
-                  role: _role(member),
-                  onRemove: _removable(member) ? () => onRemove(member) : null,
-                  onRemoved: () => onRemoved(member.userId),
-                ),
-              ),
-              if (requestFor(member) case final action?) action,
-            ],
+            profile: member,
+            role: _role(member),
+            action: requestFor(member),
+            onRemove: _removable(member) ? () => onRemove(member) : null,
+            onRemoved: () => onRemoved(member.userId),
           ),
       ],
     );

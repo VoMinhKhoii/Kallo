@@ -36,10 +36,7 @@ class GroupHero extends StatelessWidget {
         ),
         const SizedBox(height: KalloSpacing.sp1),
         Text(
-          tr(
-            'groups.info.memberCount',
-            namedArgs: {'count': '${group.members.length}'},
-          ),
+          plural('groups.info.memberCount', group.members.length),
           style: dashMeta(),
         ),
         if (onRename != null) ...[

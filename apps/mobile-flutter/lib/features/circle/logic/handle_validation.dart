@@ -1,5 +1,5 @@
-/// Client-side identity rules: how a display-name draft is sent, and the handle
-/// shape `inviteRefFrom` (`circle_deep_links.dart`) lets into a route.
+/// Client-side identity rules. `inviteRefFrom` (`circle_deep_links.dart`) lets
+/// only the handle shape into a route.
 library;
 
 /// Web `HANDLE_MIN_LENGTH`.
@@ -18,10 +18,3 @@ final RegExp _handleShape = RegExp(
 
 /// Whether a lowercase handle matches the shape the server enforces.
 bool isValidHandleShape(String normalized) => _handleShape.hasMatch(normalized);
-
-/// A display-name draft as it should be sent: trimmed, and null when empty —
-/// an explicit null clears the saved name, whereas omitting the field keeps it.
-String? normalizeDisplayName(String raw) {
-  final trimmed = raw.trim();
-  return trimmed.isEmpty ? null : trimmed;
-}

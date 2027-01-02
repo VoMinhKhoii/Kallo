@@ -219,7 +219,7 @@ The one ordering that still has to be stated is between the upsert's own index-e
 
 Calibration ("not excessive, not minimal") per type:
 - **High-signal, always individual**: `friend.joined`, `group.added`, `share.invite`, `share.invite_accepted` — each is a distinct human action toward you; never collapsed across objects.
-- **Aggregated per object**: `share.reaction`, `share.reply`, `share.logged` — collapse to "X and N others…" per meal while open; a burst of activity on one meal is one badge, not N.
+- **Aggregated per object**: `group.joined` per group, and `share.reaction`, `share.reply`, `share.logged` per meal — collapse to "X and N others…" while open; a burst of activity on one meal is one badge, not N.
 - **Suppressed entirely**: rejection signals (invite dismiss — LinkedIn norm), self-actions, anything already carried by another unread surface (`chat.message` rows), and all deliberately-silent events (Gate 1).
 - Future prefs bolt onto Gate 5 as a per-category channel filter without touching Gates 1–4.
 
@@ -249,15 +249,15 @@ Invariants for this sub-FSM:
 
 ## Event catalog v1
 
-The other producer of `group.added` is `manageGroupLink` in
-`lib/actions/chat-groups/links/manage.ts`. Approving a link request notifies
-the new member once, in the membership transaction. Creating a link, asking
-to join, withdrawing, declining and turning a link off are silent.
+Joining through a group link tells the owner once per person
+(`group.joined`, from `acceptInvitation`). Creating or disabling a link is
+silent.
 
 | Type | Recipient(s) | Producer (existing fn) | Notes |
 |---|---|---|---|
 | `friend.joined` | inviter or request sender | `acceptInvite` in `lib/actions/groups/friendship.ts` and `respondToFriendRequest` in `lib/actions/groups/friend-requests.ts` | Only when the friendship becomes accepted. A repeated acceptance does not notify again. |
 | `group.added` | added members (not actor) | `createChatGroup` — `lib/actions/chat-groups/create-and-list.ts`; `addChatGroupMembers` — `membership.ts` | `data:{groupName}`, deep-link `/circle/g/[id]` |
+| `group.joined` | group owner | `acceptInvitation` — `lib/actions/invites/invitation.ts` | aggregate per group; `data:{groupName}`, deep-link `/circle/g/[id]`. App builds up to 1.0.8 show the push but ignore the tap. |
 | `share.invite` | invitee | `shareMealWithFriendsAction` — `lib/actions/meal-sharing/share-with-friends.ts` | **actionable** accept/dismiss inline |
 | `share.invite_accepted` | sender | `acceptMealShareInviteAction` — `invite-response.ts`; `stageCheatInviteAction` — `stage-cheat-copy.ts` (fired when the cheat offer is TAKEN, not when its sliders are confirmed) | dismiss stays silent (LinkedIn norm: no rejection signal) |
 | `share.reaction` | meal owner | `toggleShareReactionAction` — `reactions.ts` | aggregate per share; un-react retracts from *open* aggregate only |

@@ -18,6 +18,7 @@ import 'package:kallo_mobile/services/billing/entitlements_provider.dart';
 
 import '../../app_fonts.dart';
 import '../../l10n_test_loader.dart';
+import '../logging/actions/hold_to_open_menu.dart';
 import 'circle_feed_test_support.dart';
 
 void main() {
@@ -107,9 +108,16 @@ void main() {
     return ProviderScope.containerOf(tester.element(find.byType(FeedEntry)));
   }
 
+  Future<void> askToStop(WidgetTester tester) async {
+    await holdToOpenMenu(tester, find.byType(FeedEntry));
+    await tester.tap(find.text('Stop sharing'));
+    await tester.pumpAndSettle();
+  }
+
   testWidgets('a friend’s meal has no stop sharing action', (tester) async {
     final api = FakeApiClient(unexpectedRequest);
     await open(tester, api, own: false);
+    await holdToOpenMenu(tester, find.byType(FeedEntry));
     expect(find.text('Stop sharing'), findsNothing);
     expect(api.requests.where((r) => r.method == 'POST'), isEmpty);
   });
@@ -137,15 +145,12 @@ void main() {
       for (final scope in [null, 'lunch']) {
         expect((await mountFeed(container, scope)).entries, hasLength(2));
       }
-      final stop = find.text('Stop sharing');
-      await tester.tap(stop);
-      await tester.pumpAndSettle();
+      await askToStop(tester);
       await tester.tap(find.text('Cancel'));
       await tester.pumpAndSettle();
       expect(api.requests.where((r) => r.path == endpoint), isEmpty);
-      await tester.tap(stop);
-      await tester.pumpAndSettle();
-      await tester.tap(stop.last);
+      await askToStop(tester);
+      await tester.tap(find.text('Stop sharing'));
       await tester.pumpAndSettle();
       expect(api.requests.where((r) => r.path == endpoint).single.body, {
         'mealId': 'meal-mine',
@@ -206,9 +211,8 @@ void main() {
       );
       expect(find.byType(FeedEntry), findsOneWidget);
       expect(find.byType(EditableText), findsOneWidget);
+      await askToStop(tester);
       await tester.tap(find.text('Stop sharing'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Stop sharing').last);
       await tester.pumpAndSettle();
       expect(shared, isFalse);
       expect(find.byType(FeedEntry), findsNothing);
@@ -237,9 +241,8 @@ void main() {
       });
       final container = await open(tester, api);
       await mountFeed(container, 'lunch');
+      await askToStop(tester);
       await tester.tap(find.text('Stop sharing'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Stop sharing').last);
       await tester.pumpAndSettle();
       final feed = container.read(sharedMealFeedProvider('lunch'));
       expect(feed.hasError, isTrue);
@@ -259,12 +262,11 @@ void main() {
       });
       final container = await open(tester, api);
       await mountFeed(container, null);
+      await askToStop(tester);
       await tester.tap(find.text('Stop sharing'));
       await tester.pumpAndSettle();
-      await tester.tap(find.text('Stop sharing').last);
-      await tester.pumpAndSettle();
       expect(find.text("Couldn't update sharing"), findsOneWidget);
-      expect(find.text('Stop sharing').hitTestable(), findsOneWidget);
+      expect(find.byType(FeedEntry), findsOneWidget);
       expect(
         container
             .read(sharedMealFeedProvider(null))

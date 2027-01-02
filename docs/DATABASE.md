@@ -129,41 +129,32 @@ EXECUTE grants; do not add permission-denied function paths (see
 `docs/RATE_LIMITING.md`, "Do not execute a denied function AS anon"). No tables,
 columns, indexes or stored rows are added.
 
-### Requests to join a group
+### Invite links
 
-A named group can have one owner-issued entry in `chat_group_links`. The code
-expires in seven days. The issuer must still be a member with the owner role.
-Leaving or deleting the group cascades through the owner membership and deletes
-its link. A new link never reinstates the previous requests.
+`invite_links` holds both kinds of invitation: a person's friend link
+(`group_id` is null) and a group's link. Each owner has at most one of each
+per group, and a group has at most one. The ten-character `code` is the
+primary key and the secret, so neither client role can read the table and the
+account export leaves it out. `expires_at` defaults to seven days after the
+insert. Issuing a link returns the live one or replaces the expired one.
 
-`chat_group_requests` holds one row per link and applicant. Only the group
-owner can decide a request and only the applicant can withdraw a pending
-request. A non-null `declined_at` keeps the decision available to that
-applicant and removes the entry from the pending queue. Asking again
-replaces the declined entry with a fresh request id. A block in
-either direction clears the pair's requests. Adding the person to the group
-by another path also clears the row. Expiration prevents new requests,
-status reads by applicants and approvals. Replacing a stale link deletes
-its rows. Neither table is available
-to the client roles or included in an account export. The generated migration
-enables RLS and revokes client grants immediately so that failure of the
-following trigger migration cannot expose links or requests.
+The composite foreign key to `chat_group_members` deletes a group's link when
+its owner leaves, hands the group over or deletes it. Removing a member
+deletes the link in the same transaction, because anyone holding it can join
+without approval.
 
-Approval locks the pair and then the group. After checking membership limits
-it inserts a member with the current join time and notifies them in the same
-transaction. The meal visibility rule uses that time. Recent group chat
-follows the existing group history rule. No friendship is created.
-
-The approved membership stores a digest of the applicant id and link code
-in `chat_group_members.group_link_receipt`. A matching current member can
-reopen the group even after link expiry or revocation. This does not allow
-entry. Removing the membership also removes the digest, and a later direct
-add leaves it null.
+`acceptInvitation` connects two friends or adds a group member. For a group it
+locks the pair, then the group, and resolves the code again before inserting,
+so a link disabled meanwhile cannot be used. `joined_at` is the time of the
+tap, which keeps meals shared earlier hidden. Joining creates no friendship.
+An expired code that has not been replaced still answers people who already
+joined or connected through it, and nobody else. See
+[ADR 0050](adr/0050-one-short-link-for-every-invitation.md).
 
 ### Invite consent: removals and released handles
 
-A personal invite link is the inviter's `public_profiles.handle`, and accepting it is the
-inviter's standing consent to connect. Two tables keep that consent honest:
+Accepting a friend link, or an older link that carries the inviter's
+`public_profiles.handle`, needs no further approval: sharing it is the inviter's consent. Two tables keep that consent honest:
 
 - `friend_removals` — `removeFriend` deletes the edge and inserts (remover →
   removed) in one transaction under the pair lock (`lockPairSql`). Under the
@@ -179,7 +170,7 @@ inviter's standing consent to connect. Two tables keep that consent honest:
   unique violation on `public_profiles_handle_uniq` so the app answers it like
   a taken handle. `upsertPublicProfile` returns its 409 and
   `getOrCreateMyProfile` retries with another handle. `renameMyProfile` changes
-  only the display name, keeping invite links valid. Each claimed and released
+  only the display name, keeping older invite links valid. Each claimed and released
   handle is locked (transaction-scoped advisory lock, sorted) before the check,
   so a claim racing a release waits and then sees the reservation. An upsert
   for an account that already has a profile skips the INSERT-time check and is

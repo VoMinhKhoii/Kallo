@@ -15,6 +15,7 @@ class GroupPersonRow extends StatelessWidget {
   const GroupPersonRow({
     required this.leading,
     required this.label,
+    this.spokenLabel,
     this.trailing,
     this.onTap,
     this.selected,
@@ -23,6 +24,7 @@ class GroupPersonRow extends StatelessWidget {
 
   final Widget leading;
   final String label;
+  final String? spokenLabel;
   final Widget? trailing;
 
   /// Makes the whole row one press target.
@@ -50,6 +52,7 @@ class GroupPersonRow extends StatelessWidget {
           Expanded(
             child: Text(
               label,
+              semanticsLabel: spokenLabel,
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: dashBody(),

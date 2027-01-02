@@ -6,6 +6,7 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 
 import '../../../../models/social/chat_group.dart';
 import '../../../../models/social/moderation.dart';
+import '../../../../shared/widgets/menu/morph/kallo_morph_menu.dart';
 import '../../../../shared/widgets/surface/kallo_small_button.dart';
 import '../../../../shared/widgets/toast/top_toast.dart';
 import '../../../../theme/calm_tokens.dart';
@@ -16,11 +17,8 @@ import '../../data/feed_providers.dart';
 import '../../logic/group_permissions.dart';
 import '../../logic/groups/transfer_group_flow.dart';
 import '../../logic/moderation_flows.dart';
-import '../moderation/circle_action_sheet.dart';
 import 'manage_row.dart';
 import 'more_button.dart';
-
-enum _GroupAction { report, leave, transfer }
 
 /// A group the viewer is in: a glyph disc, its name, "Go to circle", and the
 /// quiet `⋯` holding Report group and Leave group — each only when the
@@ -39,12 +37,9 @@ class GroupRow extends ConsumerStatefulWidget {
 }
 
 class _GroupRowState extends ConsumerState<GroupRow> {
-  /// True from the `⋯` tap until its whole flow ends (role load, sheet, the
-  /// chosen action). The role loads on the tap, so a slow request leaves a
-  /// window where more taps would each await the same future and then each
-  /// push a sheet — stacked copies, and a second chance to repeat the action.
-  /// Taps inside the window are ignored.
-  bool _menuOpen = false;
+  /// True while the role loads for a `⋯` tap and while a picked action runs.
+  /// Taps inside either window are ignored.
+  bool _busy = false;
 
   /// True once the viewer has left. The row stays on screen while the group
   /// list refetches (the tab keeps its data through a refresh), and a live
@@ -85,66 +80,65 @@ class _GroupRowState extends ConsumerState<GroupRow> {
     }
   }
 
-  Future<void> _openMenu() async {
-    if (_menuOpen) return;
-    _menuOpen = true;
+  Future<void> _run(Future<void> Function() flow) async {
+    if (_busy) return;
+    _busy = true;
     try {
-      await _runMenu();
+      await flow();
     } finally {
-      _menuOpen = false;
+      _busy = false;
     }
   }
 
-  Future<void> _runMenu() async {
+  Future<void> _openMenu(KalloMorphMenuHandle menu) => _run(() async {
     final detail = await _detail();
     if (detail == null || !mounted) return;
+    final rows = _rows(detail);
+    if (rows.isNotEmpty) menu.toggle(page: KalloMorphMenuPage(rows: rows));
+  });
+
+  List<KalloMorphMenuRow> _rows(ChatGroupDetail detail) {
     final allowed = groupActionsFor(detail);
-    if (!allowed.report && !allowed.leave && !allowed.transfer) return;
-    final action = await showCircleActionSheet<_GroupAction>(
-      context,
-      title: group.title,
-      actions: [
-        if (allowed.report)
-          CircleSheetAction(
-            label: tr('groups.moderation.reportGroup'),
-            value: _GroupAction.report,
-          ),
-        if (allowed.transfer)
-          CircleSheetAction(
-            label: tr('groups.feed.transferLeave'),
-            value: _GroupAction.transfer,
-            destructive: true,
-          ),
-        if (allowed.leave)
-          CircleSheetAction(
-            label: tr('groups.feed.leave'),
-            value: _GroupAction.leave,
-            destructive: true,
-          ),
-      ],
-    );
-    if (action == null || !mounted) return;
-    switch (action) {
-      case _GroupAction.report:
-        await reportFlow(
-          context,
-          ref,
-          kind: ReportTargetKind.chatGroup,
-          targetId: group.id,
-        );
-      case _GroupAction.transfer:
-        final transferred = await transferGroupFlow(
-          context,
-          ref,
-          detail,
-          closeSheet: false,
-        );
-        if (transferred && mounted) setState(() => _left = true);
-      case _GroupAction.leave:
-        final left = await leaveGroupFlow(context, ref, group.id);
-        if (left && mounted) setState(() => _left = true);
-    }
+    return [
+      if (allowed.report)
+        KalloMorphMenuRow(
+          label: tr('groups.moderation.reportGroup'),
+          icon: LucideIcons.flag300,
+          onPick:
+              () => _run(
+                () => reportFlow(
+                  context,
+                  ref,
+                  kind: ReportTargetKind.chatGroup,
+                  targetId: group.id,
+                ),
+              ),
+        ),
+      if (allowed.transfer)
+        KalloMorphMenuRow(
+          label: tr('groups.feed.transferLeave'),
+          icon: LucideIcons.logOut300,
+          destructive: true,
+          onPick:
+              () => _leaveWith(
+                () =>
+                    transferGroupFlow(context, ref, detail, closeSheet: false),
+              ),
+        ),
+      if (allowed.leave)
+        KalloMorphMenuRow(
+          label: tr('groups.feed.leave'),
+          icon: LucideIcons.logOut300,
+          destructive: true,
+          onPick:
+              () => _leaveWith(() => leaveGroupFlow(context, ref, group.id)),
+        ),
+    ];
   }
+
+  Future<void> _leaveWith(Future<bool> Function() flow) => _run(() async {
+    if (await flow() && mounted) setState(() => _left = true);
+  });
 
   @override
   Widget build(BuildContext context) {
@@ -157,7 +151,14 @@ class _GroupRowState extends ConsumerState<GroupRow> {
           label: tr('groups.manage.goToCircle'),
           onPressed: _left ? null : _goToCircle,
         ),
-        MoreButton(name: group.title, onPressed: _left ? null : _openMenu),
+        KalloMorphMenu(
+          builder:
+              (_, menu) => MoreButton(
+                key: menu.triggerKey,
+                name: group.title,
+                onPressed: _left ? null : () => _openMenu(menu),
+              ),
+        ),
       ],
     );
   }

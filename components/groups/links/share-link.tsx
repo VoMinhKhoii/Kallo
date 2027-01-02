@@ -5,7 +5,6 @@ import { useTranslations } from 'next-intl';
 import { useId, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { Button } from '@/components/ui/button';
-import { Input } from '@/components/ui/input';
 import { useRegional } from '@/hooks/regional/use-regional';
 import type { InviteLink } from '@/lib/api/contracts/social/invites';
 import { shortInviteUrl } from '@/lib/app-links/open-app';
@@ -60,23 +59,23 @@ export function ShareLink({
   };
 
   return (
-    <div className="space-y-2 font-sans-display">
-      <div className="flex items-stretch gap-1.5">
-        <Input
+    <div>
+      <div className="flex h-11 items-center gap-1">
+        <input
           ref={field}
           readOnly
           value={url.replace(/^https?:\/\//, '')}
           onFocus={(event) => event.currentTarget.select()}
           aria-label={label}
           aria-describedby={noteId}
-          className="h-11 min-w-0 flex-1 rounded-xl border-kallo-border bg-card text-kallo-text text-sm"
+          className="h-full min-w-0 flex-1 bg-transparent text-base text-kallo-text focus:outline-none"
         />
         {canShare && (
           <Button
             type="button"
             variant="ghost"
             size="icon"
-            className="size-11 rounded-xl text-kallo-text-muted hover:bg-kallo-hover"
+            className="-mr-3 size-11 rounded-xl text-kallo-text-muted hover:bg-kallo-hover"
             onClick={copy}
             aria-label={copyLabel}
           >
@@ -99,7 +98,7 @@ export function ShareLink({
       </p>
       <Button
         type="button"
-        className="mt-1.5 h-11 w-full rounded-xl bg-kallo-btn text-kallo-btn-ink hover:bg-kallo-btn/90"
+        className="mt-4 h-11 w-full rounded-xl bg-kallo-btn text-kallo-btn-ink hover:bg-kallo-btn/90"
         onClick={canShare ? share : copy}
       >
         {canShare ? <Share /> : copyIcon}

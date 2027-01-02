@@ -214,6 +214,8 @@ the expanded Apple association. Older iOS builds with the same entitlement can p
 up the new paths and open Kallo without navigating to the correct tab. The association cannot
 distinguish those versions. Allow for adoption and [Apple's CDN and device caches](https://developer.apple.com/documentation/technotes/tn3155-debugging-universal-links).
 Older Android builds keep the new destinations on the web until the manifest update is installed.
+The short invite path `/i/` is waiting on this rule now. Android claims it, iPhone does not yet.
+The steps are in [ADR 0050](../../../docs/adr/0050-one-short-link-for-every-invitation.md).
 The Android signing statement stays the same. Test all six links from an external app
 on signed builds, cold and warm. Verify that Today and Circle switch tabs and that
 Back from Log returns to the previous tab.

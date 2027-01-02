@@ -1,11 +1,10 @@
 'use client';
 
 import { HeartFilled } from '@kallo/icons';
-import { Copy, Heart, MessageCircle } from 'lucide-react';
+import { Heart, MessageCircle } from 'lucide-react';
 import { useLocale, useTranslations } from 'next-intl';
-import { usePremiumGuard } from '@/components/billing/premium-guard-provider';
 import { FeedEntryIdentity } from '@/components/groups/feed/feed-entry-identity';
-import { StopSharingButton } from '@/components/groups/feed/stop-sharing-button';
+import { FeedEntryMenu } from '@/components/groups/feed/feed-entry-menu';
 import { labelFor } from '@/components/groups/invite/profile-identity';
 import {
   compositionFromGrams,
@@ -15,7 +14,6 @@ import { CompositionBar } from '@/components/shared/nutrition/composition-bar';
 import { MacroScale } from '@/components/shared/nutrition/macro-scale';
 import { ProfileAvatar } from '@/components/shared/profile-avatar';
 import { useToggleReaction } from '@/hooks/social/responses/use-toggle-reaction';
-import { useLogSharedMeal } from '@/hooks/social/sharing/use-log-shared-meal';
 import { Link } from '@/i18n/navigation';
 import type { CircleFeedEntry } from '@/lib/actions/groups/types';
 import { capitalizeFirst } from '@/lib/core/text/capitalize';
@@ -31,14 +29,12 @@ function withCount(label: string, count: number): string {
 }
 
 /** The action tier (`size-icon-action`, 18), optically adjusted per glyph —
- * mobile's `KalloIcons._optical`. `message-circle` and `copy` fill ~20 of
- * Lucide's 24 grid while `heart` tapers to a point, so at one number the heart
- * reads a size smaller than the two beside it. A fourth glyph in this row
- * gets an entry here, not its own number at the call site. */
+ * mobile's `KalloIcons._optical`. `message-circle` fills ~20 of Lucide's 24
+ * grid while `heart` tapers to a point, so at one number the heart reads a
+ * size smaller than the glyph beside it. */
 const ACTION_GLYPH = {
   heart: 'size-[20px]',
   reply: 'size-[17px]',
-  copy: 'size-[17px]',
 } as const;
 
 /** One flat Threads-style meal post with portion and share-scoped actions. */
@@ -47,8 +43,6 @@ export function FeedEntry({ entry }: { entry: CircleFeedEntry }) {
   const t = useTranslations('groups.feed');
   const locale = useLocale();
   const toggleReaction = useToggleReaction();
-  const logSharedMeal = useLogSharedMeal();
-  const { requirePremium } = usePremiumGuard();
   const { friend, meal } = entry;
 
   const label = entry.isSelf ? tWall('you') : labelFor(friend);
@@ -79,6 +73,7 @@ export function FeedEntry({ entry }: { entry: CircleFeedEntry }) {
   const replyLabel = withCount(t('reply'), entry.repliesTotal);
 
   return (
+    <FeedEntryMenu entry={entry}>
     <div className="flex gap-3">
       <ProfileAvatar avatarUrl={friend.avatarUrl} label={label} />
       <div className="min-w-0 flex-1">
@@ -149,28 +144,9 @@ export function FeedEntry({ entry }: { entry: CircleFeedEntry }) {
             <MessageCircle className={ACTION_GLYPH.reply} />
             {entry.repliesTotal > 0 && <span>{entry.repliesTotal}</span>}
           </Link>
-          {entry.isSelf && <StopSharingButton mealId={meal.mealId} />}
-          {/* Split half is still deferred — it needs a confirmation step.
-              Hidden for a cheat post: it has no item rows to reproduce, so the
-              server refuses it (log-shared.ts) and the button was a guaranteed
-              error. A cheat meal travels as a directed invite instead, where
-              the recipient can set their own amounts. */}
-          {!(entry.isSelf || meal.entryMode === 'cheat') && (
-            <button
-              type="button"
-              disabled={logSharedMeal.isPending}
-              onClick={() => {
-                if (!requirePremium('copy_split')) return;
-                logSharedMeal.mutate({ shareId: meal.shareId, factor: 1 });
-              }}
-              className="inline-flex items-center gap-1 transition-colors hover:text-kallo-text disabled:opacity-50"
-            >
-              <Copy className={ACTION_GLYPH.copy} />
-              <span>{t('logCopy')}</span>
-            </button>
-          )}
         </div>
       </div>
     </div>
+    </FeedEntryMenu>
   );
 }

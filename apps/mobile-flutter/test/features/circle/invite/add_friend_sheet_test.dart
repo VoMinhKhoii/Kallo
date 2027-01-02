@@ -23,8 +23,8 @@ const _friendsPath = '/api/v1/groups/friends';
 const _linkPath = '/api/v1/invites';
 const _code = '7kq2mxp9wb';
 
-Map<String, dynamic> _profile(String handle) => {
-  'profile': {'userId': 'me', 'handle': handle, 'displayName': 'Alex Tran'},
+Map<String, dynamic> _profile(String handle, [String name = 'Alex Tran']) => {
+  'profile': {'userId': 'me', 'handle': handle, 'displayName': name},
 };
 
 Map<String, dynamic> _friends(List<String> names) => {
@@ -42,13 +42,14 @@ class _Backend {
   static const friends = ['Minh Anh', 'Sarah K.', 'Jordan'];
 
   String handle = 'alextran';
+  String displayName = 'Alex Tran';
   bool linkFails = false;
   Completer<void>? linkGate;
   final saves = <Completer<Map<String, dynamic>>>[];
 
   late final api = FakeApiClient((request) async {
     if (request.method == 'GET' && request.path == _profilePath) {
-      return _profile(handle);
+      return _profile(handle, displayName);
     }
     if (request.method == 'GET' && request.path == _linkPath) {
       if (linkGate != null) await linkGate!.future;
@@ -100,22 +101,6 @@ Future<void> _drain(WidgetTester tester) async {
 }
 
 Finder _button(String title) => find.widgetWithText(KalloButton, title);
-
-KalloButton _buttonWidget(WidgetTester tester, String title) =>
-    tester.widget<KalloButton>(_button(title));
-
-Future<void> _startNaming(WidgetTester tester) async {
-  await tester.tap(find.bySemanticsLabel('Edit display name'));
-  await tester.pumpAndSettle();
-}
-
-void _expectSaveAboveCancel(WidgetTester tester) {
-  final save = tester.getRect(_button('Save'));
-  final cancel = tester.getRect(_button('Cancel'));
-  expect(save.bottom, lessThan(cancel.top));
-  expect(save.left, cancel.left);
-  expect(save.width, cancel.width);
-}
 
 void main() {
   TestWidgetsFlutterBinding.ensureInitialized();
@@ -279,26 +264,47 @@ void main() {
   ) async {
     await _open(tester, _Backend());
     expect(find.bySemanticsLabel('Copy'), findsOneWidget);
-    expect(find.bySemanticsLabel('Edit display name'), findsOneWidget);
-    expect(find.bySemanticsLabel(RegExp('[Ee]dit.*link')), findsNothing);
+    expect(find.bySemanticsLabel(RegExp('[Ee]dit')), findsNothing);
   });
 
   group('editing the display name', () {
-    testWidgets('shows a filled Save with a plain Cancel below', (
+    Finder field() => find.byType(EditableText).first;
+    final save = find.widgetWithText(CupertinoButton, 'Save');
+
+    Future<void> name(WidgetTester tester, String text) async {
+      await tester.enterText(field(), text);
+      await tester.pump();
+    }
+
+    testWidgets('Save shows only while the name differs from the saved one', (
       tester,
     ) async {
       await _open(tester, _Backend());
-      await _startNaming(tester);
-
+      expect(tester.widget<EditableText>(field()).controller.text, 'Alex Tran');
       expect(find.bySemanticsLabel('Edit display name'), findsNothing);
-      expect(_buttonWidget(tester, 'Save').variant, KalloButtonVariant.primary);
-      expect(_buttonWidget(tester, 'Cancel').variant, KalloButtonVariant.ghost);
-      _expectSaveAboveCancel(tester);
-
-      await tester.tap(_button('Cancel'));
-      await tester.pumpAndSettle();
-      expect(_button('Save'), findsNothing);
-      expect(find.text('Alex Tran'), findsOneWidget);
+      expect(save, findsNothing);
+      for (final (text, offered) in [
+        ('Alex Tra', true),
+        ('Alex Tran', false),
+        ('Alex Tran ', false),
+        ('', false),
+        ('Alex', true),
+      ]) {
+        await name(tester, text);
+        expect(save, offered ? findsOneWidget : findsNothing, reason: text);
+      }
+      expect(_button('Cancel'), findsNothing);
+      final box = tester.getRect(save);
+      expect(box.left, greaterThan(tester.getRect(field()).right - 1));
+      expect(box.height, greaterThanOrEqualTo(44));
+      expect(
+        tester.getCenter(find.text('Save')).dy,
+        closeTo(tester.getCenter(field()).dy, 1.5),
+      );
+      expect(
+        tester.getTopLeft(field()).dx,
+        tester.getTopLeft(find.text('Display name')).dx,
+      );
     });
 
     testWidgets('a failed save errors in red under the field, no toast', (
@@ -306,11 +312,13 @@ void main() {
     ) async {
       final backend = _Backend();
       await _open(tester, backend);
-      await _startNaming(tester);
-      await tester.enterText(find.byType(EditableText).first, 'Alex T');
-      await tester.tap(_button('Save'));
+      await name(tester, 'Alex T');
+      await tester.tap(save);
       await tester.pump();
-      expect(_buttonWidget(tester, 'Cancel').disabled, isTrue);
+      expect(backend.saves, hasLength(1));
+      await tester.testTextInput.receiveAction(TextInputAction.done);
+      await tester.pump();
+      expect(backend.saves, hasLength(1));
 
       backend.saves.single.completeError(Exception('offline'));
       await tester.pumpAndSettle();
@@ -319,25 +327,20 @@ void main() {
       expect(error, findsOneWidget);
       expect(tester.widget<Text>(error).style?.color, KalloColors.danger);
       expect(
-        find.text('The name your circle sees on shared meals.'),
-        findsNothing,
+        tester.getRect(error).top,
+        greaterThan(tester.getRect(field()).bottom),
       );
-      final field = tester.getRect(find.byType(EditableText).first);
-      expect(tester.getRect(error).top - field.bottom, lessThan(16));
-      expect(_buttonWidget(tester, 'Save').disabled, isFalse);
-      expect(_buttonWidget(tester, 'Cancel').disabled, isFalse);
 
-      await tester.enterText(find.byType(EditableText).first, 'Alex Tr');
-      await tester.pump();
+      await name(tester, 'Alex Tr');
       expect(error, findsNothing);
-
-      await tester.tap(_button('Save'));
+      await tester.tap(save);
       await tester.pump();
       expect(backend.saves, hasLength(2));
-      backend.saves.last.complete(_profile('alextran'));
+      backend.displayName = 'Alex Tr';
+      backend.saves.last.complete(_profile('alextran', 'Alex Tr'));
       await tester.pumpAndSettle();
 
-      expect(_button('Save'), findsNothing);
+      expect(save, findsNothing);
       expect(find.text('Display name updated'), findsOneWidget);
       await _drain(tester);
     });
@@ -345,22 +348,18 @@ void main() {
     testWidgets('a late success leaves a newer name edit open', (tester) async {
       final backend = _Backend();
       await _open(tester, backend);
-      await _startNaming(tester);
-      await tester.enterText(find.byType(EditableText).first, 'Alex T');
-      await tester.tap(_button('Save'));
+      await name(tester, 'Alex T');
+      await tester.tap(save);
       await tester.pump();
-      await tester.enterText(find.byType(EditableText).first, 'Alex Newer');
-      await tester.pump();
+      await name(tester, 'Alex Newer');
 
-      backend.saves.single.complete(_profile('alextran'));
+      backend.displayName = 'Alex T';
+      backend.saves.single.complete(_profile('alextran', 'Alex T'));
       await tester.pumpAndSettle();
 
-      expect(_button('Save'), findsOneWidget);
+      expect(save, findsOneWidget);
       expect(
-        tester
-            .widget<EditableText>(find.byType(EditableText).first)
-            .controller
-            .text,
+        tester.widget<EditableText>(field()).controller.text,
         'Alex Newer',
       );
       expect(find.text('Display name updated'), findsNothing);

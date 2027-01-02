@@ -16,6 +16,7 @@ class ModerationLongPress extends ConsumerStatefulWidget {
     required this.targetId,
     required this.author,
     required this.isSelf,
+    this.actions = const [],
     required this.child,
   });
 
@@ -23,6 +24,7 @@ class ModerationLongPress extends ConsumerStatefulWidget {
   final String targetId;
   final CircleProfile author;
   final bool isSelf;
+  final List<KalloMorphMenuRow> actions;
   final Widget child;
 
   @override
@@ -44,38 +46,41 @@ class _ModerationLongPressState extends ConsumerState<ModerationLongPress> {
 
   @override
   Widget build(BuildContext context) {
-    if (widget.isSelf) return widget.child;
+    if (widget.isSelf && widget.actions.isEmpty) return widget.child;
     final author = widget.author;
     return KalloHoldMenu(
       enabled: !_busy,
       plate: true,
       rows: [
-        KalloMorphMenuRow(
-          label: tr(
-            widget.kind == ReportTargetKind.reply
-                ? 'groups.moderation.reportReply'
-                : 'groups.moderation.reportPost',
-          ),
-          icon: LucideIcons.flag300,
-          onPick:
-              () => _run(
-                () => reportFlow(
-                  context,
-                  ref,
-                  kind: widget.kind,
-                  targetId: widget.targetId,
-                  author: author,
+        ...widget.actions,
+        if (!widget.isSelf) ...[
+          KalloMorphMenuRow(
+            label: tr(
+              widget.kind == ReportTargetKind.reply
+                  ? 'groups.moderation.reportReply'
+                  : 'groups.moderation.reportPost',
+            ),
+            icon: LucideIcons.flag300,
+            onPick:
+                () => _run(
+                  () => reportFlow(
+                    context,
+                    ref,
+                    kind: widget.kind,
+                    targetId: widget.targetId,
+                    author: author,
+                  ),
                 ),
-              ),
-        ),
-        KalloMorphMenuRow(
-          label: tr(
-            'groups.moderation.blockName',
-            namedArgs: {'name': author.label},
           ),
-          icon: LucideIcons.ban300,
-          onPick: () => _run(() => blockFlow(context, ref, author)),
-        ),
+          KalloMorphMenuRow(
+            label: tr(
+              'groups.moderation.blockName',
+              namedArgs: {'name': author.label},
+            ),
+            icon: LucideIcons.ban300,
+            onPick: () => _run(() => blockFlow(context, ref, author)),
+          ),
+        ],
       ],
       child: widget.child,
     );

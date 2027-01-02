@@ -257,7 +257,7 @@ void main() {
     expect(state.container.read(circleSelectedViewProvider), 'lunch');
     expect(find.byType(GroupInfoSheet), findsOneWidget);
     expect(find.text('Transfer and leave'), findsNothing);
-    expect(find.text('Leave group'), findsOneWidget);
+    expect(find.text('Delete group'), findsOneWidget);
   });
   testWidgets('ordinary members still leave without a successor', (
     tester,
@@ -268,10 +268,12 @@ void main() {
     await tap(tester, 'Leave group');
     expect(state.api.requests.single.method, 'DELETE');
   });
-  testWidgets('a sole owner still sees ordinary leave', (tester) async {
+  testWidgets('a sole owner can only delete the group', (tester) async {
     await open(tester, alone: true);
     expect(find.text('Transfer and leave'), findsNothing);
-    expect(find.text('Leave group'), findsOneWidget);
+    expect(find.text('Leave group'), findsNothing);
+    expect(find.text('Delete group'), findsOneWidget);
+    expect(find.text('1 member'), findsOneWidget);
   });
   testWidgets('never offers a transfer in a direct chat', (tester) async {
     await open(tester, kind: 'direct');

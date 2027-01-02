@@ -1,4 +1,5 @@
 import 'package:easy_localization/easy_localization.dart';
+import 'package:flutter/cupertino.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:lucide_icons_flutter/lucide_icons.dart';
@@ -12,7 +13,6 @@ import '../../../../theme/calm_tokens.dart';
 import '../../../../theme/kallo_colors.dart';
 import '../../../../theme/kallo_theme.dart';
 import '../../data/links/invites.dart';
-import '../invite/invite_controls.dart';
 
 class ShareLink extends StatefulWidget {
   const ShareLink({
@@ -67,34 +67,49 @@ class _ShareLinkState extends State<ShareLink> {
 
   @override
   Widget build(BuildContext context) {
+    final label = widget.label;
     final shown = _url.replaceFirst(RegExp('^https?://'), '');
-    final copy = InviteGlyphAction(
-      icon: LucideIcons.copy300,
-      semanticsLabel: tr('groups.invite.copy'),
-      onTap: _copy,
-    );
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        if (widget.label case final label?)
-          InviteValueRow(
-            label: label,
-            value: shown,
-            selectable: _copyFailed,
-            actions: [copy],
-          )
-        else
-          Row(
+        ConstrainedBox(
+          constraints: BoxConstraints(minHeight: label == null ? 44 : 60),
+          child: Row(
             children: [
               Expanded(
-                child:
-                    _copyFailed
-                        ? SelectableText(shown, style: dashBody())
-                        : Text(shown, style: dashBody()),
+                child: Column(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    if (label != null) Text(label, style: dashMeta()),
+                    if (_copyFailed)
+                      SelectableText(shown, style: dashBody())
+                    else
+                      Text(
+                        shown,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: dashBody(),
+                      ),
+                  ],
+                ),
               ),
-              copy,
+              Semantics(
+                label: tr('groups.invite.copy'),
+                child: CupertinoButton(
+                  minimumSize: const Size.square(KalloIcons.hit),
+                  padding: EdgeInsets.zero,
+                  onPressed: _copy,
+                  child: Icon(
+                    LucideIcons.copy300,
+                    size: KalloIcons.size,
+                    color: kInkMuted,
+                  ),
+                ),
+              ),
             ],
           ),
+        ),
         Semantics(
           liveRegion: _copyFailed,
           child: Text(

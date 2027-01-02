@@ -71,6 +71,14 @@ function entryFixture(overrides: Partial<CircleFeedEntry> = {}) {
   });
 }
 
+async function pickFromMenu(
+  user: ReturnType<typeof userEvent.setup>,
+  name: string
+) {
+  await user.click(screen.getByRole('button', { name: 'more' }));
+  await user.click(await screen.findByRole('menuitem', { name }));
+}
+
 describe('FeedEntry', () => {
   it('makes a private thread readable again on the next visit after resharing', async () => {
     const client = new QueryClient();
@@ -129,7 +137,9 @@ describe('FeedEntry', () => {
         <FeedEntry entry={mine} />
       </QueryClientProvider>
     );
-    await user.click(screen.getByRole('button', { name: 'stop' }));
+    expect(screen.queryByText('stop')).toBeNull();
+    fireEvent.contextMenu(screen.getAllByText('420 kcal')[1]);
+    await user.click(await screen.findByRole('menuitem', { name: 'stop' }));
     await user.click(screen.getByRole('button', { name: 'cancel' }));
     expect(setVisibility).not.toHaveBeenCalled();
     setVisibility
@@ -141,7 +151,8 @@ describe('FeedEntry', () => {
       });
     const error = vi.spyOn(console, 'error').mockImplementation(() => {});
     try {
-      await user.click(screen.getByRole('button', { name: 'stop' }));
+      await user.click(screen.getAllByRole('button', { name: 'more' })[1]);
+      await user.click(await screen.findByRole('menuitem', { name: 'stop' }));
       const confirm = () =>
         within(screen.getByRole('alertdialog')).getByRole('button', {
           name: 'stop',
@@ -174,12 +185,12 @@ describe('FeedEntry', () => {
     }
   });
 
-  it('shows no Premium chip on a locked copy and still asks for Premium', () => {
+  it('shows no Premium chip on a locked copy and still asks for Premium', async () => {
     requirePremium.mockReturnValueOnce(false);
     render(<FeedEntry entry={entryFixture()} />);
 
     expect(screen.queryByText('premium.chip')).not.toBeInTheDocument();
-    fireEvent.click(screen.getByRole('button', { name: 'logCopy' }));
+    await pickFromMenu(userEvent.setup(), 'logCopy');
     expect(requirePremium).toHaveBeenCalledWith('copy_split');
     expect(logMutate).not.toHaveBeenCalled();
   });
@@ -320,10 +331,12 @@ describe('FeedEntry', () => {
     expect(heart).not.toHaveTextContent(/\d/);
   });
 
-  it("offers to copy someone else's precise post", () => {
+  it("copies someone else's precise post from its menu", async () => {
     render(<FeedEntry entry={entryFixture()} />);
 
-    expect(screen.getByRole('button', { name: 'logCopy' })).toBeInTheDocument();
+    expect(screen.queryByText('logCopy')).not.toBeInTheDocument();
+    await pickFromMenu(userEvent.setup(), 'logCopy');
+    expect(logMutate).toHaveBeenCalledWith({ shareId: SHARE_ID, factor: 1 });
   });
 
   it('marks a cheat post as a cheat occasion', () => {
@@ -374,7 +387,7 @@ describe('FeedEntry', () => {
     );
 
     expect(
-      screen.queryByRole('button', { name: 'logCopy' })
+      screen.queryByRole('button', { name: 'more' })
     ).not.toBeInTheDocument();
   });
 });

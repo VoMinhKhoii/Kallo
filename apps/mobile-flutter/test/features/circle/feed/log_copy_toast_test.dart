@@ -10,6 +10,7 @@ import 'package:kallo_mobile/services/billing/feature_lock.dart';
 import 'package:kallo_mobile/shared/widgets/badges/premium_chip.dart';
 
 import '../../../l10n_test_loader.dart';
+import '../../logging/actions/hold_to_open_menu.dart';
 import '../circle_feed_test_support.dart';
 
 void main() {
@@ -40,6 +41,7 @@ void main() {
         profileProvider.overrideWith((_) async => const ProfileRow({})),
       ],
     );
+    await holdToOpenMenu(tester, find.byType(FeedEntry));
     await tester.tap(find.text('Log this too'));
     await tester.pump();
     await tester.pump(const Duration(milliseconds: 300));
@@ -107,6 +109,7 @@ void main() {
     );
 
     expect(find.byType(PremiumChip), findsNothing);
+    await holdToOpenMenu(tester, find.byType(FeedEntry));
     await tester.tap(find.text('Log this too'));
     await tester.pumpAndSettle();
     expect(find.text('paywall page'), findsOneWidget);

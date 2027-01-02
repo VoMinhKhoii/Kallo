@@ -1724,7 +1724,10 @@
     "info": {
       "title": "Group info",
       "membersHeading": "Members",
-      "memberCount": "{count} members",
+      "memberCount": {
+        "one": "{} member",
+        "other": "{} members"
+      },
       "owner": "Owner",
       "addPeople": "Add people",
       "addMembers": "Add members",
@@ -1748,7 +1751,7 @@
       "renameError": "Couldn't rename the group",
       "removeLabel": "Remove {name}",
       "removeTitle": "Remove {name}?",
-      "removeDescription": "They'll lose access to this group's meals and replies.",
+      "removeDescription": "They'll lose access to this group's meals and replies. Any group link you shared stops working too.",
       "removeError": "Couldn't remove this member"
     },
     "wall": {
@@ -1848,14 +1851,10 @@
       "linkCopied": "Link copied",
       "copyFailed": "Couldn't copy. Touch and hold the link instead.",
       "save": "Save",
-      "cancel": "Cancel",
       "appearTitle": "Display name",
-      "appearHint": "The name your circle sees on shared meals.",
       "appearPlaceholder": "Your name",
-      "appearEdit": "Edit display name",
       "appearSaved": "Display name updated",
       "appearError": "Couldn't update your name",
-      "appearFallback": "Set a display name",
       "shareLink": "Share link",
       "shareError": "Couldn't share the link.",
       "loadError": "Couldn't load your invite link.",
@@ -1880,6 +1879,7 @@
       "requestAccept": "Accept",
       "requestDecline": "Decline",
       "requestUndo": "Cancel request",
+      "requestKeep": "Keep",
       "requestFriends": "You’re friends now",
       "requestCancelled": "Request cancelled",
       "requestDeclined": "Request declined",

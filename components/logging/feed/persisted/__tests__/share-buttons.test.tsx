@@ -11,8 +11,9 @@ import {
   within,
 } from '@testing-library/react';
 import { userEvent } from '@testing-library/user-event';
+import { useRef, useState } from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
-import { StopSharingButton } from '@/components/groups/feed/stop-sharing-button';
+import { StopSharingDialog } from '@/components/groups/feed/stop-sharing-dialog';
 import { dailyMealsKeys, loggingDayKeys } from '@/lib/domain/meals/query-keys';
 
 interface MutateCallbacks {
@@ -148,10 +149,27 @@ describe('ShareToCircleButton', () => {
         />
       );
     }
+    function Stop() {
+      const [open, setOpen] = useState(false);
+      const opener = useRef<HTMLButtonElement>(null);
+      return (
+        <>
+          <button type="button" ref={opener} onClick={() => setOpen(true)}>
+            open-stop
+          </button>
+          <StopSharingDialog
+            mealId="meal-1"
+            open={open}
+            onOpenChange={setOpen}
+            returnFocusRef={opener}
+          />
+        </>
+      );
+    }
     const view = render(
       <div>
         <Log />
-        <StopSharingButton mealId="meal-1" />
+        <Stop />
       </div>,
       client
     );
@@ -163,7 +181,7 @@ describe('ShareToCircleButton', () => {
     expect(client.getQueryData(queryKey)).toEqual({
       persistedMeals: client.getQueryData(daily),
     });
-    await user.click(screen.getByRole('button', { name: 'stop' }));
+    await user.click(screen.getByRole('button', { name: 'open-stop' }));
     await user.click(
       within(screen.getByRole('alertdialog')).getByRole('button', {
         name: 'stop',
