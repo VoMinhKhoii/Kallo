@@ -79,15 +79,37 @@ def grant(package, *permissions):
     for name in permissions:
         sh("pm", "grant", package, PERMISSION + name)
 
+def fixture_access(package):
+    for _ in range(3):
+        prior = log()
+
+        def result():
+            current = log()
+            if current.count("PASS grant") > prior.count("PASS grant"):
+                return "granted"
+            if current.count("FAIL grant") > prior.count("FAIL grant"):
+                return "refused"
+            return None
+
+        sh("am", "force-stop", package)
+        start(f"{package}/{FIXTURE}.FixtureActivity", "--es", "check", "grant")
+
+        def result_or_prompt():
+            return result() or health_prompt()
+
+        state = wait_for(result_or_prompt, "fixture permission request", 40)
+        if isinstance(state, list):
+            answer(True, initial=state)
+            state = wait_for(result, "fixture permission result", 25)
+        if state == "granted":
+            return
+    raise AssertionError("fixture reported a refusal after three permission requests")
+
 def fixture(role, action, install=False):
     package = FIXTURE if role == "first" else FIXTURE + ".second"
     if install:
         adb("install", "-r", str(ARTIFACT / f"fixture-{role}.apk"), timeout=180)
-        grants = log().count("PASS grant")
-        start(f"{package}/{FIXTURE}.FixtureActivity", "--es", "check", "grant")
-        answer(True)
-        wait_for(lambda: log().count("PASS grant") > grants or failure("FAIL grant"),
-                 f"fixture permissions for {role}")
+        fixture_access(package)
     marker = f"PASS {action}"
     prior = log().count(marker)
     sh("am", "force-stop", package)
@@ -164,8 +186,8 @@ def health_prompt():
             tap(button)
     return None
 
-def answer(positive, capture=False):
-    nodes = wait_for(health_prompt, "system health permission sheet", 35)
+def answer(positive, capture=False, initial=None):
+    nodes = initial or wait_for(health_prompt, "system health permission sheet", 35)
     if capture:
         shot("03-permission-sheet")
     if not positive:
