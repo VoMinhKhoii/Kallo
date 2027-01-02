@@ -69,6 +69,10 @@ export const EXPORT_COVERAGE: Readonly<Record<string, ExportCoverage>> = {
   meals: { exported: 'meals' },
   meal_items: { exported: 'meals' },
   body_weight_log: { exported: 'weights' },
+  daily_steps: {
+    exported: 'dailySteps',
+    excludedColumns: { user_id: OWN_ID },
+  },
   day_completion_marks: {
     exported: 'dayCompletionMarks',
     excludedColumns: { user_id: OWN_ID },

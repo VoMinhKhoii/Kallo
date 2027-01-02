@@ -165,6 +165,18 @@ const routes: [
   ],
   ['weight', 'POST', 'profile', () => import('@/app/api/v1/weight/route')],
   [
+    'health-sync/weights',
+    'POST',
+    'profile',
+    () => import('@/app/api/v1/health-sync/weights/route'),
+  ],
+  [
+    'health-sync/steps',
+    'POST',
+    'profile',
+    () => import('@/app/api/v1/health-sync/steps/route'),
+  ],
+  [
     'nutrition/candidates',
     'POST',
     'profile',

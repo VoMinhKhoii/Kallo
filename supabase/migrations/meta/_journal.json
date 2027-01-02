@@ -757,6 +757,13 @@
       "when": 1798535278562,
       "tag": "20261229090758_voice_review_epoch",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1798877161087,
+      "tag": "20270102080601_add_daily_steps_and_health_readings",
+      "breakpoints": true
     }
   ]
 }

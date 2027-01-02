@@ -106,7 +106,7 @@ export function openApiDocument() {
         name: 'Nutrition',
         description: 'Micronutrients, and reading a label from a photo.',
       },
-      { name: 'Tracking', description: 'Dashboard and weight.' },
+      { name: 'Tracking', description: 'Dashboard, weight and health sync.' },
       { name: 'Circle', description: 'Friends, groups and shared meals.' },
       {
         name: 'Activity',

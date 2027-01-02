@@ -186,6 +186,7 @@ export async function buildDataExport(db: AppDb, user: ExportAccountSource) {
     // Added in format version 2.
     formatVersion: DATA_EXPORT_FORMAT_VERSION,
     circleProfile: profile.circleProfile,
+    dailySteps: diary.dailySteps,
     dayCompletionMarks: diary.dayCompletionMarks,
     daySkips: diary.daySkips,
     // Photo paths are listed under `files`, like feedback screenshots.

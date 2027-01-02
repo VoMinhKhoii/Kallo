@@ -28,6 +28,7 @@ const EXPORT_LOOKUPS: ReadonlyArray<readonly [PgTable, string]> = [
   [schema.chatGroupMessages, 'sender_id'],
   [schema.meals, 'user_id'],
   [schema.bodyWeightLog, 'user_id'],
+  [schema.dailySteps, 'user_id'],
   [schema.dayCompletionMarks, 'user_id'],
   [schema.daySkips, 'user_id'],
   [schema.nutritionLabelImages, 'user_id'],
