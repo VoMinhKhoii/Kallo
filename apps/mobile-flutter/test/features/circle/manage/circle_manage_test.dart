@@ -7,6 +7,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:go_router/go_router.dart';
 
+import 'package:kallo_mobile/features/circle/data/chat_group_providers.dart';
 import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_manage_screen.dart';
 import 'package:kallo_mobile/features/circle/widgets/manage/more_button.dart';
@@ -635,6 +636,19 @@ void main() {
       expect(request.method, 'DELETE');
       expect(request.path, '/api/v1/chat-groups/g1');
       expect(_moreOn(tester, 'Team lunch'), isFalse);
+
+      int details() =>
+          api.requests
+              .where(
+                (r) => r.method == 'GET' && r.path == '/api/v1/chat-groups/g1',
+              )
+              .length;
+      final before = details();
+      final container = ProviderScope.containerOf(
+        tester.element(find.byType(CircleManageScreen)),
+      );
+      await container.read(chatGroupDetailProvider('g1').future);
+      expect(details(), before + 1);
     });
 
     testWidgets('a group just left is off until the list drops it', (

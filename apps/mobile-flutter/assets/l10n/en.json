@@ -1967,7 +1967,7 @@
       "signInGroup": "Sign in to join",
       "openGroup": "Open group",
       "openCircle": "Open Circle",
-      "writeError": "That didn’t go through. Try again.",
+      "writeError": "That didn’t go through.",
       "loadError": "Couldn’t load this invitation",
       "limitGroup": "Free includes 2 groups",
       "limitGroupNote": "To join {name}, leave a group or get Premium.",

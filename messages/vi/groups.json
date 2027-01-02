@@ -313,7 +313,7 @@
     "web": "Tiếp tục trên web",
     "openGroup": "Mở nhóm",
     "openCircle": "Mở Vòng kết nối",
-    "writeError": "Chưa thực hiện được. Hãy thử lại.",
+    "writeError": "Chưa thực hiện được.",
     "cardFriend": "Kết bạn với {from} trên Kallo",
     "cardGroup": "Tham gia nhóm {name} trên Kallo",
     "cardNeutral": "Lời mời trên Kallo",

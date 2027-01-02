@@ -13,6 +13,7 @@ Future<bool> disbandGroupFlow(
   BuildContext context,
   ChatGroupDetail group, {
   VoidCallback? onConfirmed,
+  Future<void> Function()? onDeleted,
 }) async {
   final route = ModalRoute.of(context);
   if (route?.isCurrent != true) return false;
@@ -37,7 +38,16 @@ Future<bool> disbandGroupFlow(
   }
   onConfirmed?.call();
   try {
-    await disbandGroup(container, group.id);
+    await disbandGroup(
+      container,
+      group.id,
+      onDeleted: () async {
+        if (container.read(signedInUserIdProvider) != viewer) return;
+        final selected = container.read(circleSelectedViewProvider.notifier);
+        if (selected.state == group.id) selected.state = null;
+        await onDeleted?.call();
+      },
+    );
   } catch (_) {
     if (context.mounted) {
       showTopToast(
@@ -48,8 +58,5 @@ Future<bool> disbandGroupFlow(
     }
     return false;
   }
-  if (container.read(signedInUserIdProvider) != viewer) return false;
-  final selected = container.read(circleSelectedViewProvider.notifier);
-  if (selected.state == group.id) selected.state = null;
   return true;
 }

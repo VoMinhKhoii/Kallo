@@ -6,8 +6,6 @@ import 'package:lucide_icons_flutter/lucide_icons.dart';
 import '../../../../models/social/chat_group.dart';
 import '../../../../shared/widgets/list/grouped_list_card.dart';
 import '../../../../shared/widgets/list/list_row.dart';
-import '../../data/chat_group_providers.dart';
-import '../../data/feed_providers.dart';
 import '../../logic/groups/disband_group_flow.dart';
 
 class DisbandGroupRow extends ConsumerStatefulWidget {
@@ -22,23 +20,17 @@ class _DisbandGroupRowState extends ConsumerState<DisbandGroupRow> {
   Future<void> _confirm() async {
     if (_deleting) return;
     final sheet = ModalRoute.of(context);
-    final group = widget.group;
-    final container = ProviderScope.containerOf(context, listen: false);
     final deleted = await disbandGroupFlow(
       context,
-      group,
+      widget.group,
       onConfirmed: () => setState(() => _deleting = true),
+      onDeleted: () async {
+        if (sheet == null || !sheet.isCurrent) return;
+        sheet.navigator?.pop();
+        await sheet.completed;
+      },
     );
-    if (!deleted) {
-      if (mounted && _deleting) setState(() => _deleting = false);
-      return;
-    }
-    if (sheet != null && sheet.isCurrent) {
-      sheet.navigator?.pop();
-      await sheet.completed;
-    }
-    container.invalidate(chatGroupDetailProvider(group.id));
-    container.invalidate(sharedMealFeedProvider(group.id));
+    if (!deleted && mounted && _deleting) setState(() => _deleting = false);
   }
 
   @override

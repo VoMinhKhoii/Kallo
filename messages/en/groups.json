@@ -313,7 +313,7 @@
     "web": "Continue on the web",
     "openGroup": "Open group",
     "openCircle": "Open Circle",
-    "writeError": "That didn’t go through. Try again.",
+    "writeError": "That didn’t go through.",
     "cardFriend": "Add {from} on Kallo",
     "cardGroup": "Join {name} on Kallo",
     "cardNeutral": "Invitation on Kallo",

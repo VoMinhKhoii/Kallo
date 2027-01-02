@@ -259,7 +259,7 @@ void main() {
     await tester.tap(find.text('Accept'));
     await tester.pump();
     await tester.pump();
-    expect(find.text('That didn’t go through. Try again.'), findsOneWidget);
+    expect(find.text('That didn’t go through.'), findsOneWidget);
     expectPage(['Alex'], 'Accept');
     await tester.pump(const Duration(seconds: 5));
     await tester.pumpAndSettle();
