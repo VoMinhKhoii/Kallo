@@ -97,10 +97,15 @@ Future<void> disbandGroup(
         )
         .timeout(_groupRequestTimeout);
     await onDeleted?.call();
-  } finally {
-    container.invalidate(chatGroupsProvider);
-    container.invalidate(chatGroupDetailProvider(groupId));
+  } catch (error) {
+    if (isFeedAccessLost(error)) {
+      container.invalidate(chatGroupsProvider);
+      container.invalidate(chatGroupDetailProvider(groupId));
+    }
+    rethrow;
   }
+  container.invalidate(chatGroupsProvider);
+  container.invalidate(chatGroupDetailProvider(groupId));
   container.invalidate(sharedMealFeedProvider(groupId));
   container.invalidate(sharedMealEntryProvider);
 }
@@ -189,9 +194,13 @@ Future<void> leaveChatGroup(
           .timeout(_groupRequestTimeout);
     }
     await onLeft?.call();
-  } finally {
-    container.invalidate(chatGroupDetailProvider(groupId));
+  } catch (error) {
+    if (isFeedAccessLost(error)) {
+      container.invalidate(chatGroupDetailProvider(groupId));
+    }
+    rethrow;
   }
+  container.invalidate(chatGroupDetailProvider(groupId));
   container.invalidate(chatGroupsProvider);
   container.invalidate(sharedMealFeedProvider(groupId));
   container.invalidate(sharedMealEntryProvider);

@@ -25,12 +25,14 @@ void main() {
     String role = 'owner',
     String kind = 'group',
     bool reject = false,
+    Object? refusal,
     VoidCallback? onDetail,
     Locale locale = const Locale('en'),
     bool alone = false,
   }) async {
     var deleted = false;
     final api = FakeApiClient((r) {
+      if (refusal != null) throw refusal;
       if (reject) throw ApiError('NOT_FOUND', 404, false, 'stale member');
       deleted = true;
       return {'deleted': true};
@@ -167,6 +169,32 @@ void main() {
     expect(state.container.read(circleSelectedViewProvider), 'lunch');
     expect(find.text('Delete group'), findsOneWidget);
   });
+  for (final (gone, error) in [
+    (false, Exception('offline')),
+    (true, ApiError('NOT_FOUND', 404, false, 'gone')),
+  ]) {
+    testWidgets(
+      'after a refused deletion the page ${gone ? 'leaves with the group' : 'stays when offline'}',
+      (tester) async {
+        var reads = 0;
+        await open(
+          tester,
+          refusal: error,
+          onDetail: () {
+            if (reads++ > 0) throw error;
+          },
+        );
+        await tap(tester, 'Delete group');
+        await tap(tester, 'Delete for everyone');
+        expect(reads, gone ? 2 : 1);
+        expect(
+          find.byType(GroupDetailError),
+          gone ? findsOneWidget : findsNothing,
+        );
+        expect(find.text('Delete group'), gone ? findsNothing : findsOneWidget);
+      },
+    );
+  }
   testWidgets('deleting a different group leaves the selected one alone', (
     tester,
   ) async {

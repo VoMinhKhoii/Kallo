@@ -232,16 +232,23 @@ void main() {
     tester,
   ) async {
     final handoff = Completer<Map<String, dynamic>>();
-    final state = await open(tester, handoff: handoff);
+    var offline = false;
+    final state = await open(
+      tester,
+      handoff: handoff,
+      failRefresh: () => offline,
+    );
     await tap(tester, 'Transfer and leave');
     await tap(tester, 'Cedar (@pine)');
     await tester.tap(find.text('Transfer and leave').last);
     await tester.pump();
     await tester.pump(const Duration(seconds: 1));
     expect(state.api.requests.single.method, 'POST');
+    offline = true;
     handoff.completeError(TimeoutException('network'));
     await tester.pumpAndSettle();
     expect(find.text('Couldn’t confirm the transfer.'), findsOneWidget);
+    expect(find.text('Transfer and leave'), findsOneWidget);
     expect(state.container.read(circleSelectedViewProvider), 'lunch');
     expect(find.byType(GroupInfoSheet), findsOneWidget);
   });

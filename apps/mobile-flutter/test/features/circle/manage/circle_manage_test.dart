@@ -12,6 +12,7 @@ import 'package:kallo_mobile/features/circle/data/feed_providers.dart';
 import 'package:kallo_mobile/features/circle/screens/circle_manage_screen.dart';
 import 'package:kallo_mobile/features/circle/widgets/manage/more_button.dart';
 import 'package:kallo_mobile/features/circle/widgets/states/friend_list_skeleton.dart';
+import 'package:kallo_mobile/models/http/api_error.dart';
 import 'package:kallo_mobile/shared/widgets/surface/kallo_small_button.dart';
 import 'package:kallo_mobile/services/billing/entitlement_state.dart';
 import 'package:kallo_mobile/services/billing/feature_lock.dart';
@@ -649,6 +650,23 @@ void main() {
       );
       await container.read(chatGroupDetailProvider('g1').future);
       expect(details(), before + 1);
+    });
+
+    testWidgets('a deletion that fails offline keeps the list', (tester) async {
+      final api = _api(
+        groups: [_group('g1', 'Team lunch')],
+        myRole: 'owner',
+        aloneInGroup: true,
+      );
+      await _pump(tester, api, tab: CircleManageTab.circle);
+      await tester.tap(_more('Team lunch'));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Delete group'));
+      await tester.pumpAndSettle();
+      api.handler = (_) async => throw ApiError('OFFLINE', 0, false, 'offline');
+      await tester.tap(find.text('Delete for everyone'));
+      await tester.pumpAndSettle();
+      expect(find.text('Team lunch'), findsOneWidget);
     });
 
     testWidgets('a group just left is off until the list drops it', (
