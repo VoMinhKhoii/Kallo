@@ -22,7 +22,5 @@ it('copies the short link and never a username', async () => {
   const user = userEvent.setup();
   const write = vi.spyOn(navigator.clipboard, 'writeText');
   await user.click(screen.getByRole('button', { name: 'linkCopy' }));
-  expect(write).toHaveBeenCalledWith(
-    `${window.location.origin}/i/7kq2mxp9wb`
-  );
+  expect(write).toHaveBeenCalledWith(`${window.location.origin}/i/7kq2mxp9wb`);
 });

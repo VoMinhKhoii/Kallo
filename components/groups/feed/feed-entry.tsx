@@ -74,79 +74,79 @@ export function FeedEntry({ entry }: { entry: CircleFeedEntry }) {
 
   return (
     <FeedEntryMenu entry={entry}>
-    <div className="flex gap-3">
-      <ProfileAvatar avatarUrl={friend.avatarUrl} label={label} />
-      <div className="min-w-0 flex-1">
-        <FeedEntryIdentity label={label} meal={meal} />
-        <p className="font-medium font-sans-display text-[15px] text-kallo-text leading-[1.45]">
-          {capitalizeFirst(meal.rawInput)}
-        </p>
-        {hasNutrition && (
-          <div className="mt-2.5 flex flex-col gap-1">
-            {composition.totalKcal > 0 && (
-              <CompositionBar
-                segments={composition.segments}
-                variant="compact"
-              />
-            )}
-            {/* Meal-text size, under the bar, leading the legend — the same
+      <div className="flex gap-3">
+        <ProfileAvatar avatarUrl={friend.avatarUrl} label={label} />
+        <div className="min-w-0 flex-1">
+          <FeedEntryIdentity label={label} meal={meal} />
+          <p className="font-medium font-sans-display text-[15px] text-kallo-text leading-[1.45]">
+            {capitalizeFirst(meal.rawInput)}
+          </p>
+          {hasNutrition && (
+            <div className="mt-2.5 flex flex-col gap-1">
+              {composition.totalKcal > 0 && (
+                <CompositionBar
+                  segments={composition.segments}
+                  variant="compact"
+                />
+              )}
+              {/* Meal-text size, under the bar, leading the legend — the same
                 anatomy as mobile's MealBlock, where kcal is `dashBody()` at the
                 head of a spaceBetween row. Figure and unit are ONE string
                 (mobile's `fmtKcal`), so the two can never wrap apart.
                 `flex-wrap` is the last resort for a row that still does not
                 fit (a cheat "≈ 1,234 kcal" over 3-digit grams): the last
                 figure drops a line instead of running past the column. */}
-            <MacroScale
-              className="flex-wrap gap-y-1"
-              // Whole grams: a phone's post column is ~278px, and kcal plus
-              // three one-decimal figures broke "716 kcal" onto two lines.
-              grams={wholeGrams(grams)}
-              leading={
-                <span className="whitespace-nowrap font-medium font-sans-display text-[15px] text-kallo-text tabular-nums">
-                  {kcalLabel}
-                </span>
-              }
-            />
-          </div>
-        )}
-        <div className="mt-2.5 flex flex-wrap items-center gap-x-6 gap-y-1 font-sans-display text-[14px] text-kallo-text-muted tabular-nums">
-          <button
-            type="button"
-            aria-label={heartLabel}
-            aria-pressed={entry.reactions.mine}
-            disabled={toggleReaction.isPending}
-            onClick={() => toggleReaction.mutate(meal.shareId)}
-            className={cn(
-              'inline-flex items-center gap-1 transition-colors hover:text-kallo-text disabled:opacity-50',
-              entry.reactions.mine && 'text-kallo-text'
-            )}
-          >
-            <ReactionIcon
+              <MacroScale
+                className="flex-wrap gap-y-1"
+                // Whole grams: a phone's post column is ~278px, and kcal plus
+                // three one-decimal figures broke "716 kcal" onto two lines.
+                grams={wholeGrams(grams)}
+                leading={
+                  <span className="whitespace-nowrap font-medium font-sans-display text-[15px] text-kallo-text tabular-nums">
+                    {kcalLabel}
+                  </span>
+                }
+              />
+            </div>
+          )}
+          <div className="mt-2.5 flex flex-wrap items-center gap-x-6 gap-y-1 font-sans-display text-[14px] text-kallo-text-muted tabular-nums">
+            <button
+              type="button"
+              aria-label={heartLabel}
+              aria-pressed={entry.reactions.mine}
+              disabled={toggleReaction.isPending}
+              onClick={() => toggleReaction.mutate(meal.shareId)}
               className={cn(
-                ACTION_GLYPH.heart,
-                entry.reactions.mine && 'text-kallo-danger'
+                'inline-flex items-center gap-1 transition-colors hover:text-kallo-text disabled:opacity-50',
+                entry.reactions.mine && 'text-kallo-text'
               )}
-            />
-            {/* Zero reads as a scoreboard on a post nobody has answered —
+            >
+              <ReactionIcon
+                className={cn(
+                  ACTION_GLYPH.heart,
+                  entry.reactions.mine && 'text-kallo-danger'
+                )}
+              />
+              {/* Zero reads as a scoreboard on a post nobody has answered —
                 Threads shows the glyph alone until there is a figure. The
                 reply glyph beside it already hid its own 0; the heart was the
                 one holdout. */}
-            {reactionCount > 0 && <span>{reactionCount}</span>}
-          </button>
-          {/* The thread lives on the post's own page, not under the card: a
+              {reactionCount > 0 && <span>{reactionCount}</span>}
+            </button>
+            {/* The thread lives on the post's own page, not under the card: a
               feed row that carries its replies stops being one glanceable post.
               A count on the glyph is what says there is anything to open. */}
-          <Link
-            href={circleThreadHref(meal.shareId)}
-            aria-label={replyLabel}
-            className="inline-flex items-center gap-1 transition-colors hover:text-kallo-text"
-          >
-            <MessageCircle className={ACTION_GLYPH.reply} />
-            {entry.repliesTotal > 0 && <span>{entry.repliesTotal}</span>}
-          </Link>
+            <Link
+              href={circleThreadHref(meal.shareId)}
+              aria-label={replyLabel}
+              className="inline-flex items-center gap-1 transition-colors hover:text-kallo-text"
+            >
+              <MessageCircle className={ACTION_GLYPH.reply} />
+              {entry.repliesTotal > 0 && <span>{entry.repliesTotal}</span>}
+            </Link>
+          </div>
         </div>
       </div>
-    </div>
     </FeedEntryMenu>
   );
 }
