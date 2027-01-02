@@ -1747,7 +1747,7 @@
       "renameError": "Không thể đổi tên nhóm",
       "removeLabel": "Xoá {name}",
       "removeTitle": "Xoá {name}?",
-      "removeDescription": "Họ sẽ mất quyền xem bữa ăn và trả lời trong nhóm này.",
+      "removeDescription": "Họ sẽ mất quyền xem bữa ăn và trả lời trong nhóm này. Liên kết nhóm bạn đã chia sẻ cũng ngừng hoạt động.",
       "removeError": "Không thể xoá thành viên này"
     },
     "wall": {

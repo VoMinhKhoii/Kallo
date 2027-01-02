@@ -220,7 +220,7 @@
     "renameError": "Couldn't rename the group",
     "removeLabel": "Remove {name}",
     "removeTitle": "Remove {name}?",
-    "removeDescription": "They'll lose access to this group's meals and replies.",
+    "removeDescription": "They'll lose access to this group's meals and replies. Any group link you shared stops working too.",
     "removeConfirm": "Remove",
     "removeError": "Couldn't remove this member",
     "expand": "Open members and group settings",
